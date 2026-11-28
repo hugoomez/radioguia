@@ -61,3 +61,8 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - Como el repo es público, la protección y el auto-merge no requieren plan de pago; `scripts/merge-when-green.sh` queda como respaldo.
 - Etiquetas: `contract-change`, `blocker`, `A`, `B`, `C`, `demo-critical`, `extra`, `integration`, `bug` y, además, `needs-A/B/C` (las usa el briefing §0) y `common`.
 - Desde K10, también la fase común mezcla con `gh pr merge --auto --squash`.
+
+### [2026-11-28] Común · Entorno de agentes (K11)
+- `.mcp.json`: el MCP de shadcn se lanza con `npx shadcn@latest mcp --cwd apps/web` (el `components.json` está en `apps/web`; la ayuda de la CLI 4 confirma la opción `--cwd`). Comprobado con `claude mcp list`: los tres servidores conectan.
+- `.claude/settings.json` añade `enabledMcpjsonServers` (aprueba los MCP del proyecto sin preguntar), `extraKnownMarketplaces` + `enabledPlugins` para `frontend-design@claude-plugins-official`, y en `deny` también `git push origin HEAD:main*` y `Read(./**/.env)`.
+- `.env.example` incluye además `POSTGRES_PORT` (K08) y `NEXT_PUBLIC_MOCK_API=1` por defecto en local.
