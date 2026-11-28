@@ -10,9 +10,13 @@
   "scripts": {
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "make:timeline": "tsx scripts/handwritten-timeline.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*"
+  },
+  "dependencies": {
+    "@radioguia/contracts": "workspace:*"
   }
 }

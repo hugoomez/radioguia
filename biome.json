@@ -18,6 +18,7 @@
       "!**/playwright-report",
       "!**/test-results",
       "!docs",
+      "!fixtures",
       "!**/*.md",
       "!**/pnpm-lock.yaml"
     ],
