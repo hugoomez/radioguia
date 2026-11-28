@@ -11,9 +11,15 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node -e \"console.log('Pendiente: fake-guide, K08 (A)')\""
+    "start": "tsx src/main.ts",
+    "make:synthetic": "tsx scripts/make-synthetic.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*"
+  },
+  "dependencies": {
+    "@livekit/rtc-node": "^1.2.3",
+    "livekit-server-sdk": "^2.20.1",
+    "@radioguia/contracts": "workspace:*"
   }
 }
