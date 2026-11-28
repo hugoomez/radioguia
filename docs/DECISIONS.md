@@ -55,3 +55,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - `fixtures/audio/synthetic-voice-60s.wav` (1,9 MB) se versiona: es determinista y lo necesitan la CI y el proyecto `guide` de Playwright. Se regenera con `pnpm --filter @radioguia/fake-guide make:synthetic`.
 - `pnpm smoke:realtime` levanta LiveKit (Docker) y el mock-translator si no responden. Plazo configurable con `SMOKE_DEADLINE_MS` (10 s por defecto; en local tarda ≈ 8 s). `pnpm typecheck` comprueba también `scripts/`.
 - Biome: `noUndeclaredEnvVars` desactivada (los scripts y herramientas leen su entorno al ejecutarse; las variables que afectan a la *build* de la web ya están en `turbo.json` → `NEXT_PUBLIC_*`).
+
+### [2026-11-28] Común · Protección de `main` (K10)
+- Activada tal cual el plan: comprobaciones obligatorias `guards`, `quality`, `test`, `build`, `e2e` (`strict: false`), `enforce_admins`, 0 aprobaciones generales, historial lineal, sin *force push* ni borrado. Auto-merge, solo *squash* y borrado de ramas al mezclar.
+- Como el repo es público, la protección y el auto-merge no requieren plan de pago; `scripts/merge-when-green.sh` queda como respaldo.
+- Etiquetas: `contract-change`, `blocker`, `A`, `B`, `C`, `demo-critical`, `extra`, `integration`, `bug` y, además, `needs-A/B/C` (las usa el briefing §0) y `common`.
+- Desde K10, también la fase común mezcla con `gh pr merge --auto --squash`.
