@@ -52,3 +52,11 @@ tools/*                fake-guide, loadtest, latency, demo-replay, mock-translat
 infra/                 docker-compose, Fly.io, scripts
 fixtures/              audio, subtítulos, glosario, replay
 ```
+
+## 5. Entorno de los agentes (Claude Code)
+
+- `.claude/settings.json` (versionado): permisos para trabajar de forma autónoma y segura (prohíbe *force push*, *push* a `main`, borrar el repo, `fly secrets set` y leer `.env`), servidores MCP del proyecto aprobados y el plugin `frontend-design` habilitado desde el *marketplace* oficial.
+- `.mcp.json`: `playwright`, `playwright-mobile` (iPhone 15) y `shadcn` (sobre `apps/web`). Compruébalo con `claude mcp list`.
+- Si tu versión de Claude Code no instala el plugin desde la configuración del proyecto, ejecuta una vez en la sesión del agente C: `/plugin install frontend-design@claude-plugins-official` y luego `/reload-plugins`.
+- No uses `--dangerously-skip-permissions` fuera de un contenedor aislado.
+- Variables: `.env.example` (raíz, con quién rellena cada una y dónde), `apps/web/.env.example` y `apps/translator/.env.example`. Los `.env*` reales no se versionan.

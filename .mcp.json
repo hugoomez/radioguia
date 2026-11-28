@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "playwright": { "command": "npx", "args": ["@playwright/mcp@latest"] },
+    "playwright-mobile": { "command": "npx", "args": ["@playwright/mcp@latest", "--device", "iPhone 15"] },
+    "shadcn": { "command": "npx", "args": ["shadcn@latest", "mcp", "--cwd", "apps/web"] }
+  }
+}
