@@ -1,0 +1,37 @@
+# Responsable humano de cada flujo (sustituir @HUMANO1/2/3 por los usuarios reales de GitHub).
+# Pendiente humano: ver docs/plans/BLOCKERS.md, sección Común.
+# Una ruta por línea: GitHub no admite varias rutas en la misma línea. La última coincidencia manda.
+*                                       @HUMANO1
+
+# A · REALTIME (Humano 1)
+/packages/db/                           @HUMANO1
+/packages/realtime-client/              @HUMANO1
+/infra/                                 @HUMANO1
+/tools/loadtest/                        @HUMANO1
+/tools/fake-guide/                      @HUMANO1
+/apps/web/src/app/api/                  @HUMANO1
+/apps/web/src/server/                   @HUMANO1
+/apps/web/src/lib/                      @HUMANO1
+/.github/                               @HUMANO1
+
+# B · AI-PIPELINE (Humano 2)
+/apps/translator/                       @HUMANO2
+/packages/pipeline/                     @HUMANO2
+/tools/latency/                         @HUMANO2
+/tools/mock-translator/                 @HUMANO2
+/tools/demo-replay/                     @HUMANO2
+/fixtures/                              @HUMANO2
+
+# C · PRODUCT-UI (Humano 3)
+/apps/web/src/app/(marketing)/          @HUMANO3
+/apps/web/src/app/(guide)/              @HUMANO3
+/apps/web/src/app/(listener)/           @HUMANO3
+/apps/web/src/app/(projector)/          @HUMANO3
+/apps/web/src/components/               @HUMANO3
+/apps/web/src/features/                 @HUMANO3
+/packages/i18n/                         @HUMANO3
+/docs/design/                           @HUMANO3
+
+# Contratos (los tres humanos). Al final para que prevalezcan sobre /packages/realtime-client/.
+/packages/contracts/                    @HUMANO1 @HUMANO2 @HUMANO3
+/packages/realtime-client/src/api.ts    @HUMANO1 @HUMANO2 @HUMANO3

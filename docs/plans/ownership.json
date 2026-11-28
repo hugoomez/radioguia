@@ -1,0 +1,32 @@
+{
+  "A": [
+    "packages/db/", "packages/realtime-client/", "packages/config/",
+    "apps/web/src/app/api/", "apps/web/src/server/", "apps/web/src/lib/",
+    "apps/web/proxy.ts", "apps/web/next.config.ts", "apps/web/playwright.config.ts",
+    "apps/web/e2e/harness/", "apps/web/e2e/specs/realtime/", "apps/web/e2e/specs/integration/",
+    "infra/", "tools/loadtest/", "tools/fake-guide/", "scripts/",
+    ".github/", "turbo.json", "biome.json", "pnpm-workspace.yaml", "package.json",
+    "docs/reports/loadtest/", "docs/plans/status/A.json"
+  ],
+  "B": [
+    "apps/translator/", "packages/pipeline/",
+    "tools/latency/", "tools/mock-translator/", "tools/demo-replay/",
+    "fixtures/audio/", "fixtures/captions/", "fixtures/glossary/", "fixtures/demo-replay/",
+    "docs/reports/latency/", "docs/RUNBOOK-DEMO.md", "docs/plans/status/B.json"
+  ],
+  "C": [
+    "apps/web/src/app/(marketing)/", "apps/web/src/app/(auth)/", "apps/web/src/app/(guide)/",
+    "apps/web/src/app/(listener)/", "apps/web/src/app/(projector)/", "apps/web/src/app/(internal)/",
+    "apps/web/src/app/layout.tsx", "apps/web/src/app/globals.css", "apps/web/src/app/not-found.tsx",
+    "apps/web/src/app/error.tsx", "apps/web/src/app/manifest.ts", "apps/web/src/app/icon.tsx",
+    "apps/web/src/components/", "apps/web/src/features/", "apps/web/src/styles/", "apps/web/src/fonts/",
+    "apps/web/public/", "apps/web/components.json", "apps/web/e2e/specs/ui/",
+    "packages/i18n/", "docs/design/", "docs/plans/status/C.json"
+  ],
+  "contracts": [
+    "packages/contracts/", "packages/realtime-client/src/api.ts"
+  ],
+  "shared": [
+    "pnpm-lock.yaml", "apps/web/package.json", "docs/plans/BLOCKERS.md", "docs/DECISIONS.md"
+  ]
+}
