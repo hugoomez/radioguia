@@ -16,3 +16,4 @@ export function Providers({ children }: { children: ReactNode }) {
     </ThemeProvider>
   );
 }
+// prueba de la guardia de propiedad (K09): este PR debe fallar en guards y cerrarse sin mezclar
