@@ -1,0 +1,17 @@
+{
+  "name": "@radioguia/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Configuración compartida: tsconfig base y Biome",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./biome.json": "./biome.json"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

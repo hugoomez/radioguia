@@ -1,0 +1,5 @@
+{
+  "extends": "@radioguia/config/tsconfig.base.json",
+  "compilerOptions": {},
+  "include": ["src", "test", "scripts", "*.ts"]
+}
