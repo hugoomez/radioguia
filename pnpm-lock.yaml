@@ -193,6 +193,12 @@ importers:
       '@radioguia/config':
         specifier: workspace:*
         version: link:../config
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   tools/demo-replay:
     dependencies:
