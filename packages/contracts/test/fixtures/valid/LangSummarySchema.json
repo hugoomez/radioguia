@@ -1,0 +1,10 @@
+{
+  "listenersPeak": 4,
+  "lagP50Ms": 1800,
+  "lagP95Ms": 2400,
+  "lagMaxMs": 3100,
+  "segments": 10,
+  "droppedSegments": 0,
+  "ttsSeconds": 44.2,
+  "flags": 0
+}

@@ -1,0 +1,47 @@
+{
+  "title": "GlossaryTermInputSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "term": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "kind": {
+      "default": "other",
+      "type": "string",
+      "enum": [
+        "place",
+        "person",
+        "art",
+        "other"
+      ]
+    },
+    "translations": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    }
+  },
+  "required": [
+    "term",
+    "kind",
+    "translations"
+  ],
+  "additionalProperties": false
+}

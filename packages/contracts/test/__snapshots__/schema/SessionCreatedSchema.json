@@ -1,0 +1,48 @@
+{
+  "title": "SessionCreatedSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "joinCode": {
+      "type": "string",
+      "pattern": "^[A-Z2-9]{6}$"
+    },
+    "joinUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "projectorUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "qrSvgUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "starting",
+        "live",
+        "paused",
+        "ending",
+        "ended",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "sessionId",
+    "joinCode",
+    "joinUrl",
+    "projectorUrl",
+    "qrSvgUrl",
+    "state"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,6 @@
+{
+  "title": "JoinCodeSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "pattern": "^[A-Z2-9]{6}$"
+}

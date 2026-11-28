@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "name": "mini",
+  "durationMs": 1000,
+  "langs": ["es", "en"],
+  "recordedAt": "2026-12-04T10:00:00.000Z",
+  "source": "handwritten",
+  "entries": [
+    {
+      "atMs": 0,
+      "message": {
+        "v": 1,
+        "type": "status",
+        "sessionId": "a1b2c3d4e5f6",
+        "atMs": 1764842400000,
+        "state": "live",
+        "guide": {
+          "connected": true,
+          "micPublished": true,
+          "speaking": true
+        },
+        "sourceListeners": 2,
+        "langs": {
+          "en": {
+            "listeners": 4,
+            "ttsActive": true,
+            "mode": "normal",
+            "lagMs": 1800,
+            "lagP50Ms": 1750,
+            "lagP95Ms": 2300,
+            "queueMs": 900,
+            "speed": 1,
+            "speaking": true
+          }
+        },
+        "alert": "none",
+        "elapsedSec": 72,
+        "speakingSec": 60,
+        "costUsd": 0.031,
+        "flagsTotal": 0
+      }
+    },
+    {
+      "atMs": 500,
+      "message": {
+        "v": 1,
+        "type": "caption",
+        "sessionId": "a1b2c3d4e5f6",
+        "lang": "en",
+        "seq": 3,
+        "kind": "final",
+        "text": "Inside the cathedral is the Holy Chamber.",
+        "srcStartMs": 1764842396000,
+        "srcEndMs": 1764842398000,
+        "emittedAtMs": 1764842400000,
+        "audio": {
+          "plannedStartMs": 1764842400300,
+          "durationMs": 2600,
+          "speed": 1.05,
+          "skipped": false
+        }
+      }
+    }
+  ]
+}

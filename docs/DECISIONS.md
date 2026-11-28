@@ -18,3 +18,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 
 ### [2026-11-28] Común · Nombres de paquete
 - Todos los paquetes se llaman `@radioguia/<carpeta>`, también la web (`@radioguia/web`) y el worker (`@radioguia/translator`). `pnpm --filter web` funciona porque pnpm resuelve el nombre sin *scope* cuando no es ambiguo.
+
+### [2026-11-28] Común · Contratos v1 (K03)
+- Los ficheros `constants.ts`, `api.ts`, `worker.ts`, `realtime.ts`, `rpc.ts`, `pipeline-types.ts` (briefing §6) y `timeline.ts`, `client.ts`, `realtime-client/src/api.ts` (00-COMMON K03) se han **extraído por script** de los bloques de código de los documentos y son idénticos byte a byte. Biome no los formatea (`overrides` en `biome.json`) para que sigan siéndolo; sí los analiza.
+- `pipeline-types.ts` añade solo la línea `import type { TargetLang } from './constants';`, que el bloque del briefing daba por supuesta.
+- Añadidos que no cambian ningún esquema: `types.ts` y `realtime-types.ts` (alias `z.infer`/`z.input` con nombre: `Tour`, `CaptionEvent`, `StatusEvent`…), `schemas.ts` (`allSchemas()` y `toJsonSchema()`), `codec.ts` y `status.ts` (K03).
+- El *snapshot* de JSON Schema vive en `packages/contracts/test/__snapshots__/schema/` (versionado). `packages/contracts/schema/` es salida de `pnpm build` y no se versiona: si el *snapshot* fuera esa misma carpeta, un `build` antes del `test` lo regeneraría y el test pasaría siempre.
+- `pnpm --filter @radioguia/contracts validate:fixture <ruta> [--schema Nombre]` valida cualquier JSON (por defecto con `TimelineSchema`); la ruta se resuelve desde donde se lanzó pnpm.
+- Quien consuma los contratos necesita `TextEncoder` en sus tipos: `types: ["node"]` (Node) o `lib: ["DOM"]` (navegador).

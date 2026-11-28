@@ -1,0 +1,89 @@
+{
+  "title": "MetricsBucketSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "lang": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "pt"
+      ]
+    },
+    "fromMs": {
+      "type": "number"
+    },
+    "toMs": {
+      "type": "number"
+    },
+    "lagP50Ms": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "lagP95Ms": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "lagMaxMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "queueMaxMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "speedAvg": {
+      "type": "number"
+    },
+    "segments": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "droppedSegments": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "ttsSeconds": {
+      "type": "number"
+    },
+    "sttSeconds": {
+      "type": "number"
+    },
+    "listenersMax": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "flags": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "lang",
+    "fromMs",
+    "toMs",
+    "lagP50Ms",
+    "lagP95Ms",
+    "lagMaxMs",
+    "queueMaxMs",
+    "speedAvg",
+    "segments",
+    "droppedSegments",
+    "ttsSeconds",
+    "sttSeconds",
+    "listenersMax",
+    "flags"
+  ],
+  "additionalProperties": false
+}

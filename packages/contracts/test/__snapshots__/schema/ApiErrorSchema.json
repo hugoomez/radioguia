@@ -1,0 +1,41 @@
+{
+  "title": "ApiErrorSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "UNAUTHORIZED",
+            "FORBIDDEN",
+            "NOT_FOUND",
+            "VALIDATION",
+            "QUOTA_EXCEEDED",
+            "SESSION_NOT_STARTABLE",
+            "SESSION_NOT_LIVE",
+            "SESSION_FULL",
+            "RATE_LIMITED",
+            "WORKER_UNAVAILABLE",
+            "INTERNAL"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "additionalProperties": false
+}

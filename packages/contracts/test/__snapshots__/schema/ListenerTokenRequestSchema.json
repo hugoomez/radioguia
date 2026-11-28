@@ -1,0 +1,27 @@
+{
+  "title": "ListenerTokenRequestSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "anonId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{16}$"
+    },
+    "lang": {
+      "type": "string",
+      "enum": [
+        "es",
+        "en",
+        "fr",
+        "de",
+        "it",
+        "pt"
+      ]
+    }
+  },
+  "required": [
+    "anonId",
+    "lang"
+  ],
+  "additionalProperties": false
+}

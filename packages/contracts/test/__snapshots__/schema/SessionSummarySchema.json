@@ -1,0 +1,204 @@
+{
+  "title": "SessionSummarySchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "tourTitle": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "starting",
+        "live",
+        "paused",
+        "ending",
+        "ended",
+        "failed"
+      ]
+    },
+    "startedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "endedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "durationSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "speakingSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "sourceListenersPeak": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "langs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "listenersPeak": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP50Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP95Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagMaxMs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "segments": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "droppedSegments": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "ttsSeconds": {
+            "type": "number"
+          },
+          "flags": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "listenersPeak",
+          "lagP50Ms",
+          "lagP95Ms",
+          "lagMaxMs",
+          "segments",
+          "droppedSegments",
+          "ttsSeconds",
+          "flags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "costUsd": {
+      "type": "number"
+    },
+    "feedback": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "avg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "es",
+                  "en",
+                  "fr",
+                  "de",
+                  "it",
+                  "pt"
+                ]
+              },
+              "rating": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "comment": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lang",
+              "rating",
+              "comment"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "count",
+        "avg",
+        "comments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "sessionId",
+    "tourTitle",
+    "state",
+    "startedAt",
+    "endedAt",
+    "durationSec",
+    "speakingSec",
+    "sourceListenersPeak",
+    "langs",
+    "costUsd",
+    "feedback"
+  ],
+  "additionalProperties": false
+}

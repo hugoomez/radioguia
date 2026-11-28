@@ -1,0 +1,28 @@
+{
+  "sessionId": "a1b2c3d4e5f6",
+  "tourTitle": "x",
+  "state": "ended",
+  "startedAt": null,
+  "endedAt": null,
+  "durationSec": 80,
+  "speakingSec": 45,
+  "sourceListenersPeak": 2,
+  "langs": {
+    "es": {
+      "listenersPeak": 4,
+      "lagP50Ms": 1800,
+      "lagP95Ms": 2400,
+      "lagMaxMs": 3100,
+      "segments": 10,
+      "droppedSegments": 0,
+      "ttsSeconds": 44.2,
+      "flags": 0
+    }
+  },
+  "costUsd": 0,
+  "feedback": {
+    "count": 0,
+    "avg": null,
+    "comments": []
+  }
+}

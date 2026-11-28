@@ -1,0 +1,63 @@
+{
+  "title": "LangStatusSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "listeners": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "ttsActive": {
+      "type": "boolean"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "catchup",
+        "captions_only",
+        "degraded",
+        "off"
+      ]
+    },
+    "lagMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "lagP50Ms": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "lagP95Ms": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "queueMs": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "speed": {
+      "type": "number"
+    },
+    "speaking": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "listeners",
+    "ttsActive",
+    "mode",
+    "lagMs",
+    "lagP50Ms",
+    "lagP95Ms",
+    "queueMs",
+    "speed",
+    "speaking"
+  ],
+  "additionalProperties": false
+}

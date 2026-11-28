@@ -1,0 +1,33 @@
+{
+  "title": "ControlCommandSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "type": {
+      "type": "string",
+      "const": "control"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "pause",
+        "resume",
+        "flush"
+      ]
+    },
+    "atMs": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "v",
+    "type",
+    "action",
+    "atMs"
+  ],
+  "additionalProperties": false
+}

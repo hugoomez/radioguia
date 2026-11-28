@@ -1,0 +1,13 @@
+{
+  "sessionId": "a1b2c3d4e5f6",
+  "joinCode": "OVIEDO",
+  "state": "live",
+  "tour": {
+    "title": "Visita a la Catedral de Oviedo",
+    "city": "Oviedo",
+    "guideName": "Lucía"
+  },
+  "langs": ["es", "en", "fr", "de"],
+  "tipUrl": null,
+  "reviewUrl": null
+}

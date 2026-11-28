@@ -1,0 +1,11 @@
+{
+  "listeners": 4,
+  "ttsActive": true,
+  "mode": "normal",
+  "lagMs": 1800,
+  "lagP50Ms": 1750,
+  "lagP95Ms": 2300,
+  "queueMs": 900,
+  "speed": 1,
+  "speaking": true
+}

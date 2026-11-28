@@ -1,0 +1,37 @@
+{
+  "sessionId": "a1b2c3d4e5f6",
+  "roomName": "rg_a1b2c3d4e5f6",
+  "livekit": {
+    "serverUrl": "ws://localhost:7880",
+    "token": "tok"
+  },
+  "sourceLang": "es",
+  "targetLangs": ["en", "fr", "de"],
+  "glossary": [
+    {
+      "term": "Cámara Santa",
+      "kind": "place",
+      "translations": {
+        "en": "Holy Chamber",
+        "fr": "Chambre sainte",
+        "de": "Heilige Kammer"
+      },
+      "id": "term00000001"
+    }
+  ],
+  "tourContext": {
+    "title": "Visita a la Catedral de Oviedo",
+    "description": "",
+    "city": "Oviedo"
+  },
+  "voices": {},
+  "limits": {
+    "maxDurationMin": 60,
+    "lazyTts": false
+  },
+  "isDemo": true,
+  "callback": {
+    "baseUrl": "http://localhost:3000",
+    "token": "cb"
+  }
+}

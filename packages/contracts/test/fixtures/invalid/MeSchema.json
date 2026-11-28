@@ -1,0 +1,14 @@
+{
+  "userId": "u1demo000000",
+  "email": "no-es-un-email",
+  "displayName": "Lucía",
+  "city": "Oviedo",
+  "tipUrl": "https://example.com/propina",
+  "reviewUrl": null,
+  "plan": "demo",
+  "usage": {
+    "month": "2026-12",
+    "translationMinutes": 192,
+    "quotaMinutes": 300
+  }
+}
