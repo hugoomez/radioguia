@@ -1,0 +1,19 @@
+{
+  "name": "@radioguia/latency",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Banco de retraso p50/p95",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node -e \"console.log('Pendiente: banco de retraso, B08 (B)')\""
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

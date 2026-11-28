@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+allowBuilds:
+  esbuild: true
+
+# Los scripts de package.json usan sintaxis POSIX (VAR=x cmd) también en Windows.
+shellEmulator: true

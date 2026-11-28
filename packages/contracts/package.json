@@ -1,0 +1,18 @@
+{
+  "name": "@radioguia/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Contratos congelados (Zod 4)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

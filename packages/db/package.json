@@ -1,0 +1,21 @@
+{
+  "name": "@radioguia/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Esquema Drizzle, migraciones y seed",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "node -e \"console.log('Pendiente: drizzle-kit generate (A)')\"",
+    "db:migrate": "node -e \"console.log('Pendiente: drizzle-kit migrate (A)')\"",
+    "db:seed": "node -e \"console.log('Pendiente: seed del tour de Oviedo (A)')\""
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

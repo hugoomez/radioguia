@@ -1,0 +1,18 @@
+{
+  "name": "@radioguia/mock-translator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Servicio que imita al worker en LiveKit",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "radioguia",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Radioguía: radioguías con traducción simultánea por IA en el navegador",
+  "type": "module",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:mock": "pnpm --filter @radioguia/web dev:mock",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "turbo run test",
+    "e2e": "pnpm --filter @radioguia/web e2e",
+    "db:generate": "pnpm --filter @radioguia/db db:generate",
+    "db:migrate": "pnpm --filter @radioguia/db db:migrate",
+    "db:seed": "pnpm --filter @radioguia/db db:seed",
+    "fake-guide": "pnpm --filter @radioguia/fake-guide start",
+    "loadtest": "pnpm --filter @radioguia/loadtest start",
+    "latency": "pnpm --filter @radioguia/latency start",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "smoke:realtime": "tsx scripts/smoke-realtime.ts",
+    "shots": "pnpm --filter @radioguia/web shots",
+    "merge-when-green": "bash scripts/merge-when-green.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

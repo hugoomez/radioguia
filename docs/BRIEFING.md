@@ -1,5 +1,7 @@
 # Radioguía — Briefing técnico para la implementación
 
+> **Aviso (28/11):** el reparto de agentes y carpetas de §0, §5 y el Anexo A queda sustituido por `docs/plans/` y `docs/plans/ownership.json`. Letras nuevas: A = Tiempo real/backend/infra, B = Pipeline de IA, C = Producto/UI.
+
 > **Versión:** 1.0 · **Fecha:** sábado 28 de noviembre de 2026 · **Autor:** arquitectura técnica
 > **Estado:** CONGELADO para el arranque. Cualquier cambio en §5, §6 o §7 se hace con un PR etiquetado `contract-change` que aprueban los tres humanos.
 > **Demo en directo:** viernes 4 de diciembre de 2026. **Vídeo de entrega:** objetivo lunes 30 de noviembre por la noche (las bases dicen "lunes 1 de diciembre", pero el 1 de diciembre de 2026 es martes: los humanos confirman la fecha con la organización; los agentes trabajan con el lunes 30 como fecha límite).

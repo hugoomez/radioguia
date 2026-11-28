@@ -1,0 +1,19 @@
+{
+  "name": "@radioguia/fake-guide",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Publica un WAV como si fuera el guía",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node -e \"console.log('Pendiente: fake-guide, K08 (A)')\""
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

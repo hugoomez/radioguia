@@ -1,0 +1,19 @@
+{
+  "name": "@radioguia/loadtest",
+  "version": "0.0.0",
+  "private": true,
+  "description": "N oyentes simulados con rtc-node",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node -e \"console.log('Pendiente: loadtest, A15 (A)')\""
+  },
+  "devDependencies": {
+    "@radioguia/config": "workspace:*"
+  }
+}

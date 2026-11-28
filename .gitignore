@@ -1,6 +1,26 @@
-.env
-.env.local
-**/.env.local
+# Dependencias y cachés
 node_modules
 .turbo
 .next
+dist
+*.tsbuildinfo
+.pnpm-store
+
+# Secretos: solo se versiona *.example
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/.env.local
+
+# Pruebas
+playwright-report
+test-results
+blob-report
+apps/web/e2e/__screenshots__/
+coverage
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

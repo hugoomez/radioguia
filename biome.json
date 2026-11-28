@@ -1,0 +1,21 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "root": true,
+  "extends": ["./packages/config/biome.json"],
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/.turbo",
+      "!**/dist",
+      "!**/schema",
+      "!**/playwright-report",
+      "!**/test-results",
+      "!docs",
+      "!**/*.md",
+      "!**/pnpm-lock.yaml"
+    ]
+  }
+}
