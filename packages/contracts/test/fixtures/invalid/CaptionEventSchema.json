@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "type": "caption",
+  "sessionId": "a1b2c3d4e5f6",
+  "lang": "en",
+  "seq": 3,
+  "kind": "draft",
+  "text": "Inside the cathedral is the Holy Chamber.",
+  "srcStartMs": 1764842396000,
+  "srcEndMs": 1764842398000,
+  "emittedAtMs": 1764842400000,
+  "audio": {
+    "plannedStartMs": 1764842400300,
+    "durationMs": 2600,
+    "speed": 1.05,
+    "skipped": false
+  }
+}

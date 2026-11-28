@@ -1,0 +1,12 @@
+{
+  "agent": "A",
+  "updatedAt": "2026-11-28T23:00:00+01:00",
+  "currentTask": "A05",
+  "done": ["A01"],
+  "ready": {
+    "api.sessions": {
+      "task": "A05",
+      "pr": 12
+    }
+  }
+}

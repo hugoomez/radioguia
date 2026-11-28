@@ -14,5 +14,9 @@
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*"
+  },
+  "dependencies": {
+    "@radioguia/contracts": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

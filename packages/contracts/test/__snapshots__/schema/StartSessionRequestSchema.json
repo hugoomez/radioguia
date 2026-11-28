@@ -1,0 +1,217 @@
+{
+  "title": "StartSessionRequestSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "roomName": {
+      "type": "string"
+    },
+    "livekit": {
+      "type": "object",
+      "properties": {
+        "serverUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "serverUrl",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "sourceLang": {
+      "type": "string",
+      "const": "es"
+    },
+    "targetLangs": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      }
+    },
+    "glossary": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "default": "other",
+            "type": "string",
+            "enum": [
+              "place",
+              "person",
+              "art",
+              "other"
+            ]
+          },
+          "translations": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr",
+                "de",
+                "it",
+                "pt"
+              ]
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "kind",
+          "translations",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tourContext": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "city"
+      ],
+      "additionalProperties": false
+    },
+    "voices": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "engine": {
+      "default": "soniox-cascade",
+      "type": "string",
+      "enum": [
+        "soniox-cascade",
+        "gemini-live",
+        "mock"
+      ]
+    },
+    "ttsProvider": {
+      "default": "soniox",
+      "type": "string",
+      "enum": [
+        "soniox",
+        "cartesia",
+        "mock"
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxDurationMin": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 240
+        },
+        "lazyTts": {
+          "type": "boolean"
+        },
+        "captionsOnly": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "maxDurationMin",
+        "lazyTts",
+        "captionsOnly"
+      ],
+      "additionalProperties": false
+    },
+    "isDemo": {
+      "type": "boolean"
+    },
+    "callback": {
+      "type": "object",
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseUrl",
+        "token"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "sessionId",
+    "roomName",
+    "livekit",
+    "sourceLang",
+    "targetLangs",
+    "glossary",
+    "tourContext",
+    "voices",
+    "engine",
+    "ttsProvider",
+    "limits",
+    "isDemo",
+    "callback"
+  ],
+  "additionalProperties": false
+}

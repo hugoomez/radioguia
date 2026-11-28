@@ -1,0 +1,8 @@
+{
+  "sessionId": "a1b2c3d4e5f6",
+  "joinCode": "OVIEDO",
+  "joinUrl": "https://radioguia.vercel.app/l/OVIEDO",
+  "projectorUrl": "https://radioguia.vercel.app/p/a1b2c3d4e5f6?k=abc",
+  "qrSvgUrl": "https://radioguia.vercel.app/api/v1/qr/OVIEDO.svg",
+  "state": "scheduled"
+}

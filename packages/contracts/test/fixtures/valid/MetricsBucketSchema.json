@@ -1,0 +1,16 @@
+{
+  "lang": "en",
+  "fromMs": 0,
+  "toMs": 10000,
+  "lagP50Ms": 1800,
+  "lagP95Ms": 2400,
+  "lagMaxMs": 3000,
+  "queueMaxMs": 2000,
+  "speedAvg": 1.05,
+  "segments": 3,
+  "droppedSegments": 0,
+  "ttsSeconds": 8.5,
+  "sttSeconds": 10,
+  "listenersMax": 4,
+  "flags": 0
+}

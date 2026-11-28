@@ -1,0 +1,179 @@
+{
+  "title": "StatusEventSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "type": {
+      "type": "string",
+      "const": "status"
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "atMs": {
+      "type": "number"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "starting",
+        "live",
+        "paused",
+        "ending",
+        "ended",
+        "error"
+      ]
+    },
+    "endedReason": {
+      "type": "string"
+    },
+    "guide": {
+      "type": "object",
+      "properties": {
+        "connected": {
+          "type": "boolean"
+        },
+        "micPublished": {
+          "type": "boolean"
+        },
+        "speaking": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "connected",
+        "micPublished",
+        "speaking"
+      ],
+      "additionalProperties": false
+    },
+    "sourceListeners": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "langs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "listeners": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "ttsActive": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "catchup",
+              "captions_only",
+              "degraded",
+              "off"
+            ]
+          },
+          "lagMs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP50Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP95Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "queueMs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "speed": {
+            "type": "number"
+          },
+          "speaking": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "listeners",
+          "ttsActive",
+          "mode",
+          "lagMs",
+          "lagP50Ms",
+          "lagP95Ms",
+          "queueMs",
+          "speed",
+          "speaking"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alert": {
+      "default": "none",
+      "type": "string",
+      "enum": [
+        "none",
+        "lag_high",
+        "guide_lost",
+        "engine_error"
+      ]
+    },
+    "elapsedSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "speakingSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "costUsd": {
+      "type": "number"
+    },
+    "flagsTotal": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "v",
+    "type",
+    "sessionId",
+    "atMs",
+    "state",
+    "guide",
+    "sourceListeners",
+    "langs",
+    "alert",
+    "elapsedSec",
+    "speakingSec",
+    "costUsd",
+    "flagsTotal"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,19 @@
+{
+  "title": "SessionCreateSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "isDemo": {
+      "default": false,
+      "type": "boolean"
+    },
+    "customJoinCode": {
+      "type": "string",
+      "pattern": "^[A-Z2-9]{6}$"
+    }
+  },
+  "required": [
+    "isDemo"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,93 @@
+{
+  "title": "JoinInfoSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "joinCode": {
+      "type": "string",
+      "pattern": "^[A-Z2-9]{6}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "starting",
+        "live",
+        "paused",
+        "ending",
+        "ended",
+        "failed"
+      ]
+    },
+    "tour": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "guideName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "city",
+        "guideName"
+      ],
+      "additionalProperties": false
+    },
+    "langs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "es",
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      }
+    },
+    "tipUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "sessionId",
+    "joinCode",
+    "state",
+    "tour",
+    "langs",
+    "tipUrl",
+    "reviewUrl"
+  ],
+  "additionalProperties": false
+}

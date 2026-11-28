@@ -1,0 +1,12 @@
+{
+  "title": "LangModeSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "normal",
+    "catchup",
+    "captions_only",
+    "degraded",
+    "off"
+  ]
+}

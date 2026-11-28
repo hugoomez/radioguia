@@ -1,0 +1,14 @@
+{
+  "title": "Visita a la Catedral de Oviedo",
+  "description": "Recorrido por la catedral y la Cámara Santa.",
+  "city": "Oviedo",
+  "targetLangs": ["en", "fr", "de"],
+  "voices": {},
+  "saveTranscript": false,
+  "id": "tourdemo0001",
+  "status": "ready",
+  "glossaryCount": 1,
+  "lastSessionAt": null,
+  "createdAt": "ayer",
+  "updatedAt": "2026-12-04T10:00:00.000Z"
+}

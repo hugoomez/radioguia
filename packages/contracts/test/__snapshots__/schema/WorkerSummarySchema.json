@@ -1,0 +1,145 @@
+{
+  "title": "WorkerSummarySchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{12}$"
+    },
+    "endedReason": {
+      "type": "string",
+      "enum": [
+        "guide_ended",
+        "admin",
+        "timeout",
+        "guide_timeout",
+        "error"
+      ]
+    },
+    "durationSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "speakingSec": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "costUsd": {
+      "type": "number"
+    },
+    "sourceListenersPeak": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "langs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "listenersPeak": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP50Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagP95Ms": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lagMaxMs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "segments": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "droppedSegments": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "ttsSeconds": {
+            "type": "number"
+          },
+          "flags": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "listenersPeak",
+          "lagP50Ms",
+          "lagP95Ms",
+          "lagMaxMs",
+          "segments",
+          "droppedSegments",
+          "ttsSeconds",
+          "flags"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "transcript": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lang": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "atMs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "seq",
+          "lang",
+          "text",
+          "atMs"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "sessionId",
+    "endedReason",
+    "durationSec",
+    "speakingSec",
+    "costUsd",
+    "sourceListenersPeak",
+    "langs"
+  ],
+  "additionalProperties": false
+}

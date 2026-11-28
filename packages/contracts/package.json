@@ -8,11 +8,20 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsx scripts/build-schemas.ts",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "validate:fixture": "tsx scripts/validate-fixture.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*"
-  }
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "files": [
+    "src",
+    "schema"
+  ]
 }

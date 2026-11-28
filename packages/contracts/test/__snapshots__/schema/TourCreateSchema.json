@@ -1,0 +1,68 @@
+{
+  "title": "TourCreateSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80
+    },
+    "description": {
+      "default": "",
+      "type": "string",
+      "maxLength": 500
+    },
+    "city": {
+      "default": "Oviedo",
+      "type": "string",
+      "maxLength": 60
+    },
+    "targetLangs": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      }
+    },
+    "voices": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "pt"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "saveTranscript": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "title",
+    "description",
+    "city",
+    "targetLangs",
+    "voices",
+    "saveTranscript"
+  ],
+  "additionalProperties": false
+}

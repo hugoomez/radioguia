@@ -1,0 +1,87 @@
+{
+  "title": "MeSchema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "city": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "tipUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uri"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "guia",
+        "empresa",
+        "evento",
+        "demo"
+      ]
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string"
+        },
+        "translationMinutes": {
+          "type": "number"
+        },
+        "quotaMinutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "month",
+        "translationMinutes",
+        "quotaMinutes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "userId",
+    "email",
+    "displayName",
+    "city",
+    "tipUrl",
+    "reviewUrl",
+    "plan",
+    "usage"
+  ],
+  "additionalProperties": false
+}
