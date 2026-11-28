@@ -136,7 +136,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: LiveKit --dev (docker run: los services no admiten argumentos)
+      - name: "LiveKit --dev (docker run: los services no admiten argumentos)"
         run: |
           docker run -d --name livekit -p 7880:7880 -p 7881:7881 -p 7882:7882/udp \
             livekit/livekit-server:latest --dev --bind 0.0.0.0 --node-ip 127.0.0.1
