@@ -5,7 +5,9 @@
   "description": "Capa cliente de tiempo real (LiveKit + mock)",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./timeline-player": "./src/mock/core.ts",
+    "./demo-timeline": "./src/mock/demo-timeline.ts"
   },
   "scripts": {
     "lint": "biome check .",

@@ -13,7 +13,7 @@ Radioguía convierte el móvil del guía y los de los turistas en un sistema de 
 ```bash
 corepack enable
 pnpm install
-pnpm infra:up            # LiveKit --dev y Postgres 17 en Docker (infra/docker-compose.yml)
+pnpm infra:up            # LiveKit --dev y Postgres 17 en Docker (si el 5432 está ocupado: POSTGRES_PORT=5433 pnpm infra:up)
 pnpm dev                 # web en :3000, worker en :8787
 pnpm dev:mock            # web sin LiveKit ni API (NEXT_PUBLIC_MOCK_REALTIME=1)
 ```

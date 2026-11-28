@@ -46,3 +46,12 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`?mock=live`** no congela: reproduce la demo ya en directo (guía, oyente y proyector). El resto de estados se congelan con datos de mitad del discurso. `demo` y `live` van en bucle sin emitir `ending`/`ended`; el fin se prueba con la acción `end()` del guía o con `?mock=ended`/`?mock=summary`.
 - La copia de la línea de tiempo (`src/mock/demo-timeline.ts`) se genera con `pnpm --filter @radioguia/realtime-client gen:timeline` y se versiona (el paquete no tiene paso de *build*: Next compila su código fuente). Un test falla si se desincroniza del fixture. Se carga con `import()` dinámico para no pesar en producción.
 - Los `sessionId` de prueba de las URLs (`/p/x`) se sustituyen por `oviedo000001` en los mensajes simulados para que sigan cumpliendo `SessionIdSchema`.
+
+### [2026-11-28] Común · Servicios de simulación (K08)
+- `infra/docker-compose.yml`: LiveKit `--dev --node-ip 127.0.0.1` (candidatos ICE al host, también en Docker Desktop) y Postgres 17. El puerto del host de Postgres se cambia con `POSTGRES_PORT` (en la máquina del Humano 1 el 5432 lo usa otro proyecto: `POSTGRES_PORT=5433 pnpm infra:up`).
+- `mock-translator` reutiliza el `TimelinePlayer` y la línea de tiempo de `@radioguia/realtime-client` mediante subrutas sin React (`/timeline-player`, `/demo-timeline`): una sola implementación de la reproducción para el navegador y para Node.
+- El `status` que publica el mock-translator sustituye los oyentes de la línea de tiempo por los reales (atributo `lang` de los `listener_*`) y filtra los idiomas a `targetLangs`. El audio de cada final es un tono silábico a 48 kHz en tramas de 10 ms, o `fixtures/demo-replay/<lang>.wav` si existe.
+- `fake-guide` acepta `--url/--token`, `--api/--session[/--cookie]` o solo `--session` (firma el token con las claves de LiveKit; por defecto las de `--dev`).
+- `fixtures/audio/synthetic-voice-60s.wav` (1,9 MB) se versiona: es determinista y lo necesitan la CI y el proyecto `guide` de Playwright. Se regenera con `pnpm --filter @radioguia/fake-guide make:synthetic`.
+- `pnpm smoke:realtime` levanta LiveKit (Docker) y el mock-translator si no responden. Plazo configurable con `SMOKE_DEADLINE_MS` (10 s por defecto; en local tarda ≈ 8 s). `pnpm typecheck` comprueba también `scripts/`.
+- Biome: `noUndeclaredEnvVars` desactivada (los scripts y herramientas leen su entorno al ejecutarse; las variables que afectan a la *build* de la web ya están en `turbo.json` → `NEXT_PUBLIC_*`).
