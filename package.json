@@ -27,15 +27,18 @@
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "smoke:realtime": "tsx scripts/smoke-realtime.ts",
     "shots": "pnpm --filter @radioguia/web shots",
-    "merge-when-green": "bash scripts/merge-when-green.sh"
+    "merge-when-green": "bash scripts/merge-when-green.sh",
+    "secretlint": "secretlint \"**/*\""
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@livekit/rtc-node": "^1.2.3",
     "@radioguia/config": "workspace:*",
     "@radioguia/contracts": "workspace:*",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@types/node": "^24.19.4",
     "livekit-server-sdk": "^2.20.1",
+    "secretlint": "^14.1.0",
     "tsx": "^4.23.15",
     "turbo": "^2.11.13",
     "typescript": "~5.9.3",

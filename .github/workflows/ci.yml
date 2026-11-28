@@ -1,0 +1,180 @@
+# CI de Radioguía (00-COMMON K09). Los cinco jobs son comprobaciones obligatorias en la protección de main (K10).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Valores de CI, no secretos (BRIEFING §13 / 00-COMMON K09).
+  LIVEKIT_URL: ws://localhost:7880
+  LIVEKIT_API_KEY: devkey
+  LIVEKIT_API_SECRET: secret
+  DATABASE_URL: postgres://radioguia:radioguia@localhost:5432/radioguia
+  WORKER_URL: http://localhost:8787
+  WORKER_SHARED_SECRET: ci-worker-secret-not-real
+  INTERNAL_CALLBACK_SECRET: ci-callback-secret-not-real
+  BETTER_AUTH_SECRET: ci-auth-secret-0123456789abcdef0123
+  STT_ENGINE: mock
+  TTS_PROVIDER: mock
+  NEXT_PUBLIC_MOCK_API: "1"
+  NEXT_PUBLIC_MOCK_REALTIME: "1"
+  DESIGN_KEY: ci-design
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Autoprueba de las guardias
+        run: |
+          node scripts/ci/ownership-guard.mjs --self-test
+          node scripts/ci/contract-guard.mjs --self-test
+      - name: Propiedad de carpetas
+        if: github.event_name != 'push'
+        env:
+          GUARD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: node scripts/ci/ownership-guard.mjs
+      - name: Contratos (rama contract/* + aprobación humana)
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GUARD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: node scripts/ci/contract-guard.mjs
+      - name: secretlint
+        run: npx --yes -p secretlint@14 -p @secretlint/secretlint-rule-preset-recommend@13 secretlint "**/*"
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: radioguia
+          POSTGRES_PASSWORD: radioguia
+          POSTGRES_DB: radioguia
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U radioguia -d radioguia"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: radioguia
+          POSTGRES_PASSWORD: radioguia
+          POSTGRES_DB: radioguia
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U radioguia -d radioguia"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: "LiveKit --dev (docker run: los services no admiten argumentos)"
+        run: |
+          docker run -d --name livekit -p 7880:7880 -p 7881:7881 -p 7882:7882/udp \
+            livekit/livekit-server:latest --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+      - run: pnpm install --frozen-lockfile
+      - name: Caché de navegadores de Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --filter web exec playwright install --with-deps chromium webkit
+      - name: Esperar a LiveKit
+        run: for i in $(seq 1 30); do curl -sf http://localhost:7880 && exit 0; sleep 1; done; docker logs livekit; exit 1
+      - name: mock-translator en segundo plano
+        run: |
+          nohup pnpm --filter @radioguia/mock-translator start > mock-translator.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8787/healthz && exit 0; sleep 1; done; cat mock-translator.log; exit 1
+      - name: smoke:realtime
+        run: pnpm smoke:realtime
+        env:
+          SMOKE_DEADLINE_MS: "15000"
+      - name: Build y arranque de la web
+        run: |
+          pnpm --filter @radioguia/contracts build
+          pnpm --filter web build
+          nohup pnpm --filter web start > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/health && exit 0; sleep 1; done; cat web.log; exit 1
+      - name: Playwright
+        run: pnpm e2e
+      - name: Informe, capturas y logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ github.run_id }}
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            apps/web/e2e/__screenshots__
+            mock-translator.log
+            web.log
+          retention-days: 14
+          if-no-files-found: ignore
