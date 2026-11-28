@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "name": "oviedo",
+  "source": "docs/BRIEFING.md §8.3",
+  "terms": [
+    {
+      "term": "Catedral de San Salvador",
+      "kind": "place",
+      "translations": {
+        "en": "Cathedral of San Salvador",
+        "fr": "cathédrale San Salvador",
+        "de": "Kathedrale San Salvador"
+      }
+    },
+    {
+      "term": "Cámara Santa",
+      "kind": "place",
+      "translations": {
+        "en": "Holy Chamber",
+        "fr": "Chambre sainte",
+        "de": "Heilige Kammer"
+      }
+    },
+    {
+      "term": "Cruz de los Ángeles",
+      "kind": "art",
+      "translations": {
+        "en": "Cross of the Angels",
+        "fr": "Croix des Anges",
+        "de": "Engelskreuz"
+      }
+    },
+    {
+      "term": "Cruz de la Victoria",
+      "kind": "art",
+      "translations": {
+        "en": "Victory Cross",
+        "fr": "Croix de la Victoire",
+        "de": "Siegeskreuz"
+      }
+    },
+    {
+      "term": "Santo Sudario",
+      "kind": "art",
+      "translations": {
+        "en": "Holy Shroud of Oviedo",
+        "fr": "Suaire d'Oviedo",
+        "de": "Schweißtuch von Oviedo"
+      }
+    },
+    {
+      "term": "Arca Santa",
+      "kind": "art",
+      "translations": {
+        "en": "Holy Ark",
+        "fr": "Arche sainte"
+      }
+    },
+    {
+      "term": "Alfonso II el Casto",
+      "kind": "person",
+      "translations": {
+        "en": "Alfonso II the Chaste",
+        "fr": "Alphonse II le Chaste",
+        "de": "Alfons II. der Keusche"
+      }
+    },
+    {
+      "term": "Ramiro I",
+      "kind": "person",
+      "translations": {}
+    },
+    {
+      "term": "Pelayo",
+      "kind": "person",
+      "translations": {
+        "fr": "Pélage"
+      }
+    },
+    {
+      "term": "prerrománico asturiano",
+      "kind": "art",
+      "translations": {
+        "en": "Asturian pre-Romanesque",
+        "fr": "préroman asturien",
+        "de": "asturische Vorromanik"
+      }
+    },
+    {
+      "term": "Santa María del Naranco",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "San Miguel de Lillo",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "Santullano",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "San Julián de los Prados",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "monte Naranco",
+      "kind": "place",
+      "translations": {
+        "en": "Mount Naranco",
+        "fr": "mont Naranco",
+        "de": "Monte Naranco"
+      }
+    },
+    {
+      "term": "Camino Primitivo",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "Camino de Santiago",
+      "kind": "place",
+      "translations": {
+        "en": "Way of St James",
+        "fr": "chemin de Saint-Jacques",
+        "de": "Jakobsweg"
+      }
+    },
+    {
+      "term": "Covadonga",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "Cimadevilla",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "El Fontán",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "calle Uría",
+      "kind": "place",
+      "translations": {}
+    },
+    {
+      "term": "Teatro Campoamor",
+      "kind": "place",
+      "translations": {
+        "en": "Campoamor Theatre",
+        "fr": "théâtre Campoamor",
+        "de": "Campoamor-Theater"
+      }
+    },
+    {
+      "term": "Vetusta",
+      "kind": "other",
+      "translations": {}
+    }
+  ]
+}

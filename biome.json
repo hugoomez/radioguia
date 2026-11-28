@@ -20,7 +20,8 @@
       "!docs",
       "!**/*.md",
       "!**/pnpm-lock.yaml"
-    ]
+    ],
+    "ignoreUnknown": true
   },
   "overrides": [
     {
@@ -34,6 +35,30 @@
       "assist": {
         "enabled": false
       }
+    },
+    {
+      "includes": ["apps/web/**"],
+      "linter": {
+        "domains": {
+          "next": "recommended",
+          "react": "recommended"
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/web/src/components/ui/**",
+        "apps/web/src/components/agents-ui/**",
+        "apps/web/src/components/hooks/**"
+      ],
+      "linter": {
+        "enabled": false
+      }
     }
-  ]
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
 }
