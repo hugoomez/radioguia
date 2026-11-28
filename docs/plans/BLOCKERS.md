@@ -39,6 +39,19 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano 1: instalar `jq` (`winget install jqlang.jq`) para los agentes A/B/C. Equivalente sin `jq`: `git show origin/main:docs/plans/status/A.json | node -e "console.log(Object.keys(JSON.parse(require('fs').readFileSync(0)).ready).join('\n'))"`.
 - **Mientras tanto:** no bloquea.
 - **Estado:** abierto (issue #14)
+### [2026-11-28 20:40] K12 · Pendientes humanos antes de lanzar A, B y C
+- **Qué falta / qué falla:** nada bloquea el arranque de los agentes (todo funciona en modo simulado), pero para S1 (dom 29, 14:00) hacen falta: cuentas y claves de LiveKit Cloud, Soniox, Vercel, Fly.io y Neon (BRIEFING §13); secretos en Vercel, Fly (`fly secrets set`) y GitHub Actions; *webhook* de LiveKit; grabaciones `fixtures/audio/catedral-es-60s.wav` y `monologo-es-3min.wav` (16 kHz mono, rama `integ/audio`).
+- **Qué he intentado:** —
+- **Qué necesito y de quién:** humanos 1 y 2 (reparto en docs/plans/README.md §2 y §5).
+- **Mientras tanto:** LiveKit `--dev` en Docker, `mock-translator`, `MockApiClient` y `?mock=`; el proyecto `guide` de Playwright usa `synthetic-voice-60s.wav` hasta que exista la grabación.
+- **Estado:** abierto
+
+### [2026-11-28 20:40] K08 · El puerto 5432 está ocupado en la máquina del Humano 1
+- **Qué falta / qué falla:** otro proyecto (`quadra-postgres-1`) usa el 5432; `pnpm infra:up` fallaba al publicar Postgres.
+- **Qué he intentado:** el puerto del host es configurable: `POSTGRES_PORT=5433 pnpm infra:up` (no he tocado el contenedor ajeno).
+- **Qué necesito y de quién:** humano 1: si los agentes corren en esta máquina, `POSTGRES_PORT=5433` en `.env.local` y `DATABASE_URL=postgres://radioguia:radioguia@localhost:5433/radioguia`.
+- **Mientras tanto:** no bloquea (la BD real llega con A).
+- **Estado:** abierto
 <!-- fin-común -->
 
 ## A · REALTIME
