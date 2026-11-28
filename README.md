@@ -60,3 +60,20 @@ fixtures/              audio, subtítulos, glosario, replay
 - Si tu versión de Claude Code no instala el plugin desde la configuración del proyecto, ejecuta una vez en la sesión del agente C: `/plugin install frontend-design@claude-plugins-official` y luego `/reload-plugins`.
 - No uses `--dangerously-skip-permissions` fuera de un contenedor aislado.
 - Variables: `.env.example` (raíz, con quién rellena cada una y dónde), `apps/web/.env.example` y `apps/translator/.env.example`. Los `.env*` reales no se versionan.
+
+## 6. Estado de la fase común (etiqueta `common-done`)
+
+Terminada el 28/11/2026: K01–K12 mezclados por PR (#1–#9, #15, #16 y el de K12) con la CI en verde. `main` protegida con auto-merge.
+Pendientes humanos en [`docs/plans/BLOCKERS.md`](docs/plans/BLOCKERS.md) (sección Común) e issues con la etiqueta `blocker`.
+
+**Lanzar a los tres agentes** (docs/plans/README.md §3.2), cada humano en su máquina:
+
+```bash
+git clone https://github.com/hugoomez/radioguia.git radioguia && cd radioguia
+git fetch --tags && git rev-parse common-done            # debe existir
+git worktree add ../radioguia-X origin/main -b feat/X-00-setup   # X = A, B o C
+cd ../radioguia-X && pnpm install && pnpm infra:up
+claude --permission-mode acceptEdits
+```
+
+y el prompt de docs/plans/README.md §3.2 cambiando la letra y el plan.
