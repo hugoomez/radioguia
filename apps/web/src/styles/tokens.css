@@ -1,0 +1,121 @@
+/*
+ * Tokens de diseño de Radioguía — BRIEFING §9.2 ("Señal sobre piedra").
+ * Oscuro por defecto (guía y proyector); claro con [data-theme="light"] ("modo sol").
+ * Documentación y reglas de uso: docs/design/DESIGN-SYSTEM.md. Banco visual: /design.
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1420;
+  --surface: #111d2b;
+  --surface-2: #172636;
+  --line: #22344a;
+  --text: #eef2f6;
+  --text-muted: #93a4b6;
+  --signal: #ff6b3d;
+  --stone: #d9c3a0;
+  --ok: #5fd39a;
+  --warn: #f5b83d;
+  --bad: #ff5468;
+  --lang-es: #ff8a65;
+  --lang-en: #6cb4ff;
+  --lang-fr: #c59bff;
+  --lang-de: #ffd166;
+  --lang-it: #5be0b3;
+  --lang-pt: #f78fb3;
+  --on-signal: #0a1420;
+  --shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f3ec;
+  --surface: #ffffff;
+  --surface-2: #efe9df;
+  --line: #ddd4c6;
+  --text: #0a1420;
+  --text-muted: #52606e;
+  --signal: #e04e1f;
+  --stone: #8a6a3b;
+  --ok: #127a4a;
+  --warn: #9a6200;
+  --bad: #c21b33;
+  --lang-es: #c2471e;
+  --lang-en: #1d63b8;
+  --lang-fr: #6f3fc4;
+  --lang-de: #8c6500;
+  --lang-it: #0f7c5a;
+  --lang-pt: #a62d5c;
+  --on-signal: #ffffff;
+  --shadow: 0 6px 24px rgb(10 20 32 / 0.08);
+}
+
+:root {
+  /* Radios (§9.2) */
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+  /* Movimiento (§9.2, §9.6) */
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --dur-slow: 600ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Retícula */
+  --page-margin-mobile: 20px;
+  --reading-max: 640px;
+  --projector-gap: 32px;
+}
+
+/* Mapeo a utilidades de Tailwind v4: bg-surface, text-text-muted, text-signal, bg-lang-en, font-display… */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-stone: var(--stone);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-lang-es: var(--lang-es);
+  --color-lang-en: var(--lang-en);
+  --color-lang-fr: var(--lang-fr);
+  --color-lang-de: var(--lang-de);
+  --color-lang-it: var(--lang-it);
+  --color-lang-pt: var(--lang-pt);
+
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Escala tipográfica (DESIGN-SYSTEM §3) */
+  --text-display-xl: 96px;
+  --text-display-xl--line-height: 100px;
+  --text-display-l: 64px;
+  --text-display-l--line-height: 68px;
+  --text-display-m: 40px;
+  --text-display-m--line-height: 44px;
+  --text-title: 24px;
+  --text-title--line-height: 30px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-caption-mobile: 28px;
+  --text-caption-mobile--line-height: 36px;
+  --text-caption-projector: 40px;
+  --text-caption-projector--line-height: 52px;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-full);
+
+  --shadow-card: var(--shadow);
+  --ease-signal: var(--ease);
+}
