@@ -35,6 +35,7 @@ import {
   MIC_PUBLISH,
   type MicFactory,
 } from './mic';
+import { Reconnector } from './reconnect';
 import { createRestApi, type RealtimeApi } from './rest';
 import { createRoom, type RoomFactory } from './room';
 import { createWakeLock, type WakeLockPort } from './wake-lock';
@@ -107,6 +108,24 @@ export class LiveKitGuideBroadcast {
   private ending = false;
   private ended = false;
   private disposed = false;
+  /** Reintentos escalonados tras una desconexión no pedida (mismo esquema que el oyente). */
+  protected readonly reconnector = new Reconnector({
+    attempt: async () => {
+      if (this.ended || this.disposed) return true;
+      try {
+        await this.connect(await this.deps.api.guideToken(this.opts.sessionId));
+        return true;
+      } catch (err) {
+        // 409: la sesión ya no admite al guía (terminó): no tiene sentido seguir.
+        return err instanceof ApiError && err.status === 409;
+      }
+    },
+    canRetry: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+    onRecovered: () => {
+      this.reconnecting = false;
+      this.updateStatus();
+    },
+  });
   /** Esperas por un `status`: devuelven true cuando ya no hace falta seguir llamándolas. */
   private statusWaiters: ((s: StatusEvent) => boolean)[] = [];
 
@@ -139,6 +158,7 @@ export class LiveKitGuideBroadcast {
   async init(): Promise<void> {}
 
   dispose(): void {
+    this.reconnector.stop();
     this.disposed = true;
     this.stopMeter();
     this.stopWatchdog();
@@ -314,6 +334,7 @@ export class LiveKitGuideBroadcast {
   }
 
   private finish() {
+    this.reconnector.stop();
     this.ended = true;
     this.ending = false;
     this.stopWatchdog();
@@ -347,20 +368,13 @@ export class LiveKitGuideBroadcast {
       .on(RoomEvent.Disconnected, (reason) => this.onDisconnected(reason));
   }
 
-  /** Desconexión no pedida: token nuevo y vuelta a la sala (A12 añade la espera escalonada). */
+  /** Desconexión no pedida: `reconnecting` y reintentos con token nuevo; el micro se vuelve a publicar. */
   protected onDisconnected(reason?: DisconnectReason): void {
     if (reason === DisconnectReason.CLIENT_INITIATED || this.ended || !this.room) return;
     this.room = null;
     this.reconnecting = true;
     this.updateStatus();
-    void this.deps.api
-      .guideToken(this.opts.sessionId)
-      .then((c) => this.connect(c))
-      .then(() => {
-        this.reconnecting = false;
-        this.updateStatus();
-      })
-      .catch(() => undefined);
+    this.reconnector.start();
   }
 
   protected reconcileSubscriptions(): void {

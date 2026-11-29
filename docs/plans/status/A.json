@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T15:40:00+01:00",
-  "currentTask": "A12",
+  "updatedAt": "2026-11-29T16:30:00+01:00",
+  "currentTask": "A13",
   "done": [
     "A01",
     "A02",
@@ -13,7 +13,8 @@
     "A08",
     "A09",
     "A10",
-    "A11"
+    "A11",
+    "A12"
   ],
   "ready": {
     "api.sessions": {
@@ -38,6 +39,10 @@
     },
     "realtime.projector": {
       "task": "A11",
+      "pr": 0
+    },
+    "realtime.reconnect": {
+      "task": "A12",
       "pr": 0
     }
   }
