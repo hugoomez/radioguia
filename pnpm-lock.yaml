@@ -282,6 +282,9 @@ importers:
       '@radioguia/contracts':
         specifier: workspace:*
         version: link:../contracts
+      livekit-client:
+        specifier: ^2.25.0
+        version: 2.25.0(@types/dom-mediacapture-record@1.0.22)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
