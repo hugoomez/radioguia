@@ -50,6 +50,10 @@ export const env = {
   get internalCallbackSecret() {
     return required('INTERNAL_CALLBACK_SECRET', 'dev-callback-secret-not-real');
   },
+  /** Límite de peticiones de Better Auth: activo en producción salvo AUTH_RATE_LIMIT=off. */
+  get authRateLimit() {
+    return isProd() && process.env.AUTH_RATE_LIMIT !== 'off';
+  },
   get isProd() {
     return isProd();
   },
