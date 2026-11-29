@@ -21,6 +21,8 @@ import { LangPublisher } from '../livekit/publishers';
 import { joinRoom, leaveRoom } from '../livekit/room';
 import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
+import { LazyTts, type LazyTtsChange } from './lazy-tts';
+import { prewarmTts } from './prewarm';
 import type { IoSnapshot, IoSummary, SessionIo, SessionIoContext, SessionState } from './TourSession';
 
 export const STATUS_INTERVAL_MS = 1000;
@@ -78,6 +80,9 @@ export class LiveKitIo implements SessionIo {
   private sessionPaused = false;
   private micActive = false;
   private speakingMs = 0;
+  private lazy: LazyTts | null = null;
+  private connected = false;
+  private prewarmPending = false;
   private readonly now: () => number;
   private readonly log: Logger;
 
@@ -121,23 +126,16 @@ export class LiveKitIo implements SessionIo {
         segments: 0,
         ttsMs: 0,
       };
-      if (this.ttsEnabled) {
-        pipe.lane = new TtsLane<LaneSeg>({
-          lang,
-          tts: this.opts.engines.tts,
-          sink: publisher,
-          voice: req.voices[lang] ?? this.opts.defaultVoice ?? FALLBACK_TTS_VOICE,
-          now: this.now,
-          onTtfb: (ms) => this.opts.metrics.ttsTtfbMs.observe({ lang, provider: this.opts.engines.tts.name }, ms),
-          onResult: (r) => this.onLaneResult(pipe, r),
-          onModeChange: (mode) => {
-            this.log.warn({ lang, mode }, 'modo de voz del idioma');
-            this.publishStatusNow();
-          },
-        });
-      }
       this.pipes.set(lang, pipe);
     }
+    // Voz por idioma según el TTS perezoso (B06): en demo, todos desde el principio.
+    this.lazy = new LazyTts({
+      langs: req.targetLangs,
+      lazy: req.limits.lazyTts,
+      captionsOnly: req.limits.captionsOnly,
+      now: this.now,
+    });
+    this.applyLazy(this.lazy.start());
     // Subtítulos en español: mismas reglas, texto del original, sin TTS.
     this.esSegmenter = createSegmenter({
       lang: 'es',
@@ -171,7 +169,10 @@ export class LiveKitIo implements SessionIo {
       },
       onFlag: () => ctx.flag(),
     });
-    this.listeners = new ListenerCounter(room, () => this.publishStatusNow());
+    this.listeners = new ListenerCounter(room, (counts) => {
+      if (this.lazy) this.applyLazy(this.lazy.update(counts));
+      this.publishStatusNow();
+    });
     this.listeners.start();
     this.guide = new GuideAudioInput(
       room,
@@ -184,10 +185,65 @@ export class LiveKitIo implements SessionIo {
     this.guide.start();
     this.tickTimer = setInterval(() => this.tickSegmenters(), SEGMENTER_TICK_MS);
     this.statusTimer = setInterval(() => this.publishStatusNow(), STATUS_INTERVAL_MS);
+    this.connected = true;
+    if (this.prewarmPending) void this.prewarm();
   }
 
+  /**
+   * BRIEFING §10.1: los flujos de STT ya están abiertos desde `connect`; aquí se abren las conexiones TTS de todos
+   * los idiomas configurados (también los perezosos) y se sintetiza una frase que se descarta. Si llega antes de
+   * unirse a la sala, se hace justo después.
+   */
   async prewarm(): Promise<void> {
-    await Promise.allSettled(this.opts.req.targetLangs.map((l) => this.opts.engines.tts.warm(l)));
+    if (!this.connected) {
+      this.prewarmPending = true;
+      return;
+    }
+    this.prewarmPending = false;
+    if (!this.ttsEnabled) return;
+    const results = await prewarmTts(this.opts.engines.tts, this.opts.req.targetLangs, (l) => this.voiceOf(l));
+    this.log.info({ results }, 'precalentado');
+  }
+
+  private voiceOf(lang: TargetLang): string {
+    return this.opts.req.voices[lang] ?? this.opts.defaultVoice ?? FALLBACK_TTS_VOICE;
+  }
+
+  /** Abre o cierra la voz de los idiomas que cambian (TTS perezoso). */
+  private applyLazy(changes: LazyTtsChange[]): void {
+    for (const c of changes) {
+      const pipe = this.pipes.get(c.lang);
+      if (!pipe) continue;
+      if (c.active && !pipe.lane) this.openLane(pipe);
+      if (!c.active && pipe.lane) this.closeLane(pipe);
+      this.log.info({ lang: c.lang, active: c.active, reason: c.reason }, 'voz del idioma');
+    }
+    if (changes.length > 0) this.publishStatusNow();
+  }
+
+  private openLane(pipe: LangPipe): void {
+    const { lang } = pipe;
+    pipe.lane = new TtsLane<LaneSeg>({
+      lang,
+      tts: this.opts.engines.tts,
+      sink: pipe.publisher,
+      voice: this.voiceOf(lang),
+      now: this.now,
+      onTtfb: (ms) => this.opts.metrics.ttsTtfbMs.observe({ lang, provider: this.opts.engines.tts.name }, ms),
+      onResult: (r) => this.onLaneResult(pipe, r),
+      onModeChange: (mode) => {
+        this.log.warn({ lang, mode }, 'modo de voz del idioma');
+        this.publishStatusNow();
+      },
+    });
+  }
+
+  /** Lo que estuviera pendiente sale como subtítulo (cancelled) y la pista se queda en silencio. */
+  private closeLane(pipe: LangPipe): void {
+    const lane = pipe.lane;
+    pipe.lane = null;
+    lane?.close();
+    pipe.publisher.clear();
   }
 
   pause(): void {
@@ -246,10 +302,11 @@ export class LiveKitIo implements SessionIo {
       const sorted = p.lags.map((l) => l.lagMs).sort((a, b) => a - b);
       const queueMs = p.lane ? p.lane.queuedMs() : p.publisher.queuedMs();
       const degraded = p.lane?.degraded === true;
+      const voiced = p.lane !== null;
       langs[p.lang] = {
         listeners: this.listeners?.get(p.lang) ?? 0,
-        ttsActive: this.ttsEnabled && !degraded,
-        mode: !this.ttsEnabled ? 'captions_only' : degraded ? 'degraded' : 'normal',
+        ttsActive: voiced && !degraded,
+        mode: !this.ttsEnabled ? 'captions_only' : !voiced ? 'off' : degraded ? 'degraded' : 'normal',
         lagMs: Math.round(p.lastLagMs),
         lagP50Ms: Math.round(percentile(sorted, 50)),
         lagP95Ms: Math.round(percentile(sorted, 95)),
@@ -324,6 +381,7 @@ export class LiveKitIo implements SessionIo {
   private tickSegmenters(): void {
     this.esSegmenter?.tick();
     for (const p of this.pipes.values()) p.segmenter.tick();
+    if (this.lazy) this.applyLazy(this.lazy.tick());
   }
 
   private flushSegments(): void {

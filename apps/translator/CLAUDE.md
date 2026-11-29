@@ -17,4 +17,5 @@ Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, 
 - Motores mock: el guion de `MockStt` está en `test/fixtures/catedral-script.json` (derivado de `fixtures/captions/demo-catedral.json`).
 - Soniox STT: unitarias con respuestas sintéticas y un servidor WebSocket falso (`test/soniox-stt.test.ts`). Prueba real (a mano, con clave y `fixtures/audio/catedral-es-60s.wav`): `SONIOX_LIVE_TEST=1 SONIOX_RECORD=1 pnpm --filter @radioguia/translator test -- soniox-stt`.
 - Soniox TTS y carril de voz: `test/soniox-tts.test.ts` (servidor falso) y `test/tts-lane.test.ts` (orden, 2 en vuelo, `degraded`). Real: `SONIOX_LIVE_TEST=1 pnpm --filter @radioguia/translator test -- soniox-tts`.
+- Varios idiomas y TTS perezoso: `test/lazy-tts.test.ts` (política y `prewarm`) y `test/integration/multilang.test.ts` (3 idiomas; solo `fr` con oyente → solo `tr-fr` con voz; demo → los 3).
 - Escuchar una pista sin la web: `pnpm --filter @radioguia/latency listen -- --session <id> --listen en` → `tools/latency/tmp/received-en.wav`.

@@ -1,13 +1,14 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-29T12:30:00+01:00",
+  "updatedAt": "2026-11-29T13:30:00+01:00",
   "currentTask": null,
   "done": [
     "B01",
     "B02",
     "B03",
     "B04",
-    "B05"
+    "B05",
+    "B06"
   ],
   "ready": {
     "worker.api": {
@@ -29,6 +30,10 @@
     "engine.soniox.tts.parser": {
       "task": "B05",
       "pr": 29
+    },
+    "worker.multilang": {
+      "task": "B06",
+      "pr": 50
     }
   }
 }
