@@ -63,7 +63,7 @@ const Block = ({ i, children, className }: { i: number; children: ReactNode; cla
  * Detalle: al elegir idioma, todos los textos cambian a ese idioma con un fundido, antes de pulsar el botón.
  */
 export function JoinScreen() {
-  const { state, actions, t, chooseLang, href } = useListener();
+  const { state, start: startSession, t, chooseLang, href } = useListener();
   const router = useRouter();
   const screenHint = useNeedsScreenHint();
   const [starting, setStarting] = useState(false);
@@ -81,7 +81,7 @@ export function JoinScreen() {
   const start = () => {
     setStarting(true);
     // En el mismo gesto: desbloquea el audio (iOS) y pide el wake lock.
-    void actions.start();
+    startSession();
     router.push(href('/escuchar'));
   };
 

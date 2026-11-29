@@ -30,6 +30,10 @@ interface ListenerContextValue {
   t: ReturnType<typeof translator>;
   /** Elige idioma (lo guarda y, si la sesión ya existe, cambia de pista). */
   chooseLang: (lang: Lang) => void;
+  /** Empieza a escuchar (llamar en el gesto del usuario). */
+  start: () => void;
+  /** true desde que el oyente pulsó "Empezar a escuchar" en esta visita. */
+  startRequested: boolean;
   /** URL de otra pantalla del oyente conservando ?mock, ?speed, ?theme… */
   href: (path: '' | '/escuchar') => string;
 }
@@ -93,13 +97,18 @@ function Session({ code, initialLang, children }: { code: string; initialLang: L
     },
     [actions],
   );
+  const [startRequested, setStartRequested] = useState(false);
+  const start = useCallback(() => {
+    setStartRequested(true);
+    void actions.start();
+  }, [actions]);
   const href = useCallback(
     (path: '' | '/escuchar') => `/l/${encodeURIComponent(code)}${path}${window.location.search}`,
     [code],
   );
   const value = useMemo<ListenerContextValue>(
-    () => ({ code, state, actions, t: translator(lang as Locale), chooseLang, href }),
-    [code, state, actions, lang, chooseLang, href],
+    () => ({ code, state, actions, t: translator(lang as Locale), chooseLang, href, start, startRequested }),
+    [code, state, actions, lang, chooseLang, href, start, startRequested],
   );
   return (
     <ListenerContext.Provider value={value}>

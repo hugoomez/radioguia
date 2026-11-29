@@ -1,12 +1,13 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-29T15:30:00+01:00",
-  "currentTask": "C04",
+  "updatedAt": "2026-11-29T17:00:00+01:00",
+  "currentTask": "C05",
   "done": [
     "C01",
     "C02",
     "C03",
-    "C04"
+    "C04",
+    "C05"
   ],
   "ready": {
     "ui.foundation": {
@@ -28,6 +29,10 @@
     "ui.testids": {
       "task": "C04",
       "pr": 43
+    },
+    "ui.listener.player": {
+      "task": "C05",
+      "pr": 0
     }
   }
 }
