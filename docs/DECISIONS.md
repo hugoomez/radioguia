@@ -455,3 +455,6 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - `POST /api/v1/tours/:tourId/glossary/import` con cuerpo CSV (`term,kind,en,fr,de,it,pt`; columnas de idioma opcionales y en cualquier orden; `,` o `;`; comillas RFC 4180; BOM tolerado). Reemplaza el glosario con las reglas de `PUT glossary`.
 - `GET /api/v1/sessions/:sessionId/transcript.txt[?lang=]` (dueño): texto plano por idioma con `[mm:ss]` desde el primer segmento; solo hay datos si el tour tenía `saveTranscript`.
 - `POST /voices/preview` queda pendiente hasta que B marque `worker.voices`.
+
+### [2026-11-29] A · LiveKit autoalojado de respaldo (A20, extra)
+- Configuración en `infra/livekit/` (no en `infra/fly/`, para que el workflow del worker no la dispare): `livekit.yaml`, `livekit.fly.toml` y los pasos en su README. No se activa: necesita IP v4 dedicada en Fly (coste) y decisión humana.
