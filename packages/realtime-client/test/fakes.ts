@@ -11,7 +11,7 @@ import {
   type StatusEvent,
   type TargetLang,
 } from '@radioguia/contracts';
-import { type RemoteAudioTrack, RoomEvent } from 'livekit-client';
+import { DisconnectReason, type RemoteAudioTrack, RoomEvent } from 'livekit-client';
 import type { AudioChannel, AudioSink } from '../src/livekit/audio';
 import type { RealtimeApi } from '../src/livekit/rest';
 import type { WakeLockPort } from '../src/livekit/wake-lock';
@@ -92,7 +92,7 @@ export class FakeRoom extends EventEmitter {
   async disconnect() {
     this.disconnectCalls += 1;
     this.state = 'disconnected';
-    this.emit(RoomEvent.Disconnected, 'CLIENT_INITIATED_FAKE');
+    this.emit(RoomEvent.Disconnected, DisconnectReason.CLIENT_INITIATED);
   }
   addParticipant(identity: string, tracks: string[] = []) {
     const p = new FakeParticipant(identity);
