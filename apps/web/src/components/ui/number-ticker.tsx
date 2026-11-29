@@ -11,6 +11,14 @@ interface NumberTickerProps extends ComponentPropsWithoutRef<'span'> {
   direction?: 'up' | 'down';
   delay?: number;
   decimalPlaces?: number;
+  /** Formato de las cifras (coma decimal en español). */
+  locale?: string;
+}
+
+function format(n: number, decimals: number, locale: string): string {
+  return Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(
+    Number(n.toFixed(decimals)),
+  );
 }
 
 export function NumberTicker({
@@ -20,6 +28,7 @@ export function NumberTicker({
   delay = 0,
   className,
   decimalPlaces = 0,
+  locale = 'es-ES',
   ...props
 }: NumberTickerProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -50,22 +59,15 @@ export function NumberTicker({
     () =>
       springValue.on('change', (latest) => {
         if (ref.current) {
-          ref.current.textContent = Intl.NumberFormat('en-US', {
-            minimumFractionDigits: decimalPlaces,
-            maximumFractionDigits: decimalPlaces,
-          }).format(Number(latest.toFixed(decimalPlaces)));
+          ref.current.textContent = format(latest, decimalPlaces, locale);
         }
       }),
-    [springValue, decimalPlaces],
+    [springValue, decimalPlaces, locale],
   );
 
   return (
-    <span
-      ref={ref}
-      className={cn('inline-block tracking-wider text-black tabular-nums dark:text-white', className)}
-      {...props}
-    >
-      {startValue}
+    <span ref={ref} className={cn('inline-block tabular-nums', className)} {...props}>
+      {format(direction === 'down' ? value : startValue, decimalPlaces, locale)}
     </span>
   );
 }

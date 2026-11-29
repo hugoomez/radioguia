@@ -1,10 +1,18 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import { EditTour } from '@/features/guide/TourWizard';
 
-export default function Page(props: PageProps<'/app/tours/[tourId]'>) {
+export const metadata: Metadata = { title: 'Editar tour' };
+
+async function Editor({ params }: { params: PageProps<'/app/tours/[tourId]'>['params'] }) {
+  const { tourId } = await params;
+  return <EditTour tourId={tourId} />;
+}
+
+export default function Page({ params }: PageProps<'/app/tours/[tourId]'>) {
   return (
     <Suspense>
-      <ScreenPlaceholder screen="Editar tour" route="/app/tours/[tourId]" spec="§2.2 G3" params={props.params} />
+      <Editor params={params} />
     </Suspense>
   );
 }

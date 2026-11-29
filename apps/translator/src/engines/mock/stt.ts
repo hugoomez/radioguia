@@ -64,6 +64,17 @@ function translationOf(seg: MockScript['segments'][number], lang: TargetLang): s
   return seg[lang] ?? `[${lang}] ${seg.en}`;
 }
 
+/** Fallo inyectado (pruebas de B11): al llegar a `atAudioMs` de audio, el flujo emite el error y se cae. */
+export interface MockSttFault {
+  /** null = flujo `es`. */
+  targetLang: TargetLang | null;
+  atAudioMs: number;
+  code: string;
+  retryable?: boolean;
+  /** En qué apertura de ese flujo (1 = la primera). Por defecto, solo la primera. */
+  onOpen?: number;
+}
+
 class MockSttStream implements SttTranslateStream {
   private readonly tokenCbs: ((t: SttTokens) => void)[] = [];
   private readonly errorCbs: ((e: EngineError) => void)[] = [];
@@ -79,6 +90,7 @@ class MockSttStream implements SttTranslateStream {
   constructor(
     private readonly script: MockScript,
     private readonly cfg: SttStreamConfig,
+    private readonly fault: MockSttFault | null = null,
   ) {}
 
   on(ev: 'tokens', cb: (t: SttTokens) => void): void;
@@ -91,7 +103,19 @@ class MockSttStream implements SttTranslateStream {
   write(pcm16k: Int16Array): void {
     if (this.closed || this.paused) return;
     this.samples += pcm16k.length;
-    this.advance((this.samples * 1000) / this.cfg.sampleRate);
+    const audioMs = (this.samples * 1000) / this.cfg.sampleRate;
+    if (this.fault && audioMs >= this.fault.atAudioMs) {
+      this.closed = true;
+      const e: EngineError = {
+        engine: 'mock',
+        code: this.fault.code,
+        message: `fallo inyectado ${this.fault.code}`,
+        retryable: this.fault.retryable ?? true,
+      };
+      for (const cb of this.errorCbs) cb(e);
+      return;
+    }
+    this.advance(audioMs);
   }
 
   pause(): void {
@@ -148,15 +172,27 @@ class MockSttStream implements SttTranslateStream {
   }
 }
 
+export interface MockSttOptions {
+  script?: MockScript;
+  faults?: MockSttFault[];
+}
+
 export class MockSttEngine implements SttTranslateEngine {
   readonly name = 'mock';
   private readonly script: MockScript;
+  private readonly faults: MockSttFault[];
+  private readonly opens = new Map<string, number>();
 
-  constructor(script?: MockScript) {
-    this.script = script ?? loadScript();
+  constructor(opts: MockSttOptions = {}) {
+    this.script = opts.script ?? loadScript();
+    this.faults = opts.faults ?? [];
   }
 
   async open(cfg: SttStreamConfig): Promise<SttTranslateStream> {
-    return new MockSttStream(this.script, cfg);
+    const key = cfg.targetLang ?? 'es';
+    const n = (this.opens.get(key) ?? 0) + 1;
+    this.opens.set(key, n);
+    const fault = this.faults.find((f) => (f.targetLang ?? 'es') === key && (f.onOpen ?? 1) === n) ?? null;
+    return new MockSttStream(this.script, cfg, fault);
   }
 }

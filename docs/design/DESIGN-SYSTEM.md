@@ -140,23 +140,27 @@ Biblioteca: Motion (`motion/react`). Valores exactos (§9.6):
 
 Ruta prevista: `apps/web/src/components/brand/`. Primitivas shadcn en `src/components/ui/`; visualizadores en `src/components/agents-ui/`.
 
-| Componente | Props (previstas) | Estados | Parte de |
+Todos en `apps/web/src/components/brand/` (importar de `@/components/brand`), con sus estados en `/design` y tests en `brand.test.tsx`.
+
+| Componente | Props | Estados | Notas |
 | --- | --- | --- | --- |
-| `Logo` | `animated?: boolean`, `className` | claro/oscuro; arcos dibujados en 600 ms al cargar | SVG propio |
-| `LiveDot` | `state: 'live' \| 'paused' \| 'reconnecting'`, `label?` | live (coral, pulso 1,6 s), paused (gris), reconnecting (ámbar, parpadeo lento) | `badge` |
-| `MicButton` | `level: number`, `muted`, `disabled`, `error`, `onToggle` | on, muted (tachado), disabled, error | `button` (120 px) |
-| `SignalRings` | `lang`, `listeners` | anima al entrar un oyente (*spring*); radio logarítmico | SVG + Motion |
-| `LangChip` | `lang`, `selected?`, `disabled?`, `count?` | selected, disabled, count | `toggle-group` / `button` |
-| `LagMeter` | `lagMs: number \| null` | ok, warn, bad, idle (umbrales `LAG` de contratos) | 10 tramos + cifra mono |
-| `SpeakingWave` | `active: boolean`, `lang` | on/off | `agent-audio-visualizer-bar` re-coloreado |
-| `CaptionLine` | `line: CaptionLine` | partial (`--text-muted`), final (`--text`), skipped (cursiva + icono avance rápido) | Motion |
-| `CaptionStack` | `current`, `history`, `size` | actual + 3 anteriores (opacidad 0,6 / 0,4 / 0,25) | Motion `layout` |
-| `CaptionLane` | `lane: LaneState` | cabecera (endónimo, `LagMeter`, oyentes) + `CaptionStack` | — |
-| `QrPanel` | `joinCode`, `joinUrl`, `variant` | hero (proyector), sheet (móvil), corner | SVG de `qrcode` |
-| `StatusBanner` | `tone: 'info' \| 'warn' \| 'error'`, `children` | info, warn, error | — |
-| `CostTicker` | `usd: number` | formato "3,1 ¢" | `number-ticker` |
-| `PocketMode` | `line`, `onWake` | capa `#000`, línea en `#6B7785` a 24 px | — |
-| `EmptyState` | `title`, `action` | ilustración propia (arcos + silueta de la catedral) | `card` |
+| `Logo` | `animated?`, `className` | claro/oscuro; arcos dibujados en 600 ms | La tilde de la í son tres arcos en `--stone` (el coral queda para EN DIRECTO). Tamaño por `font-size` |
+| `LiveDot` | `state: 'live' \| 'paused' \| 'reconnecting'`, `label?` (`null` = solo punto), `size?` | live (coral, pulso 1,6 s), paused (gris), reconnecting (ámbar, parpadeo 2 s) | `label` traducido fuera |
+| `MicButton` | `level` (0..1), `state: 'on' \| 'muted' \| 'disabled' \| 'error'`, `onToggle`, `label?` | on, muted (tachado), disabled, error | 120 px; anillo VU por `requestAnimationFrame` sin re-render; `aria-pressed` = silenciado |
+| `SignalRings` | `rings: { lang, listeners }[]`, `size?` | spring al crecer, pulso al entrar un oyente, discontinuo con 0 | Radio `base + k·log2(1+n)`, separados ≥ 9 px (`ringRadii`); se anima la escala, no `r` |
+| `LangChip` | `lang`, `selected?`, `disabled?`, `count?`, `hint?`, `size: 'sm' \| 'md' \| 'lg'`, `onClick?` | selected (borde coral 2 px), disabled, count | Con `onClick`, botón con `aria-pressed`; sin él, etiqueta. `lg` = 64 px (selector del oyente) |
+| `LagMeter` | `lagMs: number \| null`, `size?`, `showValue?`, `label?` | idle, ok, warn, bad | 10 tramos de 600 ms + cifra mono "1,8 s"; `role="meter"`. `lagMs ≤ 0` = sin datos ("—"), no "0,0 s" en verde |
+| `SpeakingWave` | `active`, `lang`, `label?` | on (oscila), off (se apaga en 600 ms) | Hecha con Motion: el visualizador de Agents UI no acepta variables CSS |
+| `CaptionLine` | `line`, `animate?`, `history?` | partial (`--text-muted`), final (`--text`, 220 ms), skipped (cursiva + icono) | Clave por (seq, posición): las palabras pintadas no se reaniman. Las anteriores (`history`) siempre en `--text-muted`, para que la actual destaque aunque sea parcial |
+| `CaptionStack` | `current`, `history`, `size` (px), `live?`, `dim?`, `currentTestId?`, `placeholder?` | actual + 3 anteriores (1 / 0,6 / 0,4 / 0,25), atenuado 20 % | `layout` de Motion; la más antigua se desvanece por arriba (máscara) |
+| `CaptionLane` | `lane: LaneState`, `aside?`, `captionSize?`, textos | cabecera (línea de 4 px del idioma, endónimo, oyentes, `LagMeter` o "voz original") + `CaptionStack` | Memorizado por carril |
+| `QrPanel` | `joinCode`, `joinUrl`, `variant: 'hero' \| 'sheet' \| 'corner'`, `layoutId?`, `qrSize?` | hero, sheet, corner | QR propio desde `qrcode` (rachas en un `path`), siempre negro sobre blanco; `layoutId` para el FLIP del proyector |
+| `StatusBanner` | `tone: 'info' \| 'warn' \| 'error'`, `title?`, `children`, `action?` | info, warn, error | El color va en el borde y el icono; el texto en `--text`. Error = `role="alert"` |
+| `CostTicker` | `usd`, `approx?` | — | "≈ 3,1 ¢"; una cifra decimal por debajo de 10 ¢ |
+| `PocketMode` | `line`, `onWake`, `hint?`, `label?` | capa `#000`, línea en `#6B7785` a 24 px | Sin animaciones; un toque o una tecla la quita |
+| `EmptyState` | `title`, `description?`, `action?` | — | Ilustración propia `CathedralMark` (torre con aguja, pórtico, nave y arcos de señal) en `--stone` |
+
+Formatos (`format.ts`): `formatLag` ("1,8 s"), `formatCents` ("3,1 ¢"), `formatElapsed` ("01:12"), `lagLevel` (umbrales `LAG`), `endonym`, `langColor`.
 
 Primitivas shadcn instaladas: `button`, `card`, `dialog`, `sheet`, `drawer`, `tabs`, `input`, `textarea`, `select`, `switch`, `slider`, `badge`, `tooltip`, `sonner`, `table`, `field` (sustituye a `form`), `skeleton`, `progress`, `toggle-group`, `dropdown-menu`, `label`, `separator`, `avatar`.
 

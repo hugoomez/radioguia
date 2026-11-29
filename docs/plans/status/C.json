@@ -1,20 +1,94 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-29T14:00:00+01:00",
-  "currentTask": "C03",
+  "updatedAt": "2026-11-30T05:40:00+01:00",
+  "currentTask": "C17",
   "done": [
     "C01",
     "C02",
-    "C03"
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C16",
+    "C15",
+    "C17"
   ],
   "ready": {
     "ui.foundation": {
       "task": "C01",
       "pr": 23
     },
+    "ui.components": {
+      "task": "C02",
+      "pr": 42
+    },
     "ui.i18n": {
       "task": "C03",
       "pr": 31
+    },
+    "ui.listener.join": {
+      "task": "C04",
+      "pr": 43
+    },
+    "ui.testids": {
+      "task": "C04",
+      "pr": 43
+    },
+    "ui.listener.player": {
+      "task": "C05",
+      "pr": 46
+    },
+    "ui.listener.end": {
+      "task": "C06",
+      "pr": 47
+    },
+    "ui.projector": {
+      "task": "C07",
+      "pr": 48
+    },
+    "ui.auth": {
+      "task": "C08",
+      "pr": 49
+    },
+    "ui.guide.tours": {
+      "task": "C09",
+      "pr": 51
+    },
+    "ui.guide.preflight": {
+      "task": "C10",
+      "pr": 54
+    },
+    "ui.guide.console": {
+      "task": "C11",
+      "pr": 57
+    },
+    "ui.guide.summary": {
+      "task": "C12",
+      "pr": 58
+    },
+    "ui.landing": {
+      "task": "C13",
+      "pr": 59
+    },
+    "ui.legal": {
+      "task": "C14",
+      "pr": 60
+    },
+    "ui.video-ready": {
+      "task": "C16",
+      "pr": 61
+    },
+    "ui.a11y": {
+      "task": "C15",
+      "pr": 62
     }
   }
 }
