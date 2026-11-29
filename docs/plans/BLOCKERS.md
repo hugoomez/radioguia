@@ -129,4 +129,5 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Mientras tanto:** no bloquea; prioridad baja.
 - **Estado:** abierto
 
+
 <!-- fin-C -->
