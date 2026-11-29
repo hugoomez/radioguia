@@ -310,3 +310,6 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **El oyente carga el tiempo real con `import()`** (`RealtimeListener.tsx`, el único módulo de la zona que importa `@radioguia/realtime-client`): fuera del JS inicial van `livekit-client` y el driver. Mientras, el estado de la entrada sale de `GET /api/v1/join/:code` (404 → `not_found`, 5xx o red → `offline`, sin `RTCPeerConnection` → `unsupported`). En modo simulado y en `/escuchar` se carga enseguida. Informe con cifras en `docs/design/C15-a11y-rendimiento.md`.
 - **Copias sin zod** de `LANG_META`, `LAG` y el patrón del código en `components/brand/constants.ts` (test de igualdad con los contratos).
 - Accesibilidad 100 en `/`, `/l/OVIEDO` y `/l/OVIEDO/escuchar`; rendimiento por debajo del objetivo (DEBT, prioridad alta).
+
+### [2026-11-30] C · PWA (C17, extra)
+- `manifest.ts` (abre en `/app`, `standalone`, colores de la marca) e `icon.tsx` (512 px con `ImageResponse`: la "í" con los arcos de señal). No hay `apple-icon.tsx` (no está en las rutas de C en `ownership.json`; iOS usa `/icon`) ni *service worker*: la pantalla "sin conexión" de la consola queda fuera (la consola ya avisa con el banner de reconexión).
