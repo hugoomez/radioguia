@@ -16,12 +16,6 @@ export default function ProjectorPage({ params }: PageProps<'/p/[sessionId]'>) {
   return (
     <Suspense>
       <Projector params={params} />
-
-      <RealtimeRoot area="projector">
-        <ScreenPlaceholder screen="Proyector" route="/p/[sessionId]" spec="§2.5 y §9.5" params={props.params}>
-          <ProjectorDebug params={props.params} />
-        </ScreenPlaceholder>
-      </RealtimeRoot>
     </Suspense>
   );
 }
