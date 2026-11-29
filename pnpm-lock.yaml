@@ -99,6 +99,9 @@ importers:
       '@radioguia/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@radioguia/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@radioguia/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
