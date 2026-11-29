@@ -320,3 +320,28 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Monólogo sintético** (`tools/latency/scripts/make-synthetic-monologue.ts`): unos 2 600 caracteres sobre Oviedo (≈ 3 min a 14 caracteres/s), con términos del glosario y frases de longitud variada, generados con Soniox TTS en español a 24 kHz y pasados a 16 kHz. Se guarda en `fixtures/audio/monologo-es-3min-sintetico.wav`, y el banco lo usa si falta la grabación humana. Para poder sintetizar en español, `TtsOptions.lang` del worker admite ahora `es`.
 - **Hora del informe**: la cabecera va en UTC (`startedAt`) y el nombre del fichero en hora local.
 - **Primera ejecución (tubería, motores mock, 45 s, 3 idiomas, 5 oyentes)**: voz original 90 ms; p50 0,36–0,66 s; p95 en 3,4 s, fr 2,1 s y de 2,5 s; ningún `skipped`. El p95 del inglés por encima de 3 s, incluso con motores mock, confirma lo que vio la simulación de B07 (issue #55). No es el informe real: falta la clave de Soniox (issues #21 y #27). **No se publica `bench.latency`** hasta tener el primer informe real con 3 idiomas y 30 oyentes.
+
+### [2026-11-29] B · Medidor de coste e informe de coste por tour (B09)
+- **`packages/pipeline/src/cost.ts`**: fórmula de §8.9 con `PRICING` de los contratos.
+  - **STT**: horas de flujo abiertas × 0,12.
+  - **TTS**: horas de audio generado × 0,70, o caracteres × 50 $/M con Cartesia. `mock` se valora como Soniox para que el banco dé cifras comparables.
+  - `CostMeter` separa **precalentado** y **directo**. El directo empieza cuando la sesión está `live` **y** el micro del guía está publicado (§8.9). Un flujo que se cierra y se reabre suma todos sus tramos.
+  - `estimateTour` (tour tipo: 2,82 $; Cartesia: 8,22 $), `costPerSpokenHourPerLang` (0,82 $) y `monthlyPlanCostUsd` (plan Guía: 8,8 $).
+- **Worker** (`src/session/cost-meter.ts`, `SessionCost`):
+  - abre y cierra los flujos en el contador al conectar y desconectar (`es` + destinos);
+  - suma la voz de cada segmento que suena y la frase del precalentado (ahora `prewarmTts` devuelve `audioMs`);
+  - `status.costUsd` = **solo directo** (el proyector), redondeado a 0,0001 $;
+  - `WorkerSummary.costUsd` = **directo + precalentado** (lo que se gasta de verdad);
+  - `rg_cost_usd_total{component=stt|tts|prewarm}` como contador (suma la diferencia en cada `status`).
+- **Informe de coste por tour** (`tools/latency/src/cost-report.ts`): se añade al final de cada ejecución del banco, en lugar del antiguo "(ver B09)", con la estructura del plan:
+  - coste medido (flujos × horas, horas de voz por idioma);
+  - extrapolación al tour tipo con la proporción voz/hablado medida;
+  - estimación del briefing y coste por oyente (10/30/60);
+  - coste por hora hablada e idioma;
+  - margen del plan Guía.
+  - Las horas de STT salen de la duración de la sesión (de `start` a `stop`, incluidos los 8 s finales) y las de TTS de la suma de `audio.durationMs` de los finales que sonaron. Se muestra también el último `status.costUsd` del worker para contrastar.
+  - No convierte divisas (dólares y euros separados).
+  - El JSON del banco guarda `costInput`, de modo que `pnpm --filter @radioguia/latency cost:report -- --from-report <json>` lo rehace.
+  - `--session` necesitaría el resumen de la sesión desde la API de A: todavía no.
+- **Primera ejecución (motores mock, 45 s)**: el contador del worker (0,029 $) coincide con el cálculo del banco (0,029 $); la extrapolación da 2,47 $ por tour (proporción voz/hablado 0,83) frente a los 2,82 $ del briefing. **Las cifras para el pitch tienen que salir de la ejecución real con Soniox** (issues #21 y #27).
+- **Pendiente (B11)**: el freno global `AI_DAILY_BUDGET_USD` (§8.9), que hace arrancar en `captionsOnly` las sesiones nuevas cuando el coste del día del worker lo supera.

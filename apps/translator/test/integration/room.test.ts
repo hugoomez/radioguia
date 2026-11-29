@@ -157,5 +157,7 @@ describe.skipIf(!process.env.LIVEKIT_IT)('worker en una sala LiveKit real (motor
     expect(last?.guide.connected).toBe(true);
     expect(last?.guide.micPublished).toBe(true);
     expect(last?.langs.fr?.listeners).toBe(1);
+    // B09: el contador de coste avanza en directo (flujos abiertos + voz generada).
+    expect(last?.costUsd).toBeGreaterThan(0);
   });
 });
