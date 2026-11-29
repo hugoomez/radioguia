@@ -31,6 +31,10 @@ pnpm --filter @radioguia/latency mock
 
 Objetivos (BRIEFING §8.5): p50 < 2 000 ms · p95 < 3 000 ms · máx. < 6 000 ms · descartados < 3 % · velocidad media ≤ 1,15 · voz original < 500 ms.
 
+## Coste (B09)
+
+Cada informe termina con el **coste medido** de la ejecución (flujos de STT × horas, horas de voz por idioma, contrastado con `status.costUsd` del worker) y la **extrapolación a un tour tipo** de §8.9 (90 min de sesión, 60 hablados): con la proporción voz/hablado medida, la estimación del briefing (2,82 $), el coste por oyente, el coste por hora hablada e idioma y el margen del plan Guía. Se rehace desde el JSON con `pnpm --filter @radioguia/latency cost:report -- --from-report <informe>.json`. No convierte divisas.
+
 ## Ejemplo: ejecución de la tubería con motores mock (29/11, sin clave de Soniox)
 
 No es una medida de calidad: el STT y el TTS son simulados y el audio es `synthetic-voice-60s.wav`. Sirve para ver que el banco mide de extremo a extremo.

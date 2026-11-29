@@ -14,7 +14,8 @@
     "start": "tsx src/main.ts",
     "listen": "tsx src/main.ts",
     "mock": "tsx src/main.ts --local --engine mock --wav fixtures/audio/synthetic-voice-60s.wav --seconds 45 --listeners 5 --langs en,fr,de --label mock --out tools/latency/tmp/reports",
-    "make:monologue": "tsx scripts/make-synthetic-monologue.ts"
+    "make:monologue": "tsx scripts/make-synthetic-monologue.ts",
+    "cost:report": "tsx src/cost-cli.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*",

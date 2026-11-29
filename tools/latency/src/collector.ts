@@ -94,6 +94,8 @@ export class LangCollector extends Bot {
   readonly captions: CaptionEvent[] = [];
   readonly envelope: EnvelopePoint[] = [];
   lagHighAlerts = 0;
+  /** Último `status.costUsd` del worker (solo directo). */
+  lastCostUsd: number | null = null;
   private lastAlert = 'none';
 
   constructor(target: LiveKitTarget, lang: TargetLang) {
@@ -104,6 +106,7 @@ export class LangCollector extends Bot {
       if (topic === TOPIC.status && msg?.type === 'status') {
         if (msg.alert === 'lag_high' && this.lastAlert !== 'lag_high') this.lagHighAlerts += 1;
         this.lastAlert = msg.alert;
+        this.lastCostUsd = msg.costUsd;
       }
     });
     this.room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {

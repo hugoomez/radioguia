@@ -16,6 +16,7 @@ import { SEGMENTER } from '@radioguia/pipeline';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { correlateDelay, envelopeDb } from './audio-onset';
 import { LangCollector, type LiveKitTarget, LoadListeners, OriginalCollector, syncClock } from './collector';
+import { type CostInput, computeCostReport } from './cost-report';
 import { histogramQuantiles } from './metrics';
 import { buildReport, type LatencyReport, type RunMeta, renderMarkdown, reportBaseName } from './report';
 import { decodeWav } from './wav';
@@ -135,6 +136,7 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
       isDemo: true,
       callback: { baseUrl: 'http://127.0.0.1:9', token: 'latency' },
     });
+    const sessionStartedAt = Date.now();
     const res = await fetch(`${o.workerUrl}/v1/sessions/${sessionId}/start`, {
       method: 'POST',
       headers: { ...auth, 'content-type': 'application/json' },
@@ -184,6 +186,7 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
     const metricsText = await fetch(`${o.workerUrl}/metrics`, { headers: auth })
       .then((r) => r.text())
       .catch(() => '');
+    const sessionSeconds = (Date.now() - sessionStartedAt) / 1000;
     await fetch(`${o.workerUrl}/v1/sessions/${sessionId}/stop`, {
       method: 'POST',
       headers: { ...auth, 'content-type': 'application/json' },
@@ -228,6 +231,17 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
       }),
       originalDelay,
     );
+    // B09: coste de esta ejecución y extrapolación a un tour tipo.
+    const costInput: CostInput = {
+      sessionSeconds,
+      spokenSeconds: seconds,
+      langs: report.langs.map((l) => ({ lang: l.lang, ttsSeconds: l.ttsSeconds })),
+      listeners: load.connected,
+      ttsProvider: o.engine === 'mock' ? 'mock' : 'soniox',
+      workerCostUsd: collectors[0]?.lastCostUsd ?? null,
+    };
+    report.costInput = costInput;
+    report.cost = computeCostReport(costInput);
     mkdirSync(o.outDir, { recursive: true });
     const base = join(o.outDir, reportBaseName(startedAt, meta.sha, o.label));
     const md = `${base}.md`;

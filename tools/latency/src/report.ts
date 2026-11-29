@@ -1,6 +1,7 @@
 // Métricas por idioma, veredicto contra BRIEFING §8.5 e informe Markdown + JSON (plan B §B08.3–4). Puro: sin E/S.
 import type { CaptionEvent, TargetLang } from '@radioguia/contracts';
 import { type EnvelopePoint, type MatchedOnset, matchOnsets, type OnsetMethod } from './audio-onset';
+import { type CostInput, type CostReport, renderCostMarkdown } from './cost-report';
 import { THRESHOLDS } from './thresholds';
 
 export interface LangCapture {
@@ -44,6 +45,8 @@ export interface LangResult {
   ttfbP50: number | null;
   ttfbP95: number | null;
   lagHighAlerts: number;
+  /** Segundos de voz traducida que sonaron (para el coste). */
+  ttsSeconds: number;
   ok: boolean;
   failures: string[];
 }
@@ -60,6 +63,9 @@ export interface LatencyReport {
   original: OriginalVoiceResult;
   ok: boolean;
   failures: string[];
+  /** B09: coste medido y extrapolado; `costInput` permite rehacerlo con `cost:report --from-report`. */
+  cost?: CostReport;
+  costInput?: CostInput;
 }
 
 /** Percentil por rango más cercano. */
@@ -115,6 +121,7 @@ export function analyzeLang(c: LangCapture, clockOffsetMs: number): LangResult {
     ttfbP50: c.ttfb ? round(c.ttfb.p50) : null,
     ttfbP95: c.ttfb ? round(c.ttfb.p95) : null,
     lagHighAlerts: c.lagHighAlerts,
+    ttsSeconds: Math.round(ttsMs / 100) / 10,
     ok: true,
     failures: [],
   };
@@ -188,9 +195,9 @@ export function renderMarkdown(r: LatencyReport): string {
   }
   lines.push(
     '',
-    '## Coste',
-    '',
-    '(ver B09)',
+    ...(r.cost
+      ? [renderCostMarkdown(r.cost, { minutes: m.audio.seconds / 60, listeners: m.listeners.connected })]
+      : ['## Coste', '', '(sin datos de coste)']),
     '',
     `## Veredicto: ${r.ok ? '✅ cumple §8.5' : `❌ no cumple (${r.failures.join('; ')})`}`,
     '',

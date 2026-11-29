@@ -30,6 +30,7 @@ import { LangPublisher } from '../livekit/publishers';
 import { joinRoom, leaveRoom } from '../livekit/room';
 import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
+import { SessionCost } from './cost-meter';
 import { LazyTts, type LazyTtsChange } from './lazy-tts';
 import { prewarmTts } from './prewarm';
 import { StatusPublisher } from './status-publisher';
@@ -88,6 +89,7 @@ export class LiveKitIo implements SessionIo {
   private sessionPaused = false;
   private micActive = false;
   private speakingMs = 0;
+  private readonly cost: SessionCost;
   private lazy: LazyTts | null = null;
   private connected = false;
   private prewarmPending = false;
@@ -97,6 +99,7 @@ export class LiveKitIo implements SessionIo {
   constructor(private readonly opts: LiveKitIoOptions) {
     this.now = opts.now ?? Date.now;
     this.log = opts.log.child({ sessionId: opts.req.sessionId });
+    this.cost = new SessionCost(opts.metrics, { now: this.now, ttsProvider: opts.engines.tts.name });
   }
 
   private get ttsEnabled(): boolean {
@@ -160,11 +163,13 @@ export class LiveKitIo implements SessionIo {
     // Flujos de STT: `es` + uno por destino.
     const base = { sampleRate: 16000 as const, glossary: req.glossary, context: req.tourContext };
     const es = await this.opts.engines.stt.open({ ...base, targetLang: null });
+    this.cost.meter.openStream('es');
     es.on('tokens', (t) => this.esSegmenter?.push(t));
     es.on('error', (e) => this.onEngineError('es', e.engine, e.code, e.message));
     this.esStream = es;
     for (const pipe of this.pipes.values()) {
       const stream = await this.opts.engines.stt.open({ ...base, targetLang: pipe.lang });
+      this.cost.meter.openStream(pipe.lang);
       stream.on('tokens', (t) => pipe.segmenter.push(t));
       stream.on('error', (e) => this.onEngineError(pipe.lang, e.engine, e.code, e.message));
       pipe.stream = stream;
@@ -219,6 +224,7 @@ export class LiveKitIo implements SessionIo {
     this.prewarmPending = false;
     if (!this.ttsEnabled) return;
     const results = await prewarmTts(this.opts.engines.tts, this.opts.req.targetLangs, (l) => this.voiceOf(l));
+    for (const r of results) this.cost.meter.addTts(r.lang, r.audioMs / 1000, r.ok ? 3 : 0, 'prewarm');
     this.log.info({ results }, 'precalentado');
   }
 
@@ -278,7 +284,8 @@ export class LiveKitIo implements SessionIo {
     this.syncStreams();
   }
 
-  stateChanged(_state: SessionState): void {
+  stateChanged(state: SessionState): void {
+    this.cost.setSessionLive(state === 'live');
     this.publishStatusNow();
   }
 
@@ -303,9 +310,12 @@ export class LiveKitIo implements SessionIo {
     for (const p of this.pipes.values()) {
       p.lane?.close();
       await p.stream?.close().catch(() => undefined);
+      this.cost.meter.closeStream(p.lang);
       await p.publisher.close(this.room);
     }
     await this.esStream?.close().catch(() => undefined);
+    this.cost.meter.closeStream('es');
+    this.cost.sync();
     this.listeners?.close();
     this.data?.close();
     (this.opts.engines.tts as { close?: () => void }).close?.();
@@ -350,6 +360,7 @@ export class LiveKitIo implements SessionIo {
       sourceListeners: this.listeners?.get('es') ?? 0,
       langs,
       speakingSec: Math.round(this.speakingMs / 1000),
+      costUsd: this.cost.meter.snapshot().liveUsd,
       ...(alert !== 'none' ? { alert } : {}),
     };
   }
@@ -371,6 +382,7 @@ export class LiveKitIo implements SessionIo {
     }
     return {
       speakingSec: Math.round(this.speakingMs / 1000),
+      costUsd: this.cost.sync().totalUsd,
       sourceListenersPeak: this.listeners?.peakOf('es') ?? 0,
       langs,
     };
@@ -393,6 +405,7 @@ export class LiveKitIo implements SessionIo {
   }
 
   private onMicChange(active: boolean): void {
+    this.cost.setMicLive(active);
     this.micActive = active;
     this.syncStreams();
     this.publishStatusNow();
@@ -493,6 +506,7 @@ export class LiveKitIo implements SessionIo {
       return;
     }
     pipe.ttsMs += r.durationMs;
+    this.cost.meter.addTts(pipe.lang, r.durationMs / 1000, r.segment.text.length);
     // lag = playStartWall − srcEndWall (BRIEFING §8.5)
     const lag = Math.max(0, r.plannedStartMs - seg.srcEndWallMs);
     pipe.lastLagMs = lag;
@@ -521,6 +535,7 @@ export class LiveKitIo implements SessionIo {
   /** `status` de la sesión; de paso actualiza los gauges de Prometheus. */
   private statusWithMetrics(): StatusEvent {
     if (!this.ctx) throw new Error('sin contexto de sesión');
+    this.cost.sync();
     const status = this.ctx.status();
     for (const [lang, l] of Object.entries(status.langs)) {
       if (!l) continue;

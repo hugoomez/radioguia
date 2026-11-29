@@ -11,6 +11,8 @@ export interface PrewarmResult {
   lang: TargetLang;
   ok: boolean;
   ms: number;
+  /** Audio generado (y descartado), para el coste del precalentado. */
+  audioMs: number;
   error?: string;
 }
 
@@ -24,23 +26,26 @@ export async function prewarmTts(
   return Promise.all(
     langs.map(async (lang): Promise<PrewarmResult> => {
       const t0 = now();
+      let samples = 0;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? PREWARM_TIMEOUT_MS);
       try {
         await tts.warm(lang);
         // Se consume y se descarta: el audio no va a la pista.
-        for await (const _chunk of tts.synthesize(PREWARM_TEXT, {
+        for await (const chunk of tts.synthesize(PREWARM_TEXT, {
           lang,
           voice: voiceOf(lang),
           speed: 1,
           signal: ctrl.signal,
         })) {
           if (ctrl.signal.aborted) break;
+          samples += chunk.length;
         }
-        if (ctrl.signal.aborted) return { lang, ok: false, ms: now() - t0, error: 'timeout' };
-        return { lang, ok: true, ms: now() - t0 };
+        const audioMs = Math.round((samples * 1000) / tts.sampleRate);
+        if (ctrl.signal.aborted) return { lang, ok: false, ms: now() - t0, audioMs, error: 'timeout' };
+        return { lang, ok: true, ms: now() - t0, audioMs };
       } catch (err) {
-        return { lang, ok: false, ms: now() - t0, error: (err as Error).message };
+        return { lang, ok: false, ms: now() - t0, audioMs: 0, error: (err as Error).message };
       } finally {
         clearTimeout(timer);
       }
