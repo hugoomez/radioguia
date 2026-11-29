@@ -1,5 +1,5 @@
 // Interfaces de los motores de IA (plan B §B02.5). Los motores reales (Soniox, B04/B05) y los mock las implementan.
-import type { GlossaryTerm, SourceToken, TargetLang, TranslationToken } from '@radioguia/contracts';
+import type { GlossaryTerm, Lang, SourceToken, TargetLang, TranslationToken } from '@radioguia/contracts';
 
 export type { SourceToken, TranslationToken };
 
@@ -43,7 +43,8 @@ export interface SttTranslateEngine {
 }
 
 export interface TtsOptions {
-  lang: TargetLang;
+  /** Idioma de la voz. Normalmente un destino; `es` solo para generar audio de prueba (B08). */
+  lang: Lang;
   voice: string;
   speed: number;
   signal?: AbortSignal;
@@ -54,5 +55,5 @@ export interface TtsEngine {
   /** Frecuencia de las muestras que devuelve `synthesize` (mono, pcm_s16le). */
   readonly sampleRate: number;
   synthesize(text: string, opts: TtsOptions): AsyncIterable<Int16Array>;
-  warm(lang: TargetLang): Promise<void>;
+  warm(lang: Lang): Promise<void>;
 }
