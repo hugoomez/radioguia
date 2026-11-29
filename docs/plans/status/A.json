@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T19:30:40Z",
-  "currentTask": "A15",
+  "updatedAt": "2026-11-29T20:04:43Z",
+  "currentTask": "A17",
   "done": [
     "A01",
     "A02",
@@ -15,7 +15,8 @@
     "A10",
     "A11",
     "A12",
-    "A13"
+    "A13",
+    "A14"
   ],
   "ready": {
     "api.sessions": {
@@ -49,6 +50,10 @@
     "api.metrics": {
       "task": "A13",
       "pr": 76
+    },
+    "e2e.realtime": {
+      "task": "A14",
+      "pr": 77
     }
   }
 }

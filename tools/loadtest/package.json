@@ -11,9 +11,15 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node -e \"console.log('Pendiente: loadtest, A15 (A)')\""
+    "start": "tsx src/index.ts"
   },
   "devDependencies": {
-    "@radioguia/config": "workspace:*"
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4"
+  },
+  "dependencies": {
+    "@livekit/rtc-node": "^1.2.3",
+    "@radioguia/contracts": "workspace:*",
+    "livekit-server-sdk": "^2.20.1"
   }
 }
