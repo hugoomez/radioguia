@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T14:30:00+01:00",
-  "currentTask": "A10",
+  "updatedAt": "2026-11-29T15:00:00+01:00",
+  "currentTask": "A11",
   "done": [
     "A01",
     "A02",
@@ -11,7 +11,8 @@
     "A06",
     "A07",
     "A08",
-    "A09"
+    "A09",
+    "A10"
   ],
   "ready": {
     "api.sessions": {
@@ -28,6 +29,10 @@
     },
     "realtime.listener": {
       "task": "A09",
+      "pr": 0
+    },
+    "realtime.guide": {
+      "task": "A10",
       "pr": 0
     }
   }
