@@ -166,6 +166,9 @@ jobs:
         env:
           SEED_DEMO_PASSWORD: ci-demo-password-not-real
       - name: Build y arranque de la web
+        env:
+          # Todos los e2e registran guías desde la misma IP: sin el límite de Better Auth (solo aquí).
+          AUTH_RATE_LIMIT: "off"
         run: |
           pnpm --filter @radioguia/contracts build
           pnpm --filter web build

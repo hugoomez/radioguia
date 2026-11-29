@@ -58,7 +58,7 @@ export async function joinAsListener(page: Page, code: string, lang: string) {
   await visible(page, 'listener-status')
     .filter({ hasText: /^(ready|connecting|waiting_guide|live)$/ })
     .waitFor();
-  await page.getByRole('button', { name: 'Empezar a escuchar' }).click();
+  await page.getByRole('button', { name: 'Empezar a escuchar' }).filter({ visible: true }).click();
 }
 
 /** `getByTestId` solo de lo visible (Next 16 puede dejar copias ocultas de la ruta: issue #38). */
