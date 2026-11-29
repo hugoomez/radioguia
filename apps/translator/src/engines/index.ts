@@ -1,10 +1,11 @@
-// Elección de motores por sesión. STT: mock o Soniox (B04). TTS: mock; Soniox TTS llega en B05.
+// Elección de motores por sesión. STT: mock o Soniox (B04). TTS: mock o Soniox (B05); Cartesia es B17.
 import { fileURLToPath } from 'node:url';
 import type { StartSessionRequest } from '@radioguia/contracts';
 import type { Config } from '../config';
 import { MockSttEngine } from './mock/stt';
 import { MockTtsEngine } from './mock/tts';
 import { SonioxSttEngine } from './soniox/stt';
+import { SonioxTtsEngine } from './soniox/tts';
 import type { SttTranslateEngine, TtsEngine } from './types';
 
 export interface Engines {
@@ -47,8 +48,19 @@ export function createEngines(
     throw new Error(`Motor STT "${sttName}" no implementado (gemini-live es B18); usa STT_ENGINE=mock`);
   }
 
-  if (ttsName !== 'mock') {
-    throw new Error(`Proveedor TTS "${ttsName}" aún no implementado (B05); usa TTS_PROVIDER=mock`);
+  let tts: TtsEngine;
+  if (ttsName === 'mock') {
+    tts = new MockTtsEngine();
+  } else if (ttsName === 'soniox') {
+    if (!config.soniox.apiKey) throw new Error('TTS soniox sin SONIOX_API_KEY; usa TTS_PROVIDER=mock');
+    tts = new SonioxTtsEngine({
+      apiKey: config.soniox.apiKey,
+      wsUrl: config.soniox.ttsWsUrl,
+      model: config.soniox.ttsModel,
+      sessionId: req.sessionId,
+    });
+  } else {
+    throw new Error(`Proveedor TTS "${ttsName}" no implementado (Cartesia es B17); usa TTS_PROVIDER=mock`);
   }
-  return { stt, tts: new MockTtsEngine() };
+  return { stt, tts };
 }
