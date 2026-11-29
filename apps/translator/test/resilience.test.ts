@@ -139,7 +139,12 @@ function rig(opts: { rotateAfterMs?: number } = {}) {
     while (g.ms < untilMs) {
       g.ms += 40;
       sup.write(new Int16Array(640), BASE + g.ms);
-      for (const t of timers.splice(0).filter((x) => x.at <= g.ms || (timers.push(x), false))) t.fn();
+      // Los temporizadores vencidos se ejecutan; los demás vuelven a la lista.
+      const due = timers.filter((x) => x.at <= g.ms);
+      const rest = timers.filter((x) => x.at > g.ms);
+      timers.length = 0;
+      timers.push(...rest);
+      for (const t of due) t.fn();
       sup.tick();
       await Promise.resolve();
       await Promise.resolve();
