@@ -28,7 +28,9 @@
     "smoke:realtime": "tsx scripts/smoke-realtime.ts",
     "shots": "pnpm --filter @radioguia/web shots",
     "merge-when-green": "bash scripts/merge-when-green.sh",
-    "secretlint": "secretlint \"**/*\""
+    "secretlint": "secretlint \"**/*\"",
+    "e2e:staging": "E2E_STAGING=1 pnpm --filter @radioguia/web exec playwright test e2e/specs/integration",
+    "check:staging": "bash infra/scripts/check-staging.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

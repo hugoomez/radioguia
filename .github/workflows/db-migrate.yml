@@ -1,0 +1,48 @@
+# Migraciones de la BD de producción (Neon) al mezclar en main (plan A08).
+# Si falla, el job falla y GitHub avisa. Sin el secreto DATABASE_URL, avisa y termina en verde.
+name: DB migrate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/db/migrations/**"
+      - ".github/workflows/db-migrate.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: ¿Hay DATABASE_URL?
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::Falta el secreto DATABASE_URL: no se migra (ver docs/plans/BLOCKERS.md, A08)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter radioguia --filter "@radioguia/db..."
+        if: steps.gate.outputs.ok == 'true'
+      - run: pnpm db:migrate
+        if: steps.gate.outputs.ok == 'true'

@@ -55,6 +55,8 @@ export interface SegmenterOptions<L extends Lang = Lang> {
   textFrom?: 'translation' | 'original';
   onPartial?: (p: PartialCaption<L>) => void;
   onSegment: (s: Segment<L>) => void;
+  /** Umbrales distintos de los de §8.4 (para el ajuste de B15). Por defecto, `SEGMENTER`. */
+  thresholds?: Partial<Pick<typeof SEGMENTER, 'clauseMinChars' | 'maxChars' | 'silenceMs' | 'partialThrottleMs'>>;
 }
 
 export interface Segmenter {
@@ -79,6 +81,7 @@ function isEndToken(text: string): boolean {
 
 export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segmenter {
   const textFrom = opts.textFrom ?? 'translation';
+  const T = { ...SEGMENTER, ...opts.thresholds };
   let seq = 0;
   let finalText = '';
   let partialText = '';
@@ -115,7 +118,7 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
       return;
     }
     const now = opts.now();
-    if (!force && now - lastPartialAt < SEGMENTER.partialThrottleMs) {
+    if (!force && now - lastPartialAt < T.partialThrottleMs) {
       partialPending = true;
       return;
     }
@@ -157,15 +160,15 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
         cut(t, 'sentence');
         return;
       }
-      if (CLAUSE_END.test(t) && t.trim().length >= SEGMENTER.clauseMinChars) {
+      if (CLAUSE_END.test(t) && t.trim().length >= T.clauseMinChars) {
         finalText = '';
         cut(t, 'clause');
         return;
       }
       const s = t.trimStart();
-      if (s.length <= SEGMENTER.maxChars) return;
-      const space = s.lastIndexOf(' ', SEGMENTER.maxChars);
-      const at = space > 0 ? space : SEGMENTER.maxChars;
+      if (s.length <= T.maxChars) return;
+      const space = s.lastIndexOf(' ', T.maxChars);
+      const at = space > 0 ? space : T.maxChars;
       finalText = s.slice(at).trimStart();
       cut(s.slice(0, at), 'length');
       // Lo que queda puede volver a superar el límite (o terminar en punto): se vuelve a mirar.
@@ -212,7 +215,7 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
   };
 
   const tick = (): void => {
-    if (finalText.trim().length > 0 && lastFinalAt !== null && opts.now() - lastFinalAt >= SEGMENTER.silenceMs) {
+    if (finalText.trim().length > 0 && lastFinalAt !== null && opts.now() - lastFinalAt >= T.silenceMs) {
       const t = finalText;
       finalText = '';
       cut(t, 'silence');

@@ -6,7 +6,7 @@ import { RealtimeRoot } from '@/features/realtime/realtime-root';
 export default function Page(props: PageProps<'/app/directo/[sessionId]'>) {
   return (
     <Suspense>
-      <RealtimeRoot>
+      <RealtimeRoot area="guide">
         <ScreenPlaceholder
           screen="Consola en directo"
           route="/app/directo/[sessionId]"
