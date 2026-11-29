@@ -166,3 +166,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Auth** con `createAuthClient` de `better-auth/client` (mismo origen). `signUp` registra con `name = displayName` y, si viene `city`, hace `PATCH /me`. Errores de Better Auth → `ApiError` (`401/403 → UNAUTHORIZED`, `400/422 → VALIDATION`, resto `INTERNAL`). `me()` devuelve `null` con 401.
 - **Errores de red** → `ApiError('INTERNAL', …, status 0)`. Códigos de acceso normalizados (`trim().toUpperCase()`) antes de llamar.
 - **Tests** sin servidor: `src/server/testing/in-process-fetch.ts` despacha a los *route handlers* importados con un tarro de cookies.
+
+### [2026-11-29] A · Despliegue (A08)
+- **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
+- **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
+- **Imagen del mock**: `node:24-bookworm-slim` (glibc para `@livekit/rtc-node`), instala solo la raíz (tsx) y `@radioguia/mock-translator...`; arranca con `tsx`.
+- **Región de Vercel `fra1`** en los ajustes del proyecto, no en `apps/web/vercel.json`: esa ruta no tiene dueño en ownership.json. Si se quiere en el repo, un humano la añade a A.
+- **`specs/integration/`** (humo contra producción) solo corre con `E2E_STAGING=1` (`pnpm e2e:staging`); `playwright.config.ts` la ignora en la CI de cada PR.
