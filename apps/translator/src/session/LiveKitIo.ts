@@ -18,6 +18,7 @@ import {
   RollingWindow,
   type Segment,
   type Segmenter,
+  SeqRing,
   TRIM_KEEP_MS,
 } from '@radioguia/pipeline';
 import { type LaneResult, TtsLane } from '../audio/tts-lane';
@@ -28,8 +29,10 @@ import { RoomData } from '../livekit/data';
 import { ListenerCounter } from '../livekit/listeners';
 import { LangPublisher } from '../livekit/publishers';
 import { joinRoom, leaveRoom } from '../livekit/room';
+import { registerRpc } from '../livekit/rpc';
 import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
+import { SessionControl } from './control';
 import { SessionCost } from './cost-meter';
 import { LazyTts, type LazyTtsChange } from './lazy-tts';
 import { prewarmTts } from './prewarm';
@@ -90,6 +93,10 @@ export class LiveKitIo implements SessionIo {
   private micActive = false;
   private speakingMs = 0;
   private readonly cost: SessionCost;
+  private control: SessionControl | null = null;
+  /** Últimos 50 finales por idioma (es + destinos) para el RPC de backfill. */
+  private readonly rings = new Map<Lang, SeqRing<CaptionEvent>>();
+  private unregisterRpc: (() => void) | null = null;
   private lazy: LazyTts | null = null;
   private connected = false;
   private prewarmPending = false;
@@ -175,14 +182,34 @@ export class LiveKitIo implements SessionIo {
       pipe.stream = stream;
     }
 
+    this.control = new SessionControl(
+      {
+        // pause/resume pasan por la sesión (estado paused ⇄ live), que llama a this.pause()/this.resume().
+        pause: () => ctx.control('pause'),
+        resume: () => ctx.control('resume'),
+        flush: () => this.flushSegments(),
+      },
+      req.targetLangs,
+      this.now,
+    );
+    for (const lang of ['es' as const, ...req.targetLangs])
+      this.rings.set(lang, new SeqRing<CaptionEvent>(LIMITS.backfillMaxSegments));
+    this.unregisterRpc = registerRpc(room, {
+      backfill: (r) => this.rings.get(r.lang)?.since(r.sinceSeq) ?? [],
+      now: this.now,
+    });
     this.data = new RoomData(room, this.log);
     this.data.listen({
       onControl: (cmd) => {
         this.log.info({ action: cmd.action }, 'control del guía');
-        if (cmd.action === 'flush') this.flushSegments();
-        else ctx.control(cmd.action);
+        this.control?.handle(cmd);
       },
-      onFlag: () => ctx.flag(),
+      onFlag: (flag, from) => {
+        if (this.control?.flag(flag, from.identity)) {
+          ctx.flag();
+          this.publishStatusNow();
+        }
+      },
     });
     this.listeners = new ListenerCounter(room, (counts) => {
       if (this.lazy) this.applyLazy(this.lazy.update(counts));
@@ -274,9 +301,15 @@ export class LiveKitIo implements SessionIo {
 
   pause(): void {
     this.sessionPaused = true;
+    // Deja de enviar audio a Soniox (pause() de cada flujo; el keepalive mantiene la conexión).
     this.syncStreams();
-    // Regla 6 del segmentador: la pausa corta lo pendiente.
+    // Regla 6 del segmentador: la pausa corta lo pendiente (sus subtítulos salen)...
     this.flushSegments();
+    // ...y se vacía el TTS: lo que estuviera sonando o en cola se corta (sale solo como subtítulo).
+    for (const p of this.pipes.values()) {
+      p.lane?.cancelAll();
+      p.publisher.clear();
+    }
   }
 
   resume(): void {
@@ -317,6 +350,7 @@ export class LiveKitIo implements SessionIo {
     this.cost.meter.closeStream('es');
     this.cost.sync();
     this.listeners?.close();
+    this.unregisterRpc?.();
     this.data?.close();
     (this.opts.engines.tts as { close?: () => void }).close?.();
     if (this.room) await leaveRoom(this.room);
@@ -377,7 +411,7 @@ export class LiveKitIo implements SessionIo {
         segments: p.segments,
         droppedSegments: p.skipped,
         ttsSeconds: Math.round(p.ttsMs / 100) / 10,
-        flags: 0,
+        flags: this.control?.flagsByLang[p.lang] ?? 0,
       };
     }
     return {
@@ -525,6 +559,7 @@ export class LiveKitIo implements SessionIo {
   // ---------------------------------------------------------------- salida
 
   private async publishCaption(c: CaptionEvent): Promise<void> {
+    if (c.kind === 'final') this.rings.get(c.lang)?.push(c);
     await this.data?.publishCaption(c);
   }
 

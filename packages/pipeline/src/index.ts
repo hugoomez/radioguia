@@ -29,6 +29,7 @@ export {
   type SilenceTrim,
   TRIM_KEEP_MS,
 } from './lag-controller';
+export { SeqRing } from './ring-buffer';
 export {
   alnumCount,
   createSegmenter,

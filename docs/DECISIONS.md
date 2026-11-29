@@ -358,3 +358,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
   - `--session` necesitaría el resumen de la sesión desde la API de A: todavía no.
 - **Primera ejecución (motores mock, 45 s)**: el contador del worker (0,029 $) coincide con el cálculo del banco (0,029 $); la extrapolación da 2,47 $ por tour (proporción voz/hablado 0,83) frente a los 2,82 $ del briefing. **Las cifras para el pitch tienen que salir de la ejecución real con Soniox** (issues #21 y #27).
 - **Pendiente (B11)**: el freno global `AI_DAILY_BUDGET_USD` (§8.9), que hace arrancar en `captionsOnly` las sesiones nuevas cuando el coste del día del worker lo supera.
+
+### [2026-11-29] B · Control, flags, RPC y ring buffers (B10)
+- **RPC** (`apps/translator/src/livekit/rpc.ts`), con el mismo formato que usa el cliente de A (`packages/realtime-client/src/livekit/backfill.ts`):
+  - `rg.captions.backfill`: `{ lang, sinceSeq }` → `{ captions }`. Son los finales de ese idioma con `seq > sinceSeq`, en orden y como mucho 50, validados con `BackfillResponseSchema`. Incluyen el `audio` con el que se publicaron. Una petición mal formada devuelve `RpcError` 1500 (los códigos < 1500 los reserva rtc-node).
+  - `rg.ping`: `{ workerNowMs }`. Con esto el banco de B08 deja de usar el desfase 0 (`same-host`) y sincroniza de verdad.
+- **Ring buffers** (`packages/pipeline/src/ring-buffer.ts`, `SeqRing`): uno por idioma (`es` + destinos), con los 50 últimos finales tal como se publicaron. Siempre ordenado por `seq`, y un `seq` repetido sustituye al anterior.
+- **Control** (`src/session/control.ts`):
+  - `pause` pasa por la sesión (estado `paused`) y la E/S: deja de enviar audio a Soniox (`pause()` de cada flujo, con *keepalive*), hace `flush` de lo pendiente (sus subtítulos salen) y **vacía el TTS**: cancela el carril y `AudioSource.clearQueue()`. Medido en integración: `tr-en` se calla en menos de 500 ms.
+  - `resume` vuelve a `live`; `flush` aplica la regla 6.
+- **Flags**: contador por idioma (`WorkerSummary.langs[x].flags`) y total (`status.flagsTotal`). Se ignoran los de idiomas que no están en la sesión y los de un mismo oyente con menos de 5 s de separación (§6.4 lo pide al cliente; el worker no se fía).
+- **Mensajes de datos sin remitente conocido**: rtc-node busca al remitente por identidad entre los participantes que el worker ya conoce. Un mensaje que llega en el mismo instante en que alguien entra en la sala llega sin participante y **se descarta**: sin remitente no se puede comprobar que un `pause` venga del guía. No afecta al uso real, porque el guía lleva tiempo conectado cuando pulsa. Las pruebas esperan a que se propague la entrada antes de enviar.
