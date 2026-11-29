@@ -1,10 +1,8 @@
-import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import type { Metadata } from 'next';
+import { Dashboard } from '@/features/guide/Dashboard';
+
+export const metadata: Metadata = { title: 'Tus tours' };
 
 export default function Page() {
-  return (
-    <Suspense>
-      <ScreenPlaceholder screen="Panel del guía" route="/app" spec="§2.2 G2" />
-    </Suspense>
-  );
+  return <Dashboard />;
 }

@@ -197,3 +197,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Foco de coste (tecla C)**: capa opaca (con transparencia, los carriles de detrás competían con la cifra); la barra de Radioguía en `--stone` (no coral: no es EN DIRECTO ni una acción).
 - **Capa D**: `ProjectorState` no expone RTT ni `reconnectAttempt`; se muestra lo que hay (estado, worker, alerta, guía, retraso/p95/cola/velocidad por idioma, coste, error) y una nota. Si hacen falta, PR `contract/*`.
 - **Selectores**: `projector-lane-{lang}` (plan C §3.2) dentro de `lane-{lang}` (humo de la fase común); `projector-status` en el bloque oculto.
+
+### [2026-11-29] C · Panel, asistente y glosario del guía (C09)
+- **Nuevo tour**: el paso 1 crea el borrador (`createTour` exige al menos un idioma: se crea con en/fr/de recortado al plan) y pasa a `/app/tours/[id]?paso=idiomas`, donde todo se guarda solo (`useAutosave`: espera 700–900 ms sin cambios y guarda solo si difiere de lo último guardado; un único *toast* "Guardado" que se reemplaza).
+- **Glosario**: lista editable (en escritorio, rejilla con cabecera; en móvil, una tarjeta por término con el idioma encima de cada traducción). Duplicados insensibles a mayúsculas, tildes y espacios: se marcan y no se guardan. "Cargar términos de Oviedo" usa `OVIEDO_GLOSSARY` de `src/lib/mock-data.ts` (de A; solo lectura). Borrar con *toast* "Deshacer".
+- **Selector de voz y "Escuchar muestra"** (G3) quedan para C18 (`/api/v1/voices/preview` es un extra de A/B).
+- **Revisión del estado vacío** en modo simulado: `/app?mock=empty` (solo con `NEXT_PUBLIC_MOCK_API=1`).
+- **Una acción principal**: con un solo tour, "Preparar emisión" de la tarjeta es coral y "Nuevo tour" va en contorno; con varios tours, las tarjetas usan el botón secundario.
