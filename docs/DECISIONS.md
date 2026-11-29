@@ -95,3 +95,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Parciales**: confirmado + provisional del segmento abierto, como máximo uno cada 120 ms y sin repetir texto. El pendiente por el *throttle* sale en el siguiente `tick()` (el worker lo llama cada 100 ms).
 - **Control `flush`** del guía = regla 6 (corta lo pendiente), como dice el plan B10. En B02 vaciaba el audio de las pistas; queda corregido. La pausa y el fin de sesión también hacen `flush`.
 - **Cobertura**: `packages/pipeline` ejecuta `vitest run --coverage` con umbral de líneas del 95 % sobre `segmenter.ts` (`@vitest/coverage-v8` 5.1.2, a juego con Vitest). Ahora mismo: 100 % de líneas y 98,7 % de ramas.
+
+### [2026-11-29] A · Base de datos (A01)
+- **Drizzle 0.45 + postgres.js 4** con `prepare: false` (vale para Postgres local y para la URL *pooled* de Neon). Migraciones con el *migrator* de `drizzle-orm` (`pnpm db:migrate` → `packages/db/scripts/migrate.ts`), no con `drizzle-kit migrate`: el mismo código lo usan los tests y la CI.
+- **better-auth 1.7.28** (no 1.7.29: tiene menos de un día y pnpm exige `minimumReleaseAge`). Tablas generadas con `pnpm --filter @radioguia/db auth:generate` desde `scripts/auth-gen.config.ts`; las de Better Auth usan `timestamp` sin zona (lo que genera su CLI), las nuestras `timestamptz`.
+- **Columna extra `glossary_term.position`** (no está en §7): conserva el orden en que el guía escribió los términos, porque `PUT glossary` los inserta todos a la vez.
+- **Índice extra** `broadcast_session (join_code, created_at desc)` para `GET /join/:code` (sesión activa más reciente o última terminada).
+- **Seed** con los mismos IDs que el modo simulado (`u1demo000000`, `tourdemo0001`, guía "Lucía"); el glosario se lee de `fixtures/glossary/oviedo.json` (ya existe, no hace falta `seed-glossary.ts`). La contraseña se guarda con `hashPassword` de `better-auth/crypto` en una cuenta `credential`, así que el usuario demo entra con el login normal.
+- **Tests con Postgres**: `packages/db/test/schema.test.ts` crea una BD vacía por ejecución, migra desde cero y la borra. Se salta sin `DATABASE_URL` salvo en CI, donde falla. `turbo.json` pasa `DATABASE_URL`, `LIVEKIT_*` y los secretos de CI a `test` con `passThroughEnv` (modo estricto de Turbo 2).

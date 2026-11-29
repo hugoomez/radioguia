@@ -55,6 +55,12 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 <!-- fin-común -->
 
 ## A · REALTIME
+### [2026-11-29 11:25] A01 · La máquina del agente A no tiene Docker (ni Node instalado)
+- **Qué falta / qué falla:** en la máquina donde corre el agente A no hay Docker Desktop ni WSL, así que `pnpm infra:up` (LiveKit y Postgres locales) no funciona. Node tampoco estaba: el agente usa un Node 24.22.3 portátil en `~/.local/opt` (zip oficial con SHA-256 verificado).
+- **Qué he intentado:** no instalo Docker Desktop (exige aceptar su licencia, cosa que el agente no hace).
+- **Qué necesito y de quién:** humano de esta máquina: instalar Docker Desktop (o WSL + Docker) y Node 24 si quiere que el agente pruebe en local contra Postgres y LiveKit.
+- **Mientras tanto:** las pruebas que necesitan Postgres o LiveKit se saltan en local y corren en la CI (jobs `test` y `e2e`, que sí tienen los servicios); el resto se prueba en local.
+- **Estado:** abierto
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
