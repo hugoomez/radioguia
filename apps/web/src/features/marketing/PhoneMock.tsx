@@ -41,8 +41,16 @@ export function PhoneMock() {
   const reduced = useReducedMotion();
   const [i, setI] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setI((v) => (v + 1) % LINES.length), 3200);
-    return () => clearInterval(id);
+    // El primer cambio llega a los 5 s: la página carga quieta (y las auditorías no miden un texto a medio fundido).
+    let id: ReturnType<typeof setInterval> | undefined;
+    const first = setTimeout(() => {
+      setI((v) => (v + 1) % LINES.length);
+      id = setInterval(() => setI((v) => (v + 1) % LINES.length), 3200);
+    }, 5000);
+    return () => {
+      clearTimeout(first);
+      if (id) clearInterval(id);
+    };
   }, []);
   const l = LINES[i] ?? LINES[0];
   if (!l) return null;
@@ -68,7 +76,7 @@ export function PhoneMock() {
                 </span>
               </div>
               <div className="mt-auto flex flex-col gap-4">
-                <p lang={l.lang} className="text-[22px] leading-[30px] text-text opacity-40">
+                <p lang={l.lang} className="text-[22px] leading-[30px] text-text-muted">
                   {l.prev}
                 </p>
                 <p lang={l.lang} className="text-[26px] leading-[34px] text-text">

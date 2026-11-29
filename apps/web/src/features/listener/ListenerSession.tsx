@@ -1,10 +1,11 @@
 'use client';
 
-import type { Lang } from '@radioguia/contracts';
+import type { JoinInfo, Lang } from '@radioguia/contracts';
 import { type Locale, matchLocale, translator } from '@radioguia/i18n';
-import { type ListenerActions, type ListenerState, useListenerSession } from '@radioguia/realtime-client';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { ListenerActions, ListenerState, ListenerStatus } from '@radioguia/realtime-client';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useDocumentLang } from '@/components/document-lang';
+import type { ListenerSnapshot } from './RealtimeListener';
 
 const LANG_KEY = 'rg.lang';
 const ALL: readonly Lang[] = ['es', 'en', 'fr', 'de', 'it', 'pt'];
@@ -49,7 +50,7 @@ export function useListener(): ListenerContextValue {
 /**
  * Sesión del oyente compartida por /l/[code] y /l/[code]/escuchar (vive en el layout, así que el audio y los
  * subtítulos sobreviven a la navegación entre las dos pantallas). Hasta saber el idioma preferido (solo en el
- * cliente) no monta el hook, para no crear la sesión dos veces.
+ * cliente) no monta nada. El tiempo real (y LiveKit) se carga aparte con import(): ver useRealtimeModule.
  */
 export function ListenerSession({
   code,
@@ -76,8 +77,116 @@ export function ListenerSession({
   );
 }
 
+const BASE_STATE: ListenerState = {
+  status: 'loading',
+  lang: 'en',
+  joinInfo: null,
+  current: null,
+  history: [],
+  langStatus: null,
+  session: null,
+  lagMs: null,
+  audio: { playing: false, volume: 0.8, originalBackground: false, usingOriginal: false },
+  wakeLock: 'released',
+  reconnectAttempt: 0,
+  error: null,
+};
+
+/** Estado de la entrada antes de cargar el tiempo real, a partir de GET /api/v1/join/:code. */
+export function statusFromJoin(info: JoinInfo | null, httpStatus: number | null): ListenerStatus {
+  if (typeof window !== 'undefined' && !('RTCPeerConnection' in window)) return 'unsupported';
+  if (httpStatus === 404) return 'not_found';
+  if (httpStatus === 0) return 'offline';
+  if (httpStatus != null && httpStatus >= 500) return 'offline';
+  if (!info) return 'loading';
+  if (info.state === 'scheduled') return 'scheduled';
+  if (info.state === 'ended' || info.state === 'failed') return 'ended';
+  return 'ready';
+}
+
+/** Ya en el reproductor o en modo simulado, el tiempo real se carga enseguida; si no, cuando la página está pintada. */
+function useRealtimeModule() {
+  const [mod, setMod] = useState<typeof import('./RealtimeListener') | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      void import('./RealtimeListener').then((m) => {
+        if (alive) setMod(() => m);
+      });
+    const eager = process.env.NEXT_PUBLIC_MOCK_REALTIME === '1' || window.location.pathname.endsWith('/escuchar');
+    if (eager) load();
+    else {
+      const idle = () =>
+        'requestIdleCallback' in window ? window.requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 300);
+      if (document.readyState === 'complete') idle();
+      else window.addEventListener('load', idle, { once: true });
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return mod;
+}
+
+/** Información del tour por HTTP mientras no hay sesión de tiempo real (sin zod ni LiveKit en el JS inicial). */
+function useJoinInfo(code: string, skip: boolean) {
+  const [res, setRes] = useState<{ info: JoinInfo | null; http: number | null }>({ info: null, http: null });
+  useEffect(() => {
+    if (skip) return;
+    let alive = true;
+    fetch(`/api/v1/join/${encodeURIComponent(code)}`)
+      .then(async (r) => {
+        if (!alive) return;
+        setRes(r.ok ? { info: (await r.json()) as JoinInfo, http: r.status } : { info: null, http: r.status });
+      })
+      .catch(() => alive && setRes({ info: null, http: 0 }));
+    return () => {
+      alive = false;
+    };
+  }, [code, skip]);
+  return res;
+}
+
 function Session({ code, initialLang, children }: { code: string; initialLang: Lang; children: ReactNode }) {
-  const { state, actions } = useListenerSession({ joinCode: code, initialLang });
+  const mod = useRealtimeModule();
+  const [snap, setSnap] = useState<ListenerSnapshot | null>(null);
+  const [preLang, setPreLang] = useState<Lang>(initialLang);
+  const [startRequested, setStartRequested] = useState(false);
+  const pendingStart = useRef(false);
+  const pre = useJoinInfo(code, process.env.NEXT_PUBLIC_MOCK_REALTIME === '1' || !!snap);
+
+  // Antes de cargar el tiempo real: estado sintético y acciones que se guardan para después.
+  const preActions = useMemo<ListenerActions>(
+    () => ({
+      start: async () => {
+        pendingStart.current = true;
+      },
+      setLang: async (l) => setPreLang(l),
+      setVolume: () => {},
+      setOriginalBackground: () => {},
+      pauseLocal: () => {},
+      resumeLocal: async () => {},
+      flag: () => {},
+      leave: async () => {},
+    }),
+    [],
+  );
+  const state: ListenerState = snap?.state ?? {
+    ...BASE_STATE,
+    lang: preLang,
+    joinInfo: pre.info,
+    status: statusFromJoin(pre.info, pre.http),
+  };
+  const actions = snap?.actions ?? preActions;
+
+  // Si se pulsó "Empezar a escuchar" antes de que cargara el tiempo real, se empieza al llegar.
+  useEffect(() => {
+    if (snap && pendingStart.current) {
+      pendingStart.current = false;
+      void snap.actions.start();
+    }
+  }, [snap]);
+
   const lang = state.lang;
   useDocumentLang(lang);
 
@@ -97,7 +206,6 @@ function Session({ code, initialLang, children }: { code: string; initialLang: L
     },
     [actions],
   );
-  const [startRequested, setStartRequested] = useState(false);
   const start = useCallback(() => {
     setStartRequested(true);
     void actions.start();
@@ -110,9 +218,11 @@ function Session({ code, initialLang, children }: { code: string; initialLang: L
     () => ({ code, state, actions, t: translator(lang as Locale), chooseLang, href, start, startRequested }),
     [code, state, actions, lang, chooseLang, href, start, startRequested],
   );
+  const RT = mod?.RealtimeListener;
   return (
     <ListenerContext.Provider value={value}>
       {children}
+      {RT ? <RT code={code} initialLang={preLang} onChange={setSnap} /> : null}
       <E2eProbe state={state} />
     </ListenerContext.Provider>
   );

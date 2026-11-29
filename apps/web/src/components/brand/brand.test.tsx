@@ -49,6 +49,17 @@ const l = (seq: number, text: string, kind: Line['kind'] = 'final', skipped = fa
   atMs: 0,
 });
 
+describe('constantes sin zod', () => {
+  it('coinciden con los contratos', async () => {
+    const c = await import('@radioguia/contracts');
+    const mine = await import('./constants');
+    expect(mine.LANG_META).toEqual(c.LANG_META);
+    expect(mine.LAG).toEqual(c.LAG);
+    for (const code of ['OVIEDO', 'AB23CD', 'oviedo', 'OVI', 'OVIED0'])
+      expect(mine.JOIN_CODE_RE.test(code)).toBe(c.JoinCodeSchema.safeParse(code).success);
+  });
+});
+
 describe('formatos', () => {
   it('retraso con coma decimal', () => {
     expect(formatLag(1834)).toBe('1,8 s');

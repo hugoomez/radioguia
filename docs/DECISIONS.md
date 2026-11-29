@@ -305,3 +305,8 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Subtítulos**: las líneas anteriores se pintan siempre en `--text-muted` (además de la opacidad 0,6/0,4/0,25). Con el parcial actual en `--text-muted` y el final anterior en `--text` al 60 %, la frase en curso se veía menos que la ya cerrada.
 - **Retraso 0 = sin datos**: `LagMeter` y el indicador del reproductor tratan `lagMs ≤ 0` como "—" (al empezar la sesión mostraban "0,0 s" en verde).
 - Recorrido del guion en modo simulado (registro → panel → preparar emisión → consola → terminar → resumen; oyente en francés; proyector `waiting` → `live` → `C` → `S`): sin errores de consola; la batería de capturas (40 combinaciones `core`) y los e2e de `specs/ui` pasan en los cuatro proyectos.
+
+### [2026-11-30] C · Accesibilidad y rendimiento (C15)
+- **El oyente carga el tiempo real con `import()`** (`RealtimeListener.tsx`, el único módulo de la zona que importa `@radioguia/realtime-client`): fuera del JS inicial van `livekit-client` y el driver. Mientras, el estado de la entrada sale de `GET /api/v1/join/:code` (404 → `not_found`, 5xx o red → `offline`, sin `RTCPeerConnection` → `unsupported`). En modo simulado y en `/escuchar` se carga enseguida. Informe con cifras en `docs/design/C15-a11y-rendimiento.md`.
+- **Copias sin zod** de `LANG_META`, `LAG` y el patrón del código en `components/brand/constants.ts` (test de igualdad con los contratos).
+- Accesibilidad 100 en `/`, `/l/OVIEDO` y `/l/OVIEDO/escuchar`; rendimiento por debajo del objetivo (DEBT, prioridad alta).
