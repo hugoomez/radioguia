@@ -63,7 +63,7 @@ export function LagMeter({
       {showValue ? (
         <span
           className={cn(
-            'font-mono tabular transition-colors duration-(--dur)',
+            'font-mono whitespace-nowrap tabular transition-colors duration-(--dur)',
             size === 'lg' ? 'text-title' : size === 'sm' ? 'text-[13px]' : 'text-small',
             TEXT[level],
           )}

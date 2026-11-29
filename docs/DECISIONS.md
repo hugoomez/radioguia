@@ -191,6 +191,13 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Volumen**: el `Slider` de shadcn pasa a `--text` (antes coral) y con un *thumb* de 20 px y zona táctil de 44 px.
 - **"Toca para escuchar"**: si se abre `/escuchar` directamente (sin pasar por la entrada), la misma capa de `audio_blocked` pide el toque que llama a `start()`.
 
+### [2026-11-29] C · Panel del proyector (C07)
+- **Vista ≠ estado**: el proyector enseña `waiting`, `live` o `summary`. `connecting` y `error` no tienen pantalla propia: se mantiene la última vista buena y el `LiveDot` pasa a ámbar ("Reconectando…"); la explicación solo en la capa `D` (BRIEFING §10). La tecla `Q` fuerza QR grande / carriles hasta que el estado real cambie de `waiting` a `live`.
+- **Texto mínimo a 720p**: subtítulos a `clamp(28px, 3.7vh, 40px)` (40 px a 1080p, 28 px a 720p); la *sparkline* de retraso solo se dibuja por encima de 1600 px de ancho (a 1280 no cabe junto al medidor).
+- **Foco de coste (tecla C)**: capa opaca (con transparencia, los carriles de detrás competían con la cifra); la barra de Radioguía en `--stone` (no coral: no es EN DIRECTO ni una acción).
+- **Capa D**: `ProjectorState` no expone RTT ni `reconnectAttempt`; se muestra lo que hay (estado, worker, alerta, guía, retraso/p95/cola/velocidad por idioma, coste, error) y una nota. Si hacen falta, PR `contract/*`.
+- **Selectores**: `projector-lane-{lang}` (plan C §3.2) dentro de `lane-{lang}` (humo de la fase común); `projector-status` en el bloque oculto.
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
