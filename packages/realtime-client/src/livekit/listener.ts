@@ -29,9 +29,12 @@ import { Store } from '../mock/core';
 import { type AudioSink, createAudioSink } from './audio';
 import { fetchBackfill } from './backfill';
 import { CaptionsStore } from './captions-store';
+import { CLOCK_RESYNC_MS, measureOffset } from './clock';
+import { Reconnector } from './reconnect';
 import { createRestApi, type RealtimeApi } from './rest';
 import { createRoom, type RoomFactory } from './room';
 import { getAnonId, isWebRtcSupported } from './support';
+import { createBrowserEnvironment, type EnvironmentPort } from './visibility';
 import { createWakeLock, type WakeLockPort } from './wake-lock';
 
 export const INITIAL_LIVEKIT_LISTENER_STATE: ListenerState = {
@@ -68,6 +71,7 @@ export interface ListenerDeps {
   anonId: () => string;
   isSupported: () => boolean;
   now: () => number;
+  env: EnvironmentPort;
 }
 
 export interface LiveKitListenerOptions {
@@ -95,6 +99,13 @@ export class LiveKitListenerSession {
   private silentWhileSpeakingMs = 0;
   private translatedOkMs = 0;
   private lastFlagAt = Number.NEGATIVE_INFINITY;
+  /** El oyente quiere estar conectado (start sin leave): base para reconectar y para `backgrounded`. */
+  protected wantConnected = false;
+  protected offline = false;
+  protected backgrounded = false;
+  protected readonly reconnector: Reconnector;
+  private clockTimer: ReturnType<typeof setInterval> | null = null;
+  private envOff: (() => void)[] = [];
 
   constructor(protected readonly opts: LiveKitListenerOptions) {
     this.deps = {
@@ -105,7 +116,17 @@ export class LiveKitListenerSession {
       anonId: opts.deps?.anonId ?? (() => getAnonId()),
       isSupported: opts.deps?.isSupported ?? isWebRtcSupported,
       now: opts.deps?.now ?? (() => Date.now()),
+      env: opts.deps?.env ?? createBrowserEnvironment(),
     };
+    this.reconnector = new Reconnector({
+      attempt: () => this.reconnectOnce(),
+      canRetry: () => this.deps.env.isVisible() && this.deps.env.isOnline(),
+      onAttempt: (n) => this.store.set({ reconnectAttempt: n }),
+      onRecovered: () => {
+        this.store.set({ reconnectAttempt: 0 });
+        this.updateStatus();
+      },
+    });
     this.store = new Store<ListenerState>({ ...INITIAL_LIVEKIT_LISTENER_STATE, lang: opts.initialLang ?? 'en' });
     this.deps.wakeLock.onChange((wakeLock) => this.store.set({ wakeLock }));
     this.actions = {
@@ -130,11 +151,21 @@ export class LiveKitListenerSession {
       this.store.set({ status: 'unsupported' });
       return;
     }
+    this.offline = !this.deps.env.isOnline();
+    this.envOff.push(
+      this.deps.env.onNetwork((online) => this.onNetwork(online)),
+      this.deps.env.onVisibility((visible) => this.onVisibility(visible)),
+    );
     await this.loadJoinInfo();
   }
 
   dispose(): void {
     this.disposed = true;
+    this.wantConnected = false;
+    this.reconnector.stop();
+    this.stopClock();
+    for (const off of this.envOff) off();
+    this.envOff = [];
     this.clearPoll();
     this.stopFallbackWatch();
     void this.room?.disconnect();
@@ -200,6 +231,7 @@ export class LiveKitListenerSession {
     this.deps.audio.unlock();
     if (this.room || this.sessionEnded) return;
     this.userPaused = false;
+    this.wantConnected = true;
     this.store.set({ status: 'connecting', error: null });
     const ok = await this.connect();
     if (!ok) return;
@@ -245,12 +277,58 @@ export class LiveKitListenerSession {
     this.startFallbackWatch();
     this.updateStatus();
     void this.runBackfill();
+    this.startClock(room);
     return true;
   }
 
-  /** Error al conectar: lo trata A12 (reconexión); aquí, vuelta a `ready` con el error. */
+  /** Error al conectar: durante una reconexión se sigue reintentando; si no, vuelta a `ready` con el error. */
   protected onConnectError(err: unknown): void {
+    if (this.reconnector.active) {
+      this.store.set({ error: uiError(err) });
+      return;
+    }
     this.store.set({ status: 'ready', error: uiError(err) });
+  }
+
+  /** Un intento de la secuencia de reconexión: token nuevo (mismo anonId) y vuelta a la sala. */
+  protected async reconnectOnce(): Promise<boolean> {
+    if (this.disposed || !this.wantConnected || this.sessionEnded) return true;
+    if (this.room) return true;
+    const ok = await this.connect();
+    return ok || this.sessionEnded || this.state.status === 'full';
+  }
+
+  // ---------------------------------------------------------------- red, pestaña y reloj (A12)
+  protected onNetwork(online: boolean): void {
+    this.offline = !online;
+    if (online) this.reconnector.kick();
+    this.updateStatus();
+  }
+
+  protected onVisibility(visible: boolean): void {
+    if (!visible || !this.wantConnected || this.sessionEnded) return;
+    // iOS suspende el audio (y a veces la conexión) en segundo plano: al volver, el oyente toca para seguir.
+    const room = this.room;
+    const stalled = !room || room.state !== ConnectionState.Connected || !room.canPlaybackAudio;
+    if (stalled) this.backgrounded = true;
+    this.reconnector.kick();
+    this.updateStatus();
+  }
+
+  private startClock(room: Room): void {
+    this.stopClock();
+    const sync = async () => {
+      if (this.room !== room) return;
+      const sample = await measureOffset(room.localParticipant, this.deps.now);
+      if (sample && this.room === room) this.captions.setOffset(sample.offsetMs);
+    };
+    void sync();
+    this.clockTimer = setInterval(() => void sync(), CLOCK_RESYNC_MS);
+  }
+
+  private stopClock(): void {
+    if (this.clockTimer) clearInterval(this.clockTimer);
+    this.clockTimer = null;
   }
 
   async setLang(lang: Lang): Promise<void> {
@@ -288,8 +366,14 @@ export class LiveKitListenerSession {
   async resumeLocal(): Promise<void> {
     this.deps.audio.unlock();
     this.userPaused = false;
+    this.backgrounded = false;
     this.deps.audio.setPaused(false);
     if (!this.room && !this.sessionEnded && this.joinInfo) {
+      if (this.reconnector.active) {
+        this.reconnector.kick();
+        this.updateStatus();
+        return;
+      }
       await this.start();
       return;
     }
@@ -317,6 +401,9 @@ export class LiveKitListenerSession {
   }
 
   async leave(): Promise<void> {
+    this.wantConnected = false;
+    this.reconnector.stop();
+    this.stopClock();
     this.stopFallbackWatch();
     const room = this.room;
     this.room = null;
@@ -360,20 +447,20 @@ export class LiveKitListenerSession {
     void this.runBackfill();
   }
 
-  /** Desconexión no pedida: A12 (reconnect.ts) la sustituye por reintentos con token nuevo. */
+  /** Desconexión no pedida: reintentos escalonados con token nuevo (reconnect.ts). */
   protected onDisconnected(reason?: DisconnectReason): void {
     if (reason === DisconnectReason.CLIENT_INITIATED || this.room === null) return;
     this.room = null;
+    this.reconnecting = false;
     this.stopFallbackWatch();
+    this.stopClock();
     if (this.sessionEnded || reason === DisconnectReason.ROOM_DELETED) {
       this.sessionEnded = true;
       this.store.set({ status: 'ended', audio: { ...this.state.audio, playing: false } });
       return;
     }
-    this.store.set({ status: 'reconnecting', reconnectAttempt: 1 });
-    void this.connect().then((ok) => {
-      if (ok) this.store.set({ reconnectAttempt: 0 });
-    });
+    this.reconnector.start();
+    this.updateStatus();
   }
 
   /** ¿Qué pistas quiere este oyente? Solo una traducida (la de su idioma) y, si hace falta, la voz original. */
@@ -456,6 +543,9 @@ export class LiveKitListenerSession {
 
   private onSessionEnded(): void {
     this.sessionEnded = true;
+    this.wantConnected = false;
+    this.reconnector.stop();
+    this.stopClock();
     this.stopFallbackWatch();
     const room = this.room;
     this.room = null;
@@ -467,7 +557,9 @@ export class LiveKitListenerSession {
   // ---------------------------------------------------------------- estado derivado
   protected derivedStatus(): ListenerStatus {
     if (this.sessionEnded) return 'ended';
-    if (!this.room) return this.state.status;
+    if (this.wantConnected && this.offline) return 'offline';
+    if (this.backgrounded) return 'backgrounded';
+    if (!this.room) return this.reconnector.active ? 'reconnecting' : this.state.status;
     if (this.reconnecting) return 'reconnecting';
     if (this.room.state !== ConnectionState.Connected) return 'connecting';
     if (!this.room.canPlaybackAudio) return 'audio_blocked';
