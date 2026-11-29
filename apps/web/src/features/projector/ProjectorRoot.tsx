@@ -16,7 +16,7 @@ export function ProjectorRoot({ sessionId }: { sessionId: string }) {
       </main>
     );
   return (
-    <RealtimeRoot>
+    <RealtimeRoot area="projector">
       <ProjectorShell sessionId={sessionId} projectorKey={key} />
     </RealtimeRoot>
   );

@@ -89,3 +89,46 @@ export function normalizeTerm(s: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/** Comprobación previa y consola (G4, G5). */
+export const PF = {
+  title: 'Preparar emisión',
+  subtitle: 'Comprobamos el micro, la conexión y la traducción antes de empezar.',
+  creating: 'Abriendo la sala…',
+  createError: 'No hemos podido abrir la sesión.',
+  checks: {
+    mic_permission: 'Permiso del micrófono',
+    mic_level: 'Nivel del micrófono',
+    livekit: 'Conexión de audio',
+    worker: 'Traducción lista',
+    wake_lock: 'Pantalla encendida',
+  },
+  pending: 'Comprobando…',
+  ok: 'Listo',
+  saySomething: 'Di algo: «Bienvenidos a Oviedo»',
+  micHeard: 'Te oímos bien',
+  permissionDenied: 'El navegador no deja usar el micrófono',
+  permissionHelp: {
+    chrome: 'Chrome: toca el candado de la barra de direcciones → Permisos → Micrófono → Permitir.',
+    safari: 'Safari (iPhone): toca «aA» en la barra → Ajustes del sitio web → Micrófono → Permitir.',
+    firefox: 'Firefox: toca el icono del micrófono tachado en la barra de direcciones → Permitir.',
+  },
+  noSignal: 'No te oímos. Acerca el micro o comprueba que el de solapa está encendido.',
+  livekitDown: 'No hay conexión con el servidor de audio. Revisa la red.',
+  workerDown: 'La traducción no arranca. Inténtalo de nuevo en unos segundos.',
+  wakeLockWarn: 'Este móvil no puede mantener la pantalla encendida solo: desactiva el bloqueo automático.',
+  retry: 'Reintentar',
+  goLive: 'Empezar a emitir',
+  goingLive: 'Conectando el micro…',
+  goLiveHint: 'Se activa cuando las cuatro primeras comprobaciones están en verde.',
+  share: {
+    title: 'Para tus oyentes',
+    body: 'Que escaneen el QR o escriban el código. Pueden entrar ya: verán «El guía empezará en un momento».',
+    fullscreen: 'Pantalla completa',
+    copy: 'Copiar enlace',
+    copied: 'Enlace copiado',
+    share: 'Compartir',
+    shareText: (title: string) => `Escucha «${title}» en tu idioma`,
+    projector: 'Abrir proyector',
+  },
+} as const;

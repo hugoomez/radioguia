@@ -204,3 +204,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Selector de voz y "Escuchar muestra"** (G3) quedan para C18 (`/api/v1/voices/preview` es un extra de A/B).
 - **Revisión del estado vacío** en modo simulado: `/app?mock=empty` (solo con `NEXT_PUBLIC_MOCK_API=1`).
 - **Una acción principal**: con un solo tour, "Preparar emisión" de la tarjeta es coral y "Nuevo tour" va en contorno; con varios tours, las tarjetas usan el botón secundario.
+
+### [2026-11-29] C · Preparar emisión (C10)
+- **La sesión del guía vive en el layout `(guide)`** (`GuideBroadcastProvider`): "Preparar emisión" crea la sesión (`createSession`; en el plan demo con `customJoinCode: 'OVIEDO'`), la activa y `useGuideBroadcast` queda montado mientras se pasa a `/app/directo/[id]`, así que la conexión, el micro y la comprobación no se repiten. El estado se publica en un almacén con `useSyncExternalStore` (no re-renderiza el layout entero).
+- **La comprobación previa se lanza sola** al abrir la pantalla, 400 ms después de que el hook esté en `idle` (el estado inicial del driver también es `idle`: lanzarla antes pisaba el escenario simulado).
+- **Error de permiso**: además de `checks[mic_permission].state === 'fail'`, se trata como tal `state.error.code === 'MIC_PERMISSION'` (así lo da el mock `?mock=error`). Ayuda por navegador (Chrome, Safari en iPhone, Firefox).
+- **El QR de pantalla completa** usa `QrPanel hero` con el código a `clamp(48px, 11vw, 96px)` (a 96 px no cabía en un móvil).
