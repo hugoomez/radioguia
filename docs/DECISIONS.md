@@ -287,3 +287,23 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Segmentador**: `createSegmenter({ thresholds })` permite cambiar `clauseMinChars`, `maxChars`, `silenceMs` y `partialThrottleMs` (para el ajuste de B15). Los valores por defecto siguen siendo los de §8.4.
 - **Pruebas con reloj simulado** (`packages/pipeline/test/sim.ts`): un simulador determinista (generador congruencial con semilla) de habla, retraso de Soniox, TTFB con 2 síntesis en vuelo y pista única. Los 5 escenarios de §12.2 pasan.
 - **Regresión de 3 min**: usa las longitudes reales de los segmentos de la demo (texto traducido de `fixtures/captions/demo-catedral.json` pasado por el segmentador) y **no consigue p95 < 3 s** (en/fr 3,7–4,6 s). Se vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4, p50 < 2 s, velocidad media ≤ 1,15). El objetivo queda como `it.fails` (BLOCKERS B07, issue #55). No se ha "maquillado" el modelo para que pase.
+
+### [2026-11-29] B · Banco de pruebas de retraso (B08)
+- **`tools/latency`** (`pnpm latency -- --local …`; tubería mock con `pnpm --filter @radioguia/latency mock`):
+  - crea la sala con `RoomServiceClient` y la sesión con `POST /v1/sessions/:id/start` (`lazyTts=false`);
+  - si el worker no responde, arranca uno local;
+  - lanza `tools/fake-guide` con el WAV, conecta un colector por idioma, un oyente `es` (voz original) y N oyentes de carga;
+  - al terminar lee el TTFB del `/metrics`, para la sesión y escribe `docs/reports/latency/<AAAAMMDD-HHMM>-<sha7>-<etiqueta>.md|.json`.
+  - Sale con código 1 si no se cumple §8.5. Con `--engine mock`, solo si falla la tubería.
+- **Retraso medido** = inicio real del audio recibido en `tr-{lang}` − `srcEndMs`.
+  - El inicio es el primer arranque de voz (−45 dBFS, ≥ 120 ms de silencio antes, ≥ 40 ms de voz) en [previsto − 400 ms, previsto + 2 s].
+  - Si el segmento va pegado al anterior (cola sin hueco) y en el instante previsto ya suena, se toma el previsto (`contiguous`); si no se detecta nada, `planned`. El informe dice cuántos de cada.
+  - No se graba el audio, solo la envolvente de energía cada 10 ms.
+- **Voz original**: correlación de la envolvente del WAV enviado con la de `guide-mic` recibida, tomando como cero la línea "publicando" de `fake-guide`.
+- **Reloj**: `rg.ping` (la muestra de menor RTT de 5, §6.5). El worker aún no lo atiende (B10), así que en local el desfase es 0 (misma máquina, `same-host`), y el informe lo dice.
+- **Oyentes de carga**: los pone el propio banco (oyentes mínimos que solo se suscriben a su pista, repartidos entre `es` y los destinos), porque `tools/loadtest` de A (A15) aún no existe. El plan §2 lo prevé ("el *bot* mínimo de `tools/latency`").
+- **`--api`** (crear la sesión por la API pública con el usuario demo): todavía no; solo `--local`.
+- **`pnpm latency:mock` en la raíz**: el `package.json` raíz es de A. De momento, `pnpm --filter @radioguia/latency mock`.
+- **Monólogo sintético** (`tools/latency/scripts/make-synthetic-monologue.ts`): unos 2 600 caracteres sobre Oviedo (≈ 3 min a 14 caracteres/s), con términos del glosario y frases de longitud variada, generados con Soniox TTS en español a 24 kHz y pasados a 16 kHz. Se guarda en `fixtures/audio/monologo-es-3min-sintetico.wav`, y el banco lo usa si falta la grabación humana. Para poder sintetizar en español, `TtsOptions.lang` del worker admite ahora `es`.
+- **Hora del informe**: la cabecera va en UTC (`startedAt`) y el nombre del fichero en hora local.
+- **Primera ejecución (tubería, motores mock, 45 s, 3 idiomas, 5 oyentes)**: voz original 90 ms; p50 0,36–0,66 s; p95 en 3,4 s, fr 2,1 s y de 2,5 s; ningún `skipped`. El p95 del inglés por encima de 3 s, incluso con motores mock, confirma lo que vio la simulación de B07 (issue #55). No es el informe real: falta la clave de Soniox (issues #21 y #27). **No se publica `bench.latency`** hasta tener el primer informe real con 3 idiomas y 30 oyentes.
