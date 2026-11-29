@@ -53,7 +53,7 @@
     },
     "worker.resilience": {
       "task": "B11",
-      "pr": 0
+      "pr": 71
     }
   }
 }
