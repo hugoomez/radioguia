@@ -29,11 +29,11 @@ Oscuro por defecto (sin atributo o `data-theme="dark"`); claro ("modo sol") con 
 | `--line` | `border-line` | `#22344A` | `#DDD4C6` | Bordes y separadores |
 | `--text` | `text-text` | `#EEF2F6` | `#0A1420` | Texto principal |
 | `--text-muted` | `text-text-muted` | `#93A4B6` | `#52606E` | Texto secundario (≥ 4,5:1) |
-| `--signal` | `bg-signal`, `text-signal` | `#FF6B3D` | `#E04E1F` | **Solo** "EN DIRECTO" y la acción principal |
+| `--signal` | `bg-signal`, `text-signal` | `#FF6B3D` | `#C74116` ¹ | **Solo** "EN DIRECTO" y la acción principal |
 | `--on-signal` | `text-on-signal` | `#0A1420` | `#FFFFFF` | Texto sobre `--signal` |
-| `--stone` | `text-stone` | `#D9C3A0` | `#8A6A3B` | Acentos cálidos, títulos de la landing |
-| `--ok` | `text-ok` | `#5FD39A` | `#127A4A` | Retraso verde (< 2,5 s) |
-| `--warn` | `text-warn` | `#F5B83D` | `#9A6200` | Ámbar (2,5–4,5 s), reconexión |
+| `--stone` | `text-stone` | `#D9C3A0` | `#80612F` ¹ | Acentos cálidos, títulos de la landing |
+| `--ok` | `text-ok` | `#5FD39A` | `#107244` ¹ | Retraso verde (< 2,5 s) |
+| `--warn` | `text-warn` | `#F5B83D` | `#8F5B00` ¹ | Ámbar (2,5–4,5 s), reconexión |
 | `--bad` | `text-bad` | `#FF5468` | `#C21B33` | Rojo (> 4,5 s), errores, "Terminar tour" |
 | `--lang-es` | `bg-lang-es` | `#FF8A65` | `#C2471E` | Carril español |
 | `--lang-en` | `bg-lang-en` | `#6CB4FF` | `#1D63B8` | Inglés |
@@ -41,6 +41,21 @@ Oscuro por defecto (sin atributo o `data-theme="dark"`); claro ("modo sol") con 
 | `--lang-de` | `bg-lang-de` | `#FFD166` | `#8C6500` | Alemán |
 | `--lang-it` | `bg-lang-it` | `#5BE0B3` | `#0F7C5A` | Italiano |
 | `--lang-pt` | `bg-lang-pt` | `#F78FB3` | `#A62D5C` | Portugués |
+
+¹ **Ajustado en C01 para cumplir AA** (lo comprueba `apps/web/src/styles/contrast.test.ts` con la fórmula WCAG 2.2). Valores del briefing y motivo:
+
+| Token (claro) | Briefing | Ahora | Por qué |
+| --- | --- | --- | --- |
+| `--signal` | `#E04E1F` | `#C74116` | Texto blanco sobre el botón principal: 3,98:1 → 5,00:1; "EN DIRECTO" sobre `--bg`: 3,60:1 → 4,52:1 |
+| `--stone` | `#8A6A3B` | `#80612F` | Sobre `--surface-2`: 4,14:1 → 4,74:1 |
+| `--ok` | `#127A4A` | `#107244` | Cifra de retraso sobre `--surface-2`: 4,45:1 → 4,95:1 |
+| `--warn` | `#9A6200` | `#8F5B00` | Sobre `--surface-2`: 4,22:1 → 4,75:1 |
+
+Pares que se comprueban: texto (`--text`, `--text-muted`, `--ok`, `--warn`, `--bad`, `--stone`) sobre `--bg`, `--surface` y `--surface-2` ≥ 4,5:1; `--signal` como texto sobre `--bg` y `--surface` ≥ 4,5:1; `--on-signal` sobre `--signal` ≥ 4,5:1; colores de idioma (no son texto) sobre los tres fondos ≥ 3:1.
+
+### 2.2 Tema en la revisión
+
+`?theme=dark|light` en cualquier URL fuerza el tema sin guardarlo (lo usan las capturas y la revisión §10). Sin parámetro: guía (`/app`, `/entrar`, `/registro`) y proyector (`/p`) en oscuro; el resto sigue al sistema.
 
 Otros tokens:
 

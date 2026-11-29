@@ -29,9 +29,19 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * ?theme=dark|light (revisión visual) y el oscuro por defecto de guía y proyector se aplican antes del primer
+ * pintado para que no parpadee; luego Providers lo mantiene con forcedTheme (RouteTheme en cada layout). `lang` empieza en "es" y el oyente lo cambia con useDocumentLang.
+ */
+const THEME_QUERY_SCRIPT = `try{var t=new URLSearchParams(location.search).get('theme');if(t!=='dark'&&t!=='light'&&['app','p','entrar','registro'].indexOf(location.pathname.split('/')[1])>=0)t='dark';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="es" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: script fijo, sin datos del usuario */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_QUERY_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
       </body>

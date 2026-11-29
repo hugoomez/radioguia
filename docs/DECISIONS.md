@@ -96,6 +96,13 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Control `flush`** del guía = regla 6 (corta lo pendiente), como dice el plan B10. En B02 vaciaba el audio de las pistas; queda corregido. La pausa y el fin de sesión también hacen `flush`.
 - **Cobertura**: `packages/pipeline` ejecuta `vitest run --coverage` con umbral de líneas del 95 % sobre `segmenter.ts` (`@vitest/coverage-v8` 5.1.2, a juego con Vitest). Ahora mismo: 100 % de líneas y 98,7 % de ramas.
 
+### [2026-11-29] C · Fundamentos visuales (C01)
+- **Tokens claros ajustados a AA**: `--signal` `#C74116`, `--stone` `#80612F`, `--ok` `#107244`, `--warn` `#8F5B00` (antes `#E04E1F`, `#8A6A3B`, `#127A4A`, `#9A6200`). El texto blanco sobre el botón coral del modo claro daba 3,98:1. Detalle en `docs/design/DESIGN-SYSTEM.md` §2; lo vigila `apps/web/src/styles/contrast.test.ts`.
+- **Tema**: `?theme=dark|light` fuerza el tema sin guardarlo. Guía, entrar/registro y proyector son oscuros por defecto mediante `<RouteTheme theme="dark" />` en sus layouts (y un script en `<head>` para el primer pintado). No uso `usePathname()` en el layout raíz: con Cache Components bloquea el prerender de las rutas dinámicas.
+- **Botones**: alto por defecto 48 px (`h-12`), `lg` 56 px, `xl` 64 px; el principal deshabilitado pasa a `--surface-2` (no coral al 50 %).
+- **Capturas**: `e2e/specs/ui/visual.spec.ts` corre solo en el proyecto `projector` de Playwright (cada test crea su contexto con tamaño y tema); en CI, solo los estados `core` de `routes.ts`; `pnpm shots` (que ahora apunta a esta spec) los recorre todos. `e2e/specs/shots.spec.ts` de la fase común sigue existiendo, pero ya no lo lanza `pnpm shots`.
+- **Playwright MCP** no arranca en la máquina del Humano 1 (pide Google Chrome instalado en `C:\Users\…\Chrome\Application`). La revisión §3.0 se hace con un script local que usa el Chromium de `@playwright/test` (mismas capturas y consola). Si un humano instala Chrome, el MCP vuelve a funcionar sin cambios.
+
 ### [2026-11-29] B · Motor Soniox STT + traducción (B04)
 - **WebSocket propio (`ws` 8.22) en vez de `@soniox/node`**. El plan lo permite. La documentación del SDK no deja verificar versión ni tipos (npm respondió 403) y no hay clave para probarlo. Con un cliente propio controlamos la clave en la cabecera `Authorization: Bearer` (el `api_key` del mensaje de inicio está obsoleto y se rechazará desde el 15/01/2027), el *keepalive* y el cierre, y se prueba entero contra un servidor falso. `ws` se fija en `~8.22.2` (la 8.23.1 tenía 2 días).
 - **Protocolo** (docs.soniox.com, leído el 29/11/2026):
