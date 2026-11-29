@@ -190,3 +190,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Vigilante**: sin `status` 10 s → `worker_down` y `startSession` (idempotente) cada 10 s; el primer `status` lo devuelve a su estado.
 - **`end()`**: `ending` → `endSession` → espera `status.ended` ≤ 6 s → para el micro, desconecta y `ended`.
 - **Reconexión básica**: `Disconnected` no pedido → token nuevo (`token/guide`) y vuelve a publicar el micro; A12 añade la espera escalonada.
+
+### [2026-11-29] A · Driver LiveKit del proyector y replay (A11)
+- **Ruta nueva `GET /api/v1/sessions/:id/projector-info?k=`** → `JoinInfo` (esquema existente; no cambia contratos). El proyector solo conoce el id y la clave, y necesita título, código e idiomas para la portada y el QR antes de que empiece la sesión. Misma comprobación de clave que `projector-token`.
+- **Carriles** `es` + `targetLangs` (orden de `JoinInfo.langs`); oyentes por carril desde `status.sourceListeners` y `status.langs[lang].listeners`. `waiting` hasta el primer `status.guide.speaking`, luego `live` aunque el guía calle.
+- **Resumen**: con `status.ended` o `showSummary()`, `GET /sessions/:id/summary` (necesita la cookie del guía); si falla (401 en el proyector de la sala), se construye con el último `status` (`summaryFromStatus`).
+- **Replay** (`src/replay/replay-player.ts`): `preload()` al abrir el proyector baja `timeline.json` y el WAV del inglés a *blobs*; `startReplay()` desconecta la sala y reproduce con el `TimelinePlayer` del mock. Si `fixtures/demo-replay/timeline.json` no existe todavía (B13), usa la línea de tiempo escrita a mano incluida en el paquete (sin audio). Al terminar → `summary`; `stopReplay()` vuelve a conectar.
+- **`/api/v1/replay/[file]`** lee `fixtures/demo-replay/` con lista cerrada de nombres (`timeline.json`, `<lang>.wav`); `outputFileTracingIncludes` en `next.config.ts` y `/*turbopackIgnore*/` en la lectura (si no, Turbopack traza todo el proyecto). `RG_REPLAY_DIR` cambia la carpeta (tests).

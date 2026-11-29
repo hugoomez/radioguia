@@ -196,6 +196,10 @@ export class FakeApi implements RealtimeApi {
   async projectorToken(): Promise<LiveKitCredentials> {
     throw new Error('no');
   }
+  async projectorInfo(): Promise<JoinInfo> {
+    if (this.info instanceof ApiError) throw this.info;
+    return this.info;
+  }
   async sessionSummary(): Promise<SessionSummary> {
     throw new Error('no');
   }
