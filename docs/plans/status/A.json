@@ -59,7 +59,7 @@
     },
     "security.headers": {
       "task": "A18",
-      "pr": 0
+      "pr": 80
     },
     "e2e.realtime": {
       "task": "A14",
