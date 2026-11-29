@@ -1,5 +1,5 @@
-// E/S real de una sesión: sala LiveKit + flujos de STT (1 `es` + N destinos) + TTS + pistas tr-{lang}.
-// B02 cierra segmentos en el endpoint del motor; el segmentador (B03) y el control de retraso (B07) llegan después.
+// E/S real de una sesión: sala LiveKit + flujos de STT (1 `es` + N destinos) + segmentador (packages/pipeline)
+// + TTS + pistas tr-{lang}. El control de retraso (B07) llega después: de momento todo suena a velocidad 1.
 import type { Room } from '@livekit/rtc-node';
 import {
   type CaptionEvent,
@@ -9,8 +9,9 @@ import {
   type StatusEvent,
   type TargetLang,
 } from '@radioguia/contracts';
+import { createSegmenter, type PartialCaption, type Segment, type Segmenter } from '@radioguia/pipeline';
 import type { Engines } from '../engines';
-import type { SttTokens, SttTranslateStream } from '../engines/types';
+import type { SttTranslateStream } from '../engines/types';
 import { GuideAudioInput } from '../livekit/audio-in';
 import { RoomData } from '../livekit/data';
 import { ListenerCounter } from '../livekit/listeners';
@@ -20,8 +21,9 @@ import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
 import type { IoSnapshot, IoSummary, SessionIo, SessionIoContext, SessionState } from './TourSession';
 
-export const PARTIAL_THROTTLE_MS = 120;
 export const STATUS_INTERVAL_MS = 1000;
+/** Temporizador del segmentador (regla de silencio y parciales pendientes), BRIEFING §8.4. */
+export const SEGMENTER_TICK_MS = 100;
 const LAG_WINDOW_MS = 60_000;
 
 export interface LiveKitIoOptions {
@@ -34,36 +36,11 @@ export interface LiveKitIoOptions {
   now?: () => number;
 }
 
-/** Un subtítulo en construcción para un idioma (texto confirmado + provisional + tiempos del original). */
-class OpenSegment {
-  seq = 0;
-  finalText = '';
-  pendingText = '';
-  srcStartMs: number | null = null;
-  srcEndMs: number | null = null;
-  lastPartialAt = 0;
-  partialTimer: NodeJS.Timeout | null = null;
-
-  get text(): string {
-    return (this.finalText + this.pendingText).trim().slice(0, LIMITS.captionMaxChars);
-  }
-
-  reset(): void {
-    this.seq += 1;
-    this.finalText = '';
-    this.pendingText = '';
-    this.srcStartMs = null;
-    this.srcEndMs = null;
-    if (this.partialTimer) clearTimeout(this.partialTimer);
-    this.partialTimer = null;
-  }
-}
-
 interface LangPipe {
   lang: TargetLang;
   stream: SttTranslateStream | null;
   streamStartWallMs: number | null;
-  seg: OpenSegment;
+  segmenter: Segmenter;
   publisher: LangPublisher;
   /** Síntesis en serie: cada segmento espera al anterior. */
   ttsChain: Promise<void>;
@@ -88,9 +65,10 @@ export class LiveKitIo implements SessionIo {
   private ctx: SessionIoContext | null = null;
   private esStream: SttTranslateStream | null = null;
   private esStreamStartWallMs: number | null = null;
-  private readonly esSeg = new OpenSegment();
+  private esSegmenter: Segmenter | null = null;
   private readonly pipes = new Map<TargetLang, LangPipe>();
   private statusTimer: NodeJS.Timeout | null = null;
+  private tickTimer: NodeJS.Timeout | null = null;
   private lastStatus: Promise<unknown> = Promise.resolve();
   private sessionPaused = false;
   private micActive = false;
@@ -118,11 +96,18 @@ export class LiveKitIo implements SessionIo {
     for (const lang of req.targetLangs) {
       const publisher = new LangPublisher(lang);
       await publisher.publish(room);
-      this.pipes.set(lang, {
+      const pipe: LangPipe = {
         lang,
         stream: null,
         streamStartWallMs: null,
-        seg: new OpenSegment(),
+        segmenter: createSegmenter({
+          lang,
+          now: this.now,
+          uplinkMs: this.opts.uplinkMs,
+          streamStartWallMs: () => pipe.streamStartWallMs,
+          onPartial: (p) => void this.publishPartial(p),
+          onSegment: (s) => this.onTargetSegment(pipe, s),
+        }),
         publisher,
         ttsChain: Promise.resolve(),
         ttsAbort: new AbortController(),
@@ -131,17 +116,29 @@ export class LiveKitIo implements SessionIo {
         lagMaxMs: 0,
         segments: 0,
         ttsMs: 0,
-      });
+      };
+      this.pipes.set(lang, pipe);
     }
+    // Subtítulos en español: mismas reglas, texto del original, sin TTS.
+    this.esSegmenter = createSegmenter({
+      lang: 'es',
+      textFrom: 'original',
+      now: this.now,
+      uplinkMs: this.opts.uplinkMs,
+      streamStartWallMs: () => this.esStreamStartWallMs,
+      onPartial: (p) => void this.publishPartial(p),
+      onSegment: (s) => void this.publishCaption(this.caption(s, 'final')),
+    });
 
-    // Flujos de STT: `es` (subtítulos en español) + uno por destino.
+    // Flujos de STT: `es` + uno por destino.
     const base = { sampleRate: 16000 as const, glossary: req.glossary, context: req.tourContext };
-    this.esStream = await this.opts.engines.stt.open({ ...base, targetLang: null });
-    this.esStream.on('tokens', (t) => this.onEsTokens(t));
-    this.esStream.on('error', (e) => this.onEngineError('es', e.engine, e.code, e.message));
+    const es = await this.opts.engines.stt.open({ ...base, targetLang: null });
+    es.on('tokens', (t) => this.esSegmenter?.push(t));
+    es.on('error', (e) => this.onEngineError('es', e.engine, e.code, e.message));
+    this.esStream = es;
     for (const pipe of this.pipes.values()) {
       const stream = await this.opts.engines.stt.open({ ...base, targetLang: pipe.lang });
-      stream.on('tokens', (t) => this.onTargetTokens(pipe, t));
+      stream.on('tokens', (t) => pipe.segmenter.push(t));
       stream.on('error', (e) => this.onEngineError(pipe.lang, e.engine, e.code, e.message));
       pipe.stream = stream;
     }
@@ -150,7 +147,7 @@ export class LiveKitIo implements SessionIo {
     this.data.listen({
       onControl: (cmd) => {
         this.log.info({ action: cmd.action }, 'control del guía');
-        if (cmd.action === 'flush') this.flushAudio();
+        if (cmd.action === 'flush') this.flushSegments();
         else ctx.control(cmd.action);
       },
       onFlag: () => ctx.flag(),
@@ -166,6 +163,7 @@ export class LiveKitIo implements SessionIo {
       this.log,
     );
     this.guide.start();
+    this.tickTimer = setInterval(() => this.tickSegmenters(), SEGMENTER_TICK_MS);
     this.statusTimer = setInterval(() => this.publishStatusNow(), STATUS_INTERVAL_MS);
   }
 
@@ -176,6 +174,8 @@ export class LiveKitIo implements SessionIo {
   pause(): void {
     this.sessionPaused = true;
     this.syncStreams();
+    // Regla 6 del segmentador: la pausa corta lo pendiente.
+    this.flushSegments();
   }
 
   resume(): void {
@@ -188,8 +188,8 @@ export class LiveKitIo implements SessionIo {
   }
 
   async drain(signal: AbortSignal): Promise<void> {
-    // Se cierra lo que esté abierto y se espera a que suene lo encolado.
-    this.closeOpenSegments();
+    // Fin de sesión (regla 6): se corta lo pendiente y se espera a que suene lo encolado.
+    this.flushSegments();
     await Promise.all(
       [...this.pipes.values()].map(async (p) => {
         await Promise.race([p.ttsChain, new Promise((r) => signal.addEventListener('abort', r, { once: true }))]);
@@ -199,18 +199,17 @@ export class LiveKitIo implements SessionIo {
   }
 
   async disconnect(): Promise<void> {
-    if (this.statusTimer) clearInterval(this.statusTimer);
+    for (const t of [this.statusTimer, this.tickTimer]) if (t) clearInterval(t);
     this.statusTimer = null;
+    this.tickTimer = null;
     this.publishStatusNow();
     await this.lastStatus.catch(() => undefined);
     await this.guide?.close();
     for (const p of this.pipes.values()) {
       p.ttsAbort.abort();
-      if (p.seg.partialTimer) clearTimeout(p.seg.partialTimer);
       await p.stream?.close().catch(() => undefined);
       await p.publisher.close(this.room);
     }
-    if (this.esSeg.partialTimer) clearTimeout(this.esSeg.partialTimer);
     await this.esStream?.close().catch(() => undefined);
     this.listeners?.close();
     this.data?.close();
@@ -300,127 +299,55 @@ export class LiveKitIo implements SessionIo {
     }
   }
 
-  /** De ms del flujo a reloj de pared: se recibió en `start + t`; el guía lo dijo `UPLINK_MS` antes. */
-  private toWall(streamStartWallMs: number | null, t: number | null): number | undefined {
-    if (streamStartWallMs === null || t === null) return undefined;
-    return Math.round(streamStartWallMs + t - this.opts.uplinkMs);
+  private tickSegmenters(): void {
+    this.esSegmenter?.tick();
+    for (const p of this.pipes.values()) p.segmenter.tick();
+  }
+
+  private flushSegments(): void {
+    this.esSegmenter?.flush('flush');
+    for (const p of this.pipes.values()) p.segmenter.flush('flush');
   }
 
   // ---------------------------------------------------------------- subtítulos
 
-  private applyOriginal(seg: OpenSegment, t: SttTokens, useAsText: boolean): void {
-    let pending = '';
-    for (const tok of t.original) {
-      seg.srcStartMs ??= tok.startMs;
-      if (tok.isFinal) {
-        seg.srcEndMs = tok.endMs;
-        if (useAsText) seg.finalText += tok.text;
-      } else if (useAsText) {
-        pending += tok.text;
-      }
-    }
-    if (useAsText) seg.pendingText = pending;
-  }
-
-  private onEsTokens(t: SttTokens): void {
-    const seg = this.esSeg;
-    this.applyOriginal(seg, t, true);
-    if (t.endpoint) this.finalizeEs();
-    else this.schedulePartial('es', seg, this.esStreamStartWallMs);
-  }
-
-  private onTargetTokens(pipe: LangPipe, t: SttTokens): void {
-    const seg = pipe.seg;
-    this.applyOriginal(seg, t, false);
-    let pending = '';
-    for (const tok of t.translation) {
-      if (tok.isFinal) seg.finalText += tok.text;
-      else pending += tok.text;
-    }
-    seg.pendingText = pending;
-    if (t.endpoint) this.finalizeTarget(pipe);
-    else this.schedulePartial(pipe.lang, seg, pipe.streamStartWallMs);
-  }
-
-  /** Parciales: como máximo uno cada 120 ms por idioma; el último siempre sale. */
-  private schedulePartial(lang: Lang, seg: OpenSegment, startWall: number | null): void {
-    if (!seg.text || seg.partialTimer) return;
-    const wait = Math.max(0, seg.lastPartialAt + PARTIAL_THROTTLE_MS - this.now());
-    seg.partialTimer = setTimeout(() => {
-      seg.partialTimer = null;
-      if (!seg.text) return;
-      seg.lastPartialAt = this.now();
-      void this.publishCaption(this.caption(lang, seg, 'partial', startWall));
-    }, wait);
-  }
-
   private caption(
-    lang: Lang,
-    seg: OpenSegment,
+    s: Pick<Segment, 'lang' | 'seq' | 'text'> & { srcStartWallMs: number | null; srcEndWallMs: number | null },
     kind: CaptionEvent['kind'],
-    startWall: number | null,
     audio?: CaptionEvent['audio'],
   ): CaptionEvent {
-    const srcStartMs = this.toWall(startWall, seg.srcStartMs);
-    const srcEndMs = this.toWall(startWall, seg.srcEndMs);
     return {
       v: 1,
       type: 'caption',
       sessionId: this.opts.req.sessionId,
-      lang,
-      seq: seg.seq,
+      lang: s.lang,
+      seq: s.seq,
       kind,
-      text: seg.text,
-      ...(srcStartMs !== undefined ? { srcStartMs } : {}),
-      ...(srcEndMs !== undefined ? { srcEndMs } : {}),
+      text: s.text.slice(0, LIMITS.captionMaxChars),
+      ...(s.srcStartWallMs !== null ? { srcStartMs: s.srcStartWallMs } : {}),
+      ...(s.srcEndWallMs !== null ? { srcEndMs: s.srcEndWallMs } : {}),
       emittedAtMs: this.now(),
       ...(audio ? { audio } : {}),
     };
   }
 
-  private finalizeEs(): void {
-    const seg = this.esSeg;
-    seg.finalText += seg.pendingText;
-    seg.pendingText = '';
-    if (seg.text) void this.publishCaption(this.caption('es', seg, 'final', this.esStreamStartWallMs));
-    if (seg.text || seg.srcStartMs !== null) seg.reset();
+  private async publishPartial(p: PartialCaption<Lang>): Promise<void> {
+    await this.publishCaption(this.caption(p, 'partial'));
   }
 
-  private finalizeTarget(pipe: LangPipe): void {
-    const seg = pipe.seg;
-    seg.finalText += seg.pendingText;
-    seg.pendingText = '';
-    if (!seg.text) {
-      seg.srcStartMs = null;
-      seg.srcEndMs = null;
-      return;
-    }
-    // Se congela el segmento: el siguiente parcial usa seq + 1.
-    const frozen = Object.assign(new OpenSegment(), {
-      seq: seg.seq,
-      finalText: seg.finalText,
-      srcStartMs: seg.srcStartMs,
-      srcEndMs: seg.srcEndMs,
-    });
-    const startWall = pipe.streamStartWallMs;
-    seg.reset();
+  private onTargetSegment(pipe: LangPipe, s: Segment<TargetLang>): void {
     pipe.segments += 1;
-    this.opts.metrics.segmentsTotal.inc({ lang: pipe.lang, flush_reason: 'endpoint' });
+    this.opts.metrics.segmentsTotal.inc({ lang: pipe.lang, flush_reason: s.flushReason });
     if (!this.ttsEnabled) {
-      void this.publishCaption(this.caption(pipe.lang, frozen, 'final', startWall));
+      void this.publishCaption(this.caption(s, 'final'));
       return;
     }
-    pipe.ttsChain = pipe.ttsChain.then(() => this.speak(pipe, frozen, startWall));
-  }
-
-  private closeOpenSegments(): void {
-    if (this.esSeg.text) this.finalizeEs();
-    for (const p of this.pipes.values()) if (p.seg.text) this.finalizeTarget(p);
+    pipe.ttsChain = pipe.ttsChain.then(() => this.speak(pipe, s));
   }
 
   // ---------------------------------------------------------------- voz
 
-  private async speak(pipe: LangPipe, seg: OpenSegment, startWall: number | null): Promise<void> {
+  private async speak(pipe: LangPipe, seg: Segment<TargetLang>): Promise<void> {
     const { tts } = this.opts.engines;
     const voice = this.opts.req.voices[pipe.lang] ?? this.opts.defaultVoice ?? 'default';
     const speed = 1;
@@ -447,31 +374,25 @@ export class LiveKitIo implements SessionIo {
       this.onEngineError(pipe.lang, tts.name, 'tts_failed', (err as Error).message);
     }
     if (plannedStartMs === null || samples === 0) {
-      await this.publishCaption(this.caption(pipe.lang, seg, 'final', startWall));
+      await this.publishCaption(this.caption(seg, 'final'));
       return;
     }
     const durationMs = Math.round((samples * 1000) / tts.sampleRate);
     pipe.ttsMs += durationMs;
-    const srcEndWall = this.toWall(startWall, seg.srcEndMs);
-    if (srcEndWall !== undefined) {
-      const lag = Math.max(0, plannedStartMs - srcEndWall);
-      pipe.lastLagMs = lag;
-      pipe.lagMaxMs = Math.max(pipe.lagMaxMs, lag);
-      pipe.lags.push({ atMs: this.now(), lagMs: lag });
-      this.opts.metrics.lagMs.observe({ lang: pipe.lang }, lag);
-    }
+    // lag = playStartWall − srcEndWall (BRIEFING §8.5)
+    const lag = Math.max(0, plannedStartMs - seg.srcEndWallMs);
+    pipe.lastLagMs = lag;
+    pipe.lagMaxMs = Math.max(pipe.lagMaxMs, lag);
+    pipe.lags.push({ atMs: this.now(), lagMs: lag });
+    this.opts.metrics.lagMs.observe({ lang: pipe.lang }, lag);
     await this.publishCaption(
-      this.caption(pipe.lang, seg, 'final', startWall, {
+      this.caption(seg, 'final', {
         plannedStartMs: Math.round(plannedStartMs),
         durationMs,
         speed,
         skipped: false,
       }),
     );
-  }
-
-  private flushAudio(): void {
-    for (const p of this.pipes.values()) p.publisher.clear();
   }
 
   // ---------------------------------------------------------------- salida

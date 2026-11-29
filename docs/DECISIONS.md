@@ -84,3 +84,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Oyentes**: cuenta quien tenga `role=listener` o identidad `listener_*`. Sin `lang` válido cuenta como `es`.
 - **`MockStt`**: el guion está en `apps/translator/test/fixtures/catedral-script.json` (derivado de `fixtures/captions/demo-catedral.json`), con reloj = audio recibido, así que es determinista. Se repite en bucle cada `durationMs`; `it`/`pt` usan el inglés con prefijo `[it]`/`[pt]`. `MockTts`: tono silábico a 48 kHz de `chars / 15 s / speed` tras un TTFB configurable (150 ms).
 - **Prueba de integración** (`test/integration/room.test.ts`, `LIVEKIT_IT=1`): no corre en el job `test` de la CI (no hay LiveKit). Si A quiere que corra en CI, puede añadir `pnpm --filter @radioguia/translator test:integration` al job `e2e`, que ya levanta LiveKit.
+
+### [2026-11-29] B · Segmentador (B03)
+- `packages/pipeline/src/segmenter.ts`: `createSegmenter({ lang, now, uplinkMs, streamStartWallMs, onPartial, onSegment, textFrom? })` → `{ push, tick, flush, seq }`. `streamStartWallMs` admite una función, porque no se conoce hasta que llega la primera muestra. `textFrom: 'original'` es para el flujo `es` (mismas reglas, sin TTS).
+- **Las reglas 1, 3 y 4 se evalúan token a token**, no solo al final de cada respuesta: si una respuesta trae "Welcome. We are", se corta tras "Welcome." y "We are" queda abierto. La regla 2 (`<end>` o `endpoint: true`) corta lo que quede al final de la respuesta.
+- La **regla 1** acepta comillas o paréntesis de cierre tras la puntuación (`"welcome."`). Un `¿` abierto sin `?` no corta.
+- La **regla 4** corta en el último espacio dentro de los 120 primeros caracteres (o a los 120 si no hay espacios) y vuelve a evaluar el resto.
+- **`srcSpan`**: solo de los tokens originales finales. Si se corta un segmento que no tiene originales propios (la traducción va por detrás), se usa el último `end_ms` conocido. Si aún no se conoce `streamStartWallMs`, los tiempos del segmento son `createdAtMs`. El signo de `UPLINK_MS` es el de B02 (`− UPLINK_MS`).
+- **Ruido** (< 2 caracteres alfanuméricos): se descarta sin consumir `seq`.
+- **Parciales**: confirmado + provisional del segmento abierto, como máximo uno cada 120 ms y sin repetir texto. El pendiente por el *throttle* sale en el siguiente `tick()` (el worker lo llama cada 100 ms).
+- **Control `flush`** del guía = regla 6 (corta lo pendiente), como dice el plan B10. En B02 vaciaba el audio de las pistas; queda corregido. La pausa y el fin de sesión también hacen `flush`.
+- **Cobertura**: `packages/pipeline` ejecuta `vitest run --coverage` con umbral de líneas del 95 % sobre `segmenter.ts` (`@vitest/coverage-v8` 5.1.2, a juego con Vitest). Ahora mismo: 100 % de líneas y 98,7 % de ramas.
