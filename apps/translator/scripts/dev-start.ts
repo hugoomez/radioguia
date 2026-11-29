@@ -1,6 +1,7 @@
 // Arranca una sesión en un worker local sin la web (plan B §2): crea la sala con RoomServiceClient, acuña el token
 // del traductor y llama a /v1/sessions/:id/start. Luego: `pnpm fake-guide -- --session <id>`.
 // Uso: pnpm --filter @radioguia/translator dev:start -- [--session <id>] [--langs en,fr,de] [--worker http://localhost:8787]
+//      [--server-url ws://host.docker.internal:7880]   (URL de LiveKit vista DESDE el worker, p. ej. dentro de Docker)
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import {
@@ -22,6 +23,9 @@ const { values } = parseArgs({
     callback: { type: 'string', default: process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000' },
     engine: { type: 'string', default: 'mock' },
     demo: { type: 'boolean', default: true },
+    'server-url': { type: 'string' },
+    /** Solo imprime el StartSessionRequest (JSON) en vez de llamar al worker: para mandarlo desde otro sitio. */
+    print: { type: 'boolean', default: false },
   },
 });
 
@@ -54,7 +58,7 @@ at.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPub
 const req: StartSessionRequest = StartSessionRequestSchema.parse({
   sessionId,
   roomName: room,
-  livekit: { serverUrl: livekitUrl, token: await at.toJwt() },
+  livekit: { serverUrl: values['server-url'] ?? livekitUrl, token: await at.toJwt() },
   sourceLang: 'es',
   targetLangs,
   glossary: [],
@@ -67,6 +71,11 @@ const req: StartSessionRequest = StartSessionRequestSchema.parse({
   callback: { baseUrl: values.callback, token: process.env.INTERNAL_CALLBACK_SECRET || 'dev-callback' },
 });
 
+if (values.print) {
+  process.stdout.write(`${JSON.stringify(req)}
+`);
+  process.exit(0);
+}
 const res = await fetch(`${values.worker.replace(/\/$/, '')}/v1/sessions/${sessionId}/start`, {
   method: 'POST',
   headers: { authorization: `Bearer ${workerSecret}`, 'content-type': 'application/json' },

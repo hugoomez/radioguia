@@ -463,3 +463,20 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - La primera ejecución (40 bots, CI) dio **1,18 huecos/min/bot** y **3 bots perdidos** por artefactos de medida: el detector contaba como hueco cada pausa de 200 ms–1,5 s entre segmentos de audio del mock-translator (~9,7 finales/min), y los bots `es` (suscritos a `guide-mic`, que no existe sin guía real) nunca podían "recuperar" audio tras el caos.
 - **Hueco** = silencio > 200 ms dentro de un segmento anunciado por el worker (`caption.audio.plannedStartMs` + `durationMs`, encadenados como en el worker, con 250 ms de margen en los bordes). El silencio de un corte provocado se mide como recuperación, no como hueco (`reset()` al reconectar).
 - **Recuperación** de un bot cuya pista nunca ha sonado = volver a entrar. Una recuperación pendiente al acabar la prueba solo cuenta como bot perdido si lleva > 10 s.
+
+
+### [2026-11-29] B · Imagen Docker del worker (B12)
+- **`apps/translator/Dockerfile`**: multietapa sobre `node:24-bookworm-slim`, con contexto de build en la **raíz del repo** (como lo despliega A16).
+  - Etapa 1: `pnpm install --filter "@radioguia/translator..."` y `pnpm deploy --prod --legacy /out`. Comprueba que hay `src/main.ts` y rtc-node.
+  - Etapa 2: solo `/out`, con usuario `node`, `HEALTHCHECK` con `fetch` a `/healthz` (sin instalar `curl`) y `CMD node --import tsx src/main.ts` (Node es el PID 1 y recibe `SIGTERM` sin shell en medio).
+- **`tsx` pasa a dependencia de ejecución** del worker: los paquetes del workspace (`@radioguia/contracts`, `@radioguia/pipeline`) se exportan en TypeScript sin compilar. La alternativa, un *bundle* con esbuild, obligaría a dejar fuera los binarios nativos de rtc-node y a mantener otra configuración; con tsx la imagen ejecuta el mismo código que las pruebas.
+- **`--legacy` en `pnpm deploy`**: pnpm 10+ exige `inject-workspace-packages=true` (en `pnpm-workspace.yaml`, que es de A). Se le comenta a A en el issue #72.
+- **`Dockerfile.dockerignore`** junto al Dockerfile (lo aplica BuildKit) en vez de `apps/translator/.dockerignore`: con el contexto en la raíz, un `.dockerignore` en la carpeta del worker no se usaría, y el de la raíz es de A.
+- **Medido en local**:
+  - imagen de 411 MB; sana a los 6 s;
+  - `SIGTERM` en 5,8 s con una sesión en directo y en 0,3 s sin sesiones (`kill_timeout = 15`);
+  - en producción sin `WORKER_SHARED_SECRET`, sale con el mensaje de configuración;
+  - con una sesión real contra el LiveKit de Docker llegan subtítulos y voz por `tr-en`, así que el binario de rtc-node para Linux funciona.
+  - Para esa prueba el contenedor comparte la red del de LiveKit, porque `--node-ip 127.0.0.1` anuncia ICE en 127.0.0.1. En Fly.io se conecta a LiveKit Cloud.
+- **`dev-start`**: `--server-url` (la URL de LiveKit tal como la ve el worker) y `--print` (solo imprime el `StartSessionRequest`) para probar el worker dentro de Docker.
+- **CI**: la construcción de la imagen en cada PR es de A (`ci.yml`): issue `needs-A` #72, con el job propuesto.
