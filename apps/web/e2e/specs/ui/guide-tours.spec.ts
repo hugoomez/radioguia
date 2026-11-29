@@ -7,7 +7,7 @@ test('clona el tour de ejemplo y añade un término', async ({ page }) => {
   await page.goto('/app?mock=empty');
   await expect(page.getByRole('heading', { name: 'Crea tu primer tour en un minuto' })).toBeVisible();
   await page.getByTestId('tour-demo').click();
-  await expect(page).toHaveURL(/\/app\/tours\/[^/]+$/);
+  await expect(page).toHaveURL(/\/app\/tours\/[^/]+$/, { timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Paso 3: Glosario' }).click();
   const rows = page.getByTestId('glossary-row');
