@@ -2,7 +2,7 @@
   "name": "@radioguia/latency",
   "version": "0.0.0",
   "private": true,
-  "description": "Banco de retraso p50/p95",
+  "description": "Banco de retraso p50/p95 (B08) y escucha de pistas (B05)",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -11,9 +11,17 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node -e \"console.log('Pendiente: banco de retraso, B08 (B)')\""
+    "start": "node -e \"console.log('Pendiente: banco de retraso, B08 (B)')\"",
+    "listen": "tsx src/main.ts"
   },
   "devDependencies": {
-    "@radioguia/config": "workspace:*"
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "@livekit/rtc-node": "^1.2.3",
+    "@radioguia/contracts": "workspace:*",
+    "livekit-server-sdk": "^2.20.1"
   }
 }
