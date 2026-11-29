@@ -120,7 +120,7 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué falta / qué falla:** `apps/web/e2e/specs/smoke.spec.ts` (sin dueño en `ownership.json`) pulsa `getByRole('button', { name: 'Empezar a escuchar' })`. Con la entrada real, el idioma se preselecciona por `navigator.language` (§2.3 T1) y Chromium de Playwright está en `en-US`: el botón dice "Start listening" y el job `e2e` falla.
 - **Qué he intentado:** mantengo los selectores antiguos del humo en un bloque oculto; el resto pasa. No puedo tocar el fichero (rama `feat/C-*`).
 - **Qué necesito y de quién:** A: `locale: 'es-ES'` en los proyectos `guide` y `projector` de `playwright.config.ts`; o un humano (rama `integ/*`): `&lang=es` en la URL del humo. Issue #34.
-- **Mientras tanto:** C04 queda abierto con auto-merge; sigo con C05 encima.
+- **Mientras tanto:** C04–C16 abiertos y apilados con auto-merge (#43 … #61), al día con `main`. **Para grabar el vídeo antes del merge**: `git switch feat/C-16-pulido` y modo simulado (instrucciones en el PR #61).
 - **Estado:** abierto (issue #34)
 ### [2026-11-30 01:00] C13 · Precios de la landing sin confirmar
 - **Qué falta / qué falla:** el plan de empresa (fuente de los precios) no está en el repo. La landing muestra Gratis, Guía 39 €/mes (5 h, 3 idiomas) y Empresa "Hablemos".
