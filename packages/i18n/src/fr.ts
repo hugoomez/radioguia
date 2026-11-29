@@ -82,6 +82,8 @@ export const fr = {
   'player.readAloud': 'Lire les sous-titres à voix haute',
   'player.sunMode': 'Mode soleil',
   'player.leave': 'Quitter',
+  'player.more': 'Plus',
+  'player.textSize': 'Taille du texte',
   'player.original': 'Original',
 
   'end.title': 'Merci d’être venus',

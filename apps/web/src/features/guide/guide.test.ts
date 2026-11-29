@@ -44,3 +44,17 @@ describe('LagChart', () => {
     expect(new Set(Object.values(DASH)).size).toBe(Object.keys(DASH).length);
   });
 });
+
+describe('consola: ¿puedo seguir hablando?', () => {
+  it('pide esperar si el guía calla y una traducción aún suena', async () => {
+    const { consoleStatus } = await import('./LiveConsole');
+    const base = { status: 'live' as const, alert: 'none', lagHigh: false, speaking: false };
+    expect(consoleStatus({ ...base, playing: ['fr'] }).title).toBe('Espera un momento: el francés aún suena.');
+    expect(consoleStatus({ ...base, playing: ['en', 'de'] }).title).toBe(
+      'Espera un momento: el inglés y el alemán aún suenan.',
+    );
+    expect(consoleStatus({ ...base, speaking: true, playing: ['fr'] }).title).toBe('Sigue hablando.');
+    expect(consoleStatus({ ...base, lagHigh: true, playing: [] }).tone).toBe('wait');
+    expect(consoleStatus({ ...base, status: 'worker_down', playing: [] }).tone).toBe('bad');
+  });
+});

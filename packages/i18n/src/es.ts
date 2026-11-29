@@ -85,6 +85,8 @@ export const es = {
   'player.readAloud': 'Leer subtítulos en voz alta',
   'player.sunMode': 'Modo sol',
   'player.leave': 'Salir',
+  'player.more': 'Más',
+  'player.textSize': 'Tamaño de letra',
   'player.original': 'Original',
 
   // Cierre

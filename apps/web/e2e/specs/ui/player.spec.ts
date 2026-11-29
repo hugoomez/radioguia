@@ -15,14 +15,16 @@ test('subtítulos, cambio de idioma, modo bolsillo y tamaño de letra', async ({
   await expect(page.getByTestId('listener-lang')).toHaveText('fr');
   await expect(page.getByTestId('lang-switch')).toContainText('Français');
 
-  await page.getByRole('button', { name: 'Mode poche' }).click();
+  await page.getByRole('button', { name: 'Plus' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mode poche' }).click();
   await expect(page.getByTestId('pocket-mode')).toBeVisible();
   await page.getByTestId('pocket-mode').click();
   await expect(page.getByTestId('pocket-mode')).toHaveCount(0);
 
   const stack = page.getByTestId('caption-current').locator('xpath=..');
   const before = await stack.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-  await page.getByRole('button', { name: 'Texte plus grand' }).click();
+  await page.getByRole('button', { name: 'Lecture' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Texte plus grand' }).click();
   await expect
     .poll(() => stack.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)))
     .toBeGreaterThan(before);

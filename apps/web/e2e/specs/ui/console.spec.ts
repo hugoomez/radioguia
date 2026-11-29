@@ -22,5 +22,5 @@ test('en directo: micro, idiomas y terminar con confirmación', async ({ page })
 
 test('worker caído: banner rojo de voz original', async ({ page }) => {
   await page.goto('/app/directo/oviedo000001?mock=worker_down');
-  await expect(page.getByTestId('guide-banner')).toContainText('los oyentes oyen tu voz original');
+  await expect(page.getByTestId('guide-banner')).toContainText(/voz original/i);
 });

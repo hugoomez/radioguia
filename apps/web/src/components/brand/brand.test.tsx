@@ -150,6 +150,8 @@ describe('CaptionLine', () => {
   });
   it('parcial atenuado, final en texto, saltado en cursiva', () => {
     const { container, rerender } = render(<CaptionLine line={l(1, 'hola', 'partial')} />);
+    expect(container.querySelector('p')?.className).toContain('text-text/78');
+    rerender(<CaptionLine line={l(1, 'hola', 'final')} history />);
     expect(container.querySelector('p')?.className).toContain('text-text-muted');
     rerender(<CaptionLine line={l(1, 'hola', 'final')} />);
     expect(container.querySelector('p')?.className).toContain('text-text');

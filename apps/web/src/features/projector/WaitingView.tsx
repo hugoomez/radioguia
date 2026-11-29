@@ -60,7 +60,7 @@ function useSoftNoise(): number {
 function LangCount({ lang, n }: { lang: Lang; n: number }) {
   return (
     <li className="flex items-baseline justify-between gap-8 border-b border-line py-3">
-      <span className="flex items-center gap-4 text-[32px] leading-none">
+      <span className="flex items-center gap-4 font-display text-[40px] leading-none">
         <span aria-hidden className="size-4 rounded-full" style={{ background: langColor(lang) }} />
         <span lang={lang}>{endonym(lang)}</span>
       </span>

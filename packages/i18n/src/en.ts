@@ -81,6 +81,8 @@ export const en = {
   'player.readAloud': 'Read captions aloud',
   'player.sunMode': 'Sun mode',
   'player.leave': 'Leave',
+  'player.more': 'More',
+  'player.textSize': 'Text size',
   'player.original': 'Original',
 
   'end.title': 'Thanks for coming',

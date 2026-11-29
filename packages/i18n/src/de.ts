@@ -82,6 +82,8 @@ export const de = {
   'player.readAloud': 'Untertitel vorlesen',
   'player.sunMode': 'Sonnenmodus',
   'player.leave': 'Verlassen',
+  'player.more': 'Mehr',
+  'player.textSize': 'Schriftgröße',
   'player.original': 'Original',
 
   'end.title': 'Danke für Ihren Besuch',

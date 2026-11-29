@@ -81,6 +81,8 @@ export const pt = {
   'player.readAloud': 'Ler as legendas em voz alta',
   'player.sunMode': 'Modo sol',
   'player.leave': 'Sair',
+  'player.more': 'Mais',
+  'player.textSize': 'Tamanho da letra',
   'player.original': 'Original',
 
   'end.title': 'Obrigado por teres vindo',

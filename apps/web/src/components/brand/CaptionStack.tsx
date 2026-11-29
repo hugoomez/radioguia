@@ -30,6 +30,7 @@ export const CaptionStack = memo(function CaptionStack({
   className,
   placeholder,
   currentTestId,
+  accent,
 }: {
   current: Line | null;
   history: Line[];
@@ -44,6 +45,8 @@ export const CaptionStack = memo(function CaptionStack({
   placeholder?: React.ReactNode;
   /** data-testid de la línea actual (el reproductor usa `caption-current`). */
   currentTestId?: string;
+  /** Color (p. ej. del idioma) de una regla fina a la izquierda de la línea actual. */
+  accent?: string;
 }) {
   const prev = previousLines(current, history, previous);
   const lines = current ? [...prev, current] : prev;
@@ -71,7 +74,14 @@ export const CaptionStack = memo(function CaptionStack({
             key={l.seq}
             layout="position"
             transition={{ layout: { duration: 0.22, ease: EASE } }}
-            style={{ opacity: OPACITY[Math.min(age, OPACITY.length - 1)] }}
+            style={{
+              opacity: OPACITY[Math.min(age, OPACITY.length - 1)],
+              ...(accent && {
+                paddingLeft: '0.55em',
+                borderLeft: `2px solid ${isCurrent ? accent : 'transparent'}`,
+                transition: 'border-color 220ms',
+              }),
+            }}
             data-testid={isCurrent ? currentTestId : undefined}
           >
             <CaptionLine line={l} animate={isCurrent} history={!isCurrent} />
