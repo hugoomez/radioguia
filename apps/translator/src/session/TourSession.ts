@@ -48,11 +48,15 @@ export interface IoSnapshot {
   sourceListeners: number;
   langs: StatusEvent['langs'];
   speakingSec: number;
+  /** Solo directo (lo que ve el proyector). */
+  costUsd?: number;
   alert?: StatusEvent['alert'];
 }
 
 export interface IoSummary {
   speakingSec: number;
+  /** Directo + precalentado. */
+  costUsd?: number;
   sourceListenersPeak: number;
   langs: WorkerSummary['langs'];
 }
@@ -281,7 +285,7 @@ export class TourSession {
       alert: this._state === 'error' ? 'engine_error' : (snap?.alert ?? 'none'),
       elapsedSec: this.elapsedSec(),
       speakingSec: snap?.speakingSec ?? 0,
-      costUsd: 0,
+      costUsd: Math.round((snap?.costUsd ?? 0) * 10_000) / 10_000,
       flagsTotal: this.flags,
     };
   }
@@ -311,7 +315,7 @@ export class TourSession {
       endedReason: this.endedReason ?? 'error',
       durationSec: this.elapsedSec(),
       speakingSec: io?.speakingSec ?? 0,
-      costUsd: 0,
+      costUsd: Math.round((io?.costUsd ?? 0) * 10_000) / 10_000,
       sourceListenersPeak: io?.sourceListenersPeak ?? 0,
       langs: { ...langs, ...io?.langs },
     };

@@ -3,6 +3,19 @@ export const packageName = '@radioguia/pipeline' as const;
 
 export { type CondenseResult, condense } from './condense';
 export {
+  type CostBreakdown,
+  CostMeter,
+  type CostMeterOptions,
+  type CostPhase,
+  type CostSnapshot,
+  costPerSpokenHourPerLang,
+  estimateTour,
+  monthlyPlanCostUsd,
+  sttCostUsd,
+  type TtsBilling,
+  ttsCostUsd,
+} from './cost';
+export {
   ALERT_AFTER_MS,
   HYSTERESIS_MS,
   HYSTERESIS_SEGMENTS,
