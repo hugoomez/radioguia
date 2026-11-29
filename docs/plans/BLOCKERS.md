@@ -83,4 +83,10 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
+### [2026-11-29 15:30] C04 · El e2e de humo de la fase común busca el botón del oyente en español
+- **Qué falta / qué falla:** `apps/web/e2e/specs/smoke.spec.ts` (sin dueño en `ownership.json`) pulsa `getByRole('button', { name: 'Empezar a escuchar' })`. Con la entrada real, el idioma se preselecciona por `navigator.language` (§2.3 T1) y Chromium de Playwright está en `en-US`: el botón dice "Start listening" y el job `e2e` falla.
+- **Qué he intentado:** mantengo los selectores antiguos del humo en un bloque oculto; el resto pasa. No puedo tocar el fichero (rama `feat/C-*`).
+- **Qué necesito y de quién:** A: `locale: 'es-ES'` en los proyectos `guide` y `projector` de `playwright.config.ts`; o un humano (rama `integ/*`): `&lang=es` en la URL del humo. Issue #34.
+- **Mientras tanto:** C04 queda abierto con auto-merge; sigo con C05 encima.
+- **Estado:** abierto (issue #34)
 <!-- fin-C -->

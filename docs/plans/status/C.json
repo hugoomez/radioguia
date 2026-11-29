@@ -1,11 +1,12 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-29T15:00:00+01:00",
-  "currentTask": "C02",
+  "updatedAt": "2026-11-29T15:30:00+01:00",
+  "currentTask": "C04",
   "done": [
     "C01",
     "C02",
-    "C03"
+    "C03",
+    "C04"
   ],
   "ready": {
     "ui.foundation": {
@@ -19,6 +20,14 @@
     "ui.i18n": {
       "task": "C03",
       "pr": 31
+    },
+    "ui.listener.join": {
+      "task": "C04",
+      "pr": 0
+    },
+    "ui.testids": {
+      "task": "C04",
+      "pr": 0
     }
   }
 }
