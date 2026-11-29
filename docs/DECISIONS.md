@@ -125,3 +125,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Sesión de 30 días** con `cookieCache` de 5 min; `minPasswordLength: 8`; `REQUIRE_EMAIL_VERIFICATION=false` por defecto.
 - **`/app/**`:** `guideProxy` (en `src/server/guide-proxy.ts`) solo mira si existe la cookie (sin BD) y redirige a `/entrar?next=`. Falta enchufarlo en `src/proxy.ts` (BLOCKERS A02, issue #25).
 - **Tests de route handlers** con una BD efímera por fichero (`src/server/testing/test-db.ts`); la CI del job `e2e` ahora ejecuta `pnpm db:migrate && pnpm db:seed` antes de arrancar la web.
+
+### [2026-11-29] A · API de tours y glosario (A03)
+- **`POST /tours/clone-demo`** es la ruta principal; `POST /tours/:tourId/clone-demo` (forma de §6.2) existe y llama a la misma función ignorando `:tourId`. Copia el tour del *seed* (`tourdemo0001`) con su glosario; sin *seed*, copia solo los datos del tour (sin glosario).
+- **`GET /tours`** no devuelve archivados; `GET/PATCH /tours/:id` de un tour archivado → 404. `lastSessionAt` = `created_at` de su sesión más reciente.
+- **Cuota de idiomas** (`PLAN_LIMITS.maxTargetLangs`) en `createTour`, `updateTour` (si cambia `targetLangs`) y `clone-demo` → 402 `QUOTA_EXCEEDED` con `details: { plan, maxTargetLangs }`. Para `free` (no especificado en §7) se usa 5: no traduce de todos modos.
+- **`json(data, schema)`** valida la salida: fuera de producción lanza (fallo nuestro → 500 en tests); en producción lo registra y responde.
+- **`@radioguia/db`**: el índice no exporta migraciones ni *seed* (leen ficheros del disco y Turbopack no los resuelve); van por `@radioguia/db/migrate` y `@radioguia/db/seed`.
