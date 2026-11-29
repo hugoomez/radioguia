@@ -58,6 +58,16 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
+
+### [2026-11-29 11:30] B04 · Falta `SONIOX_API_KEY` para probar el motor Soniox real
+- **Qué falta / qué falla:** no hay clave de Soniox. Sin ella no se puede probar el motor STT + traducción contra Soniox, ni grabar respuestas reales, ni dar `engine.soniox.stt`.
+- **Qué he intentado:** el motor (`apps/translator/src/engines/soniox/`) sigue la documentación oficial leída el 29/11. El *parser* está probado con respuestas sintéticas (`test/fixtures/soniox/*.synthetic.jsonl`) y el cliente contra un servidor WebSocket falso. Se publica `engine.soniox.stt.parser`.
+- **Qué necesito y de quién:** humanos:
+  - cuenta y clave de Soniox (`fly secrets set SONIOX_API_KEY=…` en Fly; `.env.local` en local; nunca en ficheros versionados);
+  - `fixtures/audio/catedral-es-60s.wav` (16 kHz mono).
+  Con ambas: `SONIOX_LIVE_TEST=1 SONIOX_RECORD=1 pnpm --filter @radioguia/translator test -- soniox-stt`.
+- **Mientras tanto:** motores mock (`STT_ENGINE=mock`). Sigo con B05 (TTS), que también necesitará la clave.
+- **Estado:** abierto (issue #21)
 <!-- fin-B -->
 
 ## C · PRODUCT-UI

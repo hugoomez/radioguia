@@ -1,0 +1,7 @@
+{"tokens":[],"error_code":402,"error_type":"organization_balance_exhausted","error_message":"Organization balance exhausted.","request_id":"req_synthetic_1"}
+{"tokens":[],"error_code":408,"error_type":"request_timeout","error_message":"No audio received within the idle timeout.","request_id":"req_synthetic_2"}
+{"tokens":[],"error_code":429,"error_type":"max_concurrent_connections_reached","error_message":"Too many concurrent connections.","request_id":"req_synthetic_3"}
+{"tokens":[],"error_code":503,"error_type":"service_unavailable","error_message":"Service unavailable, retry later.","request_id":"req_synthetic_4"}
+{"type":"pong","id":7}
+not json
+{"tokens":"wrong"}

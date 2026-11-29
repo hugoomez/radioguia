@@ -1,11 +1,12 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-29T11:00:00+01:00",
+  "updatedAt": "2026-11-29T11:30:00+01:00",
   "currentTask": null,
   "done": [
     "B01",
     "B02",
-    "B03"
+    "B03",
+    "B04"
   ],
   "ready": {
     "worker.api": {
@@ -19,6 +20,10 @@
     "pipeline.segmenter": {
       "task": "B03",
       "pr": 20
+    },
+    "engine.soniox.stt.parser": {
+      "task": "B04",
+      "pr": 22
     }
   }
 }

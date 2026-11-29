@@ -43,7 +43,9 @@ export function createWorker(opts: WorkerOptions): Worker {
     opts.createIo ??
     ((req: StartSessionRequest, log: Logger): SessionIo => {
       try {
-        const engines = createEngines(req, config);
+        const engines = createEngines(req, config, {
+          onSttTokenLatency: (stream, ms) => metrics.sttTokenLatencyMs.observe({ stream }, ms),
+        });
         return new LiveKitIo({
           req,
           log,
