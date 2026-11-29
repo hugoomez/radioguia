@@ -146,3 +146,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`start`**: `scheduled → starting → live`; desde `live`/`paused` repite la llamada al worker (idempotente) para que el vigilante del guía recupere un worker reiniciado; `ending|ended|failed` → 409. El worker recibe `engine: 'soniox-cascade'`, `ttsProvider: 'soniox'` (con `STT_ENGINE=mock` el worker usa sus mocks), `limits.lazyTts = !isDemo`, `captionsOnly` si la cuota del mes está agotada y `callback.baseUrl = NEXT_PUBLIC_APP_URL`. 3 intentos × 1 s; si fallan y la sesión no estaba ya en directo → `failed` y 503.
 - **`end`** de una sesión que nunca empezó → `ended` directamente. Si estaba en directo → `ending`, `stop` al worker y temporizador de 30 s de respaldo (en serverless el temporizador puede no sobrevivir: el callback de resumen de A13 es el camino principal).
 - **`GET /sessions/:id/summary`** ya responde con lo que haya (`summary` del worker + feedback); A13 añade la recepción del `WorkerSummary`.
+
+### [2026-11-29] A · API pública (A06)
+- **`GET /join/:code`**: sesión activa más reciente con ese código; si no hay, la última `ending|ended` cuyo `ended_at` sea de las últimas 2 h (estado `ended` para la pantalla de despedida); si no, 404. `langs = ['es', ...target_langs]`.
+- **`POST /join/:code/token`**: el idioma pedido debe ser `es` o uno de la sesión (si no, 400 `VALIDATION`). `SESSION_FULL` a partir de `min(145, maxListeners del plan)` oyentes (`free` = 15).
+- **Rate limit** en memoria por instancia (ventana deslizante de 60 s, IP = primera de `x-forwarded-for`): 10/min token, 3/min feedback. Cuenta todas las peticiones, también las que acaban en error. En Vercel es aproximado (cada instancia tiene su contador); suficiente para el concurso.
+- **Proyector**: `?k=` obligatorio; sin clave o con clave errónea → 403; el token se da en cualquier estado de la sesión (el proyector muestra también el resumen).
+- **Feedback**: sin IP ni identificador; comentario vacío → `null`.
