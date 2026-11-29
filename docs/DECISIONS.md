@@ -450,3 +450,8 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`script-src 'unsafe-inline'`**: Next inyecta scripts en línea y las páginas son estáticas/PPR (`cacheComponents`); un CSP con *nonce* obligaría a renderizarlas todas en dinámico. `'unsafe-eval'` y `ws:` solo en desarrollo (HMR).
 - `Permissions-Policy: microphone=(self), screen-wake-lock=(self), camera=(), geolocation=()`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.
 - Revisado: ninguna respuesta pública incluye `projector_key_hash` ni datos de otros guías (`JoinInfo` se construye campo a campo; `projector-token`/`projector-info` exigen la clave; las de guía comprueban dueño). Comprobado en local con la build: todas las páginas sin errores de consola.
+
+### [2026-11-29] A · Extras (A19, parcial)
+- `POST /api/v1/tours/:tourId/glossary/import` con cuerpo CSV (`term,kind,en,fr,de,it,pt`; columnas de idioma opcionales y en cualquier orden; `,` o `;`; comillas RFC 4180; BOM tolerado). Reemplaza el glosario con las reglas de `PUT glossary`.
+- `GET /api/v1/sessions/:sessionId/transcript.txt[?lang=]` (dueño): texto plano por idioma con `[mm:ss]` desde el primer segmento; solo hay datos si el tour tenía `saveTranscript`.
+- `POST /voices/preview` queda pendiente hasta que B marque `worker.voices`.
