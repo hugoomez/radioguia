@@ -169,7 +169,7 @@ export function simulate(o: SimOptions): SimResult {
     p50: pct(sorted, 50),
     p95: pct(sorted, 95),
     max: sorted.at(-1) ?? 0,
-    maxLevel: levels.reduce<LagLevel>((m, l) => (l > m ? l : m), 0),
+    maxLevel: Math.max(0, ...levels) as LagLevel,
     finalLevel: ctl.currentLevel,
     skipped: out.filter((s) => s.skipped).length,
     resyncs: ctl.resyncs,
