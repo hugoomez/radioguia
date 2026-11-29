@@ -87,7 +87,7 @@ export function QrPanel({
         <span
           className={cn(
             'font-mono font-semibold tabular text-text',
-            variant === 'hero' && 'text-[96px] leading-none tracking-[0.18em]',
+            variant === 'hero' && 'text-[clamp(48px,11vw,96px)] leading-none tracking-[0.18em]',
             variant === 'sheet' && 'text-[44px] leading-none tracking-[0.16em]',
             variant === 'corner' && 'text-title tracking-[0.14em]',
           )}

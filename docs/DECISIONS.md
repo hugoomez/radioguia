@@ -205,6 +205,12 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Revisión del estado vacío** en modo simulado: `/app?mock=empty` (solo con `NEXT_PUBLIC_MOCK_API=1`).
 - **Una acción principal**: con un solo tour, "Preparar emisión" de la tarjeta es coral y "Nuevo tour" va en contorno; con varios tours, las tarjetas usan el botón secundario.
 
+### [2026-11-29] C · Preparar emisión (C10)
+- **La sesión del guía vive en el layout `(guide)`** (`GuideBroadcastProvider`): "Preparar emisión" crea la sesión (`createSession`; en el plan demo con `customJoinCode: 'OVIEDO'`), la activa y `useGuideBroadcast` queda montado mientras se pasa a `/app/directo/[id]`, así que la conexión, el micro y la comprobación no se repiten. El estado se publica en un almacén con `useSyncExternalStore` (no re-renderiza el layout entero).
+- **La comprobación previa se lanza sola** al abrir la pantalla, 400 ms después de que el hook esté en `idle` (el estado inicial del driver también es `idle`: lanzarla antes pisaba el escenario simulado).
+- **Error de permiso**: además de `checks[mic_permission].state === 'fail'`, se trata como tal `state.error.code === 'MIC_PERMISSION'` (así lo da el mock `?mock=error`). Ayuda por navegador (Chrome, Safari en iPhone, Firefox).
+- **El QR de pantalla completa** usa `QrPanel hero` con el código a `clamp(48px, 11vw, 96px)` (a 96 px no cabía en un móvil).
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).

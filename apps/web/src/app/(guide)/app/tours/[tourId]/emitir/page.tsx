@@ -1,15 +1,18 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import { Preflight } from '@/features/guide/Preflight';
 
-export default function Page(props: PageProps<'/app/tours/[tourId]/emitir'>) {
+export const metadata: Metadata = { title: 'Preparar emisión' };
+
+async function Body({ params }: { params: PageProps<'/app/tours/[tourId]/emitir'>['params'] }) {
+  const { tourId } = await params;
+  return <Preflight tourId={tourId} />;
+}
+
+export default function Page({ params }: PageProps<'/app/tours/[tourId]/emitir'>) {
   return (
     <Suspense>
-      <ScreenPlaceholder
-        screen="Preparar emisión"
-        route="/app/tours/[tourId]/emitir"
-        spec="§2.2 G4"
-        params={props.params}
-      />
+      <Body params={params} />
     </Suspense>
   );
 }
