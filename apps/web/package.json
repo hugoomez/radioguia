@@ -32,6 +32,7 @@
   "dependencies": {
     "@livekit/components-react": "^2.9.26",
     "@radioguia/contracts": "workspace:*",
+    "@radioguia/db": "workspace:*",
     "@radioguia/i18n": "workspace:*",
     "@radioguia/realtime-client": "workspace:*",
     "better-auth": "^1.7.28",

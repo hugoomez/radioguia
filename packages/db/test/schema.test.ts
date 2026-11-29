@@ -14,11 +14,11 @@ import {
   guideProfile,
   newId,
   normalizeTerm,
-  runMigrations,
   schema,
-  seed,
   tour,
 } from '../src/index';
+import { runMigrations } from '../src/migrate';
+import { seed } from '../src/seed';
 
 const BASE_URL = process.env.DATABASE_URL;
 if (!BASE_URL && process.env.CI) throw new Error('En CI hace falta DATABASE_URL para las pruebas de @radioguia/db');

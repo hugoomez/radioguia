@@ -118,3 +118,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Índice extra** `broadcast_session (join_code, created_at desc)` para `GET /join/:code` (sesión activa más reciente o última terminada).
 - **Seed** con los mismos IDs que el modo simulado (`u1demo000000`, `tourdemo0001`, guía "Lucía"); el glosario se lee de `fixtures/glossary/oviedo.json` (ya existe, no hace falta `seed-glossary.ts`). La contraseña se guarda con `hashPassword` de `better-auth/crypto` en una cuenta `credential`, así que el usuario demo entra con el login normal.
 - **Tests con Postgres**: `packages/db/test/schema.test.ts` crea una BD vacía por ejecución, migra desde cero y la borra. Se salta sin `DATABASE_URL` salvo en CI, donde falla. `turbo.json` pasa `DATABASE_URL`, `LIVEKIT_*` y los secretos de CI a `test` con `passThroughEnv` (modo estricto de Turbo 2).
+
+### [2026-11-29] A · Autenticación del guía (A02)
+- **Better Auth se crea al primer uso** (`getAuth()` en `src/server/auth.ts`), no al importar: `next build` no necesita secretos ni BD. Las variables se leen con `src/server/env.ts`; fuera de producción hay valores de desarrollo no secretos (`dev-…-not-real`), en producción faltar una es un error.
+- **Registro:** Better Auth pide `name`; se usa como `displayName`. El perfil (`guide_profile`, plan `guia`) se crea en el *hook* `user.create.after` y, de respaldo, en el primer `GET /me`. La ciudad se guarda con `PATCH /me` (lo hará `HttpApiClient.signUp` en A07).
+- **Sesión de 30 días** con `cookieCache` de 5 min; `minPasswordLength: 8`; `REQUIRE_EMAIL_VERIFICATION=false` por defecto.
+- **`/app/**`:** `guideProxy` (en `src/server/guide-proxy.ts`) solo mira si existe la cookie (sin BD) y redirige a `/entrar?next=`. Falta enchufarlo en `src/proxy.ts` (BLOCKERS A02, issue #25).
+- **Tests de route handlers** con una BD efímera por fichero (`src/server/testing/test-db.ts`); la CI del job `e2e` ahora ejecuta `pnpm db:migrate && pnpm db:seed` antes de arrancar la web.
