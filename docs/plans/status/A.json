@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T16:30:00+01:00",
-  "currentTask": "A13",
+  "updatedAt": "2026-11-29T17:00:00+01:00",
+  "currentTask": "A14",
   "done": [
     "A01",
     "A02",
@@ -14,7 +14,8 @@
     "A09",
     "A10",
     "A11",
-    "A12"
+    "A12",
+    "A13"
   ],
   "ready": {
     "api.sessions": {
@@ -43,6 +44,10 @@
     },
     "realtime.reconnect": {
       "task": "A12",
+      "pr": 0
+    },
+    "api.metrics": {
+      "task": "A13",
       "pr": 0
     }
   }

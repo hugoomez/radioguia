@@ -198,3 +198,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Reloj**: 5 `rg.ping` al conectar y cada 60 s; gana la muestra de menor RTT; el offset se aplica a `atMs` de los subtítulos nuevos.
 - **Backfill** al conectar, al reconectar (también tras la reconexión rápida de LiveKit) y al cambiar de idioma; deduplica por `seq`. El worker real aún no registra `rg.captions.backfill` ni `rg.ping` (el `mock-translator` sí): sin respuesta, se sigue sin backfill y con offset 0.
 - Las pruebas e2e (`context.setOffline`, reinicio del worker) van en A14, cuando las pantallas usen el driver LiveKit (issue #35).
+
+### [2026-11-29] A · Endpoints internos, webhook y consumo (A13)
+- **Minutos-idioma** = duración de la sesión × idiomas que llegaron a sintetizar voz (`langs[x].ttsSeconds > 0` en el `WorkerSummary`), a `usage_month` del dueño, mes UTC del momento en que llega el resumen.
+- **Resumen idempotente**: se guarda solo si `summary` estaba vacío (`UPDATE … WHERE summary IS NULL`); los reintentos del worker no duplican consumo ni transcripción. La transcripción (`transcript_segment`) solo si `tour.save_transcript`. El borrado a los 30 días queda pendiente (cron) — no afecta a la demo.
+- **Webhook**: `WebhookReceiver` con `LIVEKIT_API_KEY/SECRET`; firma inválida → 401. `participant_left` de `translator` con la sesión `live|paused` → `start` al worker (3 × 1 s); `room_finished` → `ended` si no lo estaba. Responde `{ ok, outcome }`.
+- **Métricas** de una sesión inexistente → 404; `sessionId` del cuerpo distinto del de la URL → 400.
