@@ -310,3 +310,48 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **El oyente carga el tiempo real con `import()`** (`RealtimeListener.tsx`, el único módulo de la zona que importa `@radioguia/realtime-client`): fuera del JS inicial van `livekit-client` y el driver. Mientras, el estado de la entrada sale de `GET /api/v1/join/:code` (404 → `not_found`, 5xx o red → `offline`, sin `RTCPeerConnection` → `unsupported`). En modo simulado y en `/escuchar` se carga enseguida. Informe con cifras en `docs/design/C15-a11y-rendimiento.md`.
 - **Copias sin zod** de `LANG_META`, `LAG` y el patrón del código en `components/brand/constants.ts` (test de igualdad con los contratos).
 - Accesibilidad 100 en `/`, `/l/OVIEDO` y `/l/OVIEDO/escuchar`; rendimiento por debajo del objetivo (DEBT, prioridad alta).
+
+### [2026-11-29] B · Banco de pruebas de retraso (B08)
+- **`tools/latency`** (`pnpm latency -- --local …`; tubería mock con `pnpm --filter @radioguia/latency mock`):
+  - crea la sala con `RoomServiceClient` y la sesión con `POST /v1/sessions/:id/start` (`lazyTts=false`);
+  - si el worker no responde, arranca uno local;
+  - lanza `tools/fake-guide` con el WAV, conecta un colector por idioma, un oyente `es` (voz original) y N oyentes de carga;
+  - al terminar lee el TTFB del `/metrics`, para la sesión y escribe `docs/reports/latency/<AAAAMMDD-HHMM>-<sha7>-<etiqueta>.md|.json`.
+  - Sale con código 1 si no se cumple §8.5. Con `--engine mock`, solo si falla la tubería.
+- **Retraso medido** = inicio real del audio recibido en `tr-{lang}` − `srcEndMs`.
+  - El inicio es el primer arranque de voz (−45 dBFS, ≥ 120 ms de silencio antes, ≥ 40 ms de voz) en [previsto − 400 ms, previsto + 2 s].
+  - Si el segmento va pegado al anterior (cola sin hueco) y en el instante previsto ya suena, se toma el previsto (`contiguous`); si no se detecta nada, `planned`. El informe dice cuántos de cada.
+  - No se graba el audio, solo la envolvente de energía cada 10 ms.
+- **Voz original**: correlación de la envolvente del WAV enviado con la de `guide-mic` recibida, tomando como cero la línea "publicando" de `fake-guide`.
+- **Reloj**: `rg.ping` (la muestra de menor RTT de 5, §6.5). El worker aún no lo atiende (B10), así que en local el desfase es 0 (misma máquina, `same-host`), y el informe lo dice.
+- **Oyentes de carga**: los pone el propio banco (oyentes mínimos que solo se suscriben a su pista, repartidos entre `es` y los destinos), porque `tools/loadtest` de A (A15) aún no existe. El plan §2 lo prevé ("el *bot* mínimo de `tools/latency`").
+- **`--api`** (crear la sesión por la API pública con el usuario demo): todavía no; solo `--local`.
+- **`pnpm latency:mock` en la raíz**: el `package.json` raíz es de A. De momento, `pnpm --filter @radioguia/latency mock`.
+- **Monólogo sintético** (`tools/latency/scripts/make-synthetic-monologue.ts`): unos 2 600 caracteres sobre Oviedo (≈ 3 min a 14 caracteres/s), con términos del glosario y frases de longitud variada, generados con Soniox TTS en español a 24 kHz y pasados a 16 kHz. Se guarda en `fixtures/audio/monologo-es-3min-sintetico.wav`, y el banco lo usa si falta la grabación humana. Para poder sintetizar en español, `TtsOptions.lang` del worker admite ahora `es`.
+- **Hora del informe**: la cabecera va en UTC (`startedAt`) y el nombre del fichero en hora local.
+- **Primera ejecución (tubería, motores mock, 45 s, 3 idiomas, 5 oyentes)**: voz original 90 ms; p50 0,36–0,66 s; p95 en 3,4 s, fr 2,1 s y de 2,5 s; ningún `skipped`. El p95 del inglés por encima de 3 s, incluso con motores mock, confirma lo que vio la simulación de B07 (issue #55). No es el informe real: falta la clave de Soniox (issues #21 y #27). **No se publica `bench.latency`** hasta tener el primer informe real con 3 idiomas y 30 oyentes.
+
+### [2026-11-29] B · Medidor de coste e informe de coste por tour (B09)
+- **`packages/pipeline/src/cost.ts`**: fórmula de §8.9 con `PRICING` de los contratos.
+  - **STT**: horas de flujo abiertas × 0,12.
+  - **TTS**: horas de audio generado × 0,70, o caracteres × 50 $/M con Cartesia. `mock` se valora como Soniox para que el banco dé cifras comparables.
+  - `CostMeter` separa **precalentado** y **directo**. El directo empieza cuando la sesión está `live` **y** el micro del guía está publicado (§8.9). Un flujo que se cierra y se reabre suma todos sus tramos.
+  - `estimateTour` (tour tipo: 2,82 $; Cartesia: 8,22 $), `costPerSpokenHourPerLang` (0,82 $) y `monthlyPlanCostUsd` (plan Guía: 8,8 $).
+- **Worker** (`src/session/cost-meter.ts`, `SessionCost`):
+  - abre y cierra los flujos en el contador al conectar y desconectar (`es` + destinos);
+  - suma la voz de cada segmento que suena y la frase del precalentado (ahora `prewarmTts` devuelve `audioMs`);
+  - `status.costUsd` = **solo directo** (el proyector), redondeado a 0,0001 $;
+  - `WorkerSummary.costUsd` = **directo + precalentado** (lo que se gasta de verdad);
+  - `rg_cost_usd_total{component=stt|tts|prewarm}` como contador (suma la diferencia en cada `status`).
+- **Informe de coste por tour** (`tools/latency/src/cost-report.ts`): se añade al final de cada ejecución del banco, en lugar del antiguo "(ver B09)", con la estructura del plan:
+  - coste medido (flujos × horas, horas de voz por idioma);
+  - extrapolación al tour tipo con la proporción voz/hablado medida;
+  - estimación del briefing y coste por oyente (10/30/60);
+  - coste por hora hablada e idioma;
+  - margen del plan Guía.
+  - Las horas de STT salen de la duración de la sesión (de `start` a `stop`, incluidos los 8 s finales) y las de TTS de la suma de `audio.durationMs` de los finales que sonaron. Se muestra también el último `status.costUsd` del worker para contrastar.
+  - No convierte divisas (dólares y euros separados).
+  - El JSON del banco guarda `costInput`, de modo que `pnpm --filter @radioguia/latency cost:report -- --from-report <json>` lo rehace.
+  - `--session` necesitaría el resumen de la sesión desde la API de A: todavía no.
+- **Primera ejecución (motores mock, 45 s)**: el contador del worker (0,029 $) coincide con el cálculo del banco (0,029 $); la extrapolación da 2,47 $ por tour (proporción voz/hablado 0,83) frente a los 2,82 $ del briefing. **Las cifras para el pitch tienen que salir de la ejecución real con Soniox** (issues #21 y #27).
+- **Pendiente (B11)**: el freno global `AI_DAILY_BUDGET_USD` (§8.9), que hace arrancar en `captionsOnly` las sesiones nuevas cuando el coste del día del worker lo supera.

@@ -14,3 +14,4 @@
 | Landing | Versión completa (para quién, comparación de costes, FAQ, imagen OG) sin hacer; precios a confirmar por un humano. | media | 30/11 |
 | Oyente | Revisión en móviles reales (iPhone con Safari y Android con Chrome), sobre todo `audio_blocked` y `backgrounded`. | alta (humanos) | 30/11 |
 | Rendimiento | Lighthouse móvil 49–74 (objetivo ≥ 90) y JS inicial de `/l/[code]` 312 KB gzip (objetivo < 150). Plan en `docs/design/C15-a11y-rendimiento.md`. | alta | 30/11 |
+
