@@ -480,3 +480,18 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
   - Para esa prueba el contenedor comparte la red del de LiveKit, porque `--node-ip 127.0.0.1` anuncia ICE en 127.0.0.1. En Fly.io se conecta a LiveKit Cloud.
 - **`dev-start`**: `--server-url` (la URL de LiveKit tal como la ve el worker) y `--print` (solo imprime el `StartSessionRequest`) para probar el worker dentro de Docker.
 - **CI**: la construcción de la imagen en cada PR es de A (`ci.yml`): issue `needs-A` #72, con el job propuesto.
+
+### [2026-11-29] B · Grabación de la demo para el plan B2 (B13, herramienta)
+- **`tools/demo-replay record`** (`src/record.ts`):
+  - entra en la sala como participante **oculto** (`hidden`, `role=projector`; no cuenta como oyente);
+  - guarda los `caption`/`status` con su hora de llegada y graba las pistas `es` (= `guide-mic`) y `tr-{lang}` a 48 kHz;
+  - termina al cumplirse `--seconds` o cuando un `status` dice `ended`.
+- **Export** (`src/export.ts`):
+  - `Timeline` con `source: "recorded"`, validado con `TimelineSchema`;
+  - tiempos **relativos al inicio de la grabación** (como la versión escrita a mano: quien reproduce suma su hora), en `atMs`, `emittedAtMs`, `srcStartMs`, `srcEndMs`, `audio.plannedStartMs` y `status.atMs`;
+  - `sessionId` reescrito a `democatedral`; `seq` y textos intactos;
+  - solo `caption` y `status` (no los `control`).
+- **Audio**: cada trama se coloca por su hora de llegada (huecos en silencio; una ráfaga va detrás de la anterior y se reajusta si deriva más de 200 ms). Se guarda a **24 kHz** (`--rate`), promediando pares de 48 kHz: ≈ 2,9 MB por minuto y pista en vez de 5,8, lo que importa para git y para servir los ficheros desde la web.
+- **Destino**: por defecto `tools/demo-replay/tmp/` (ignorado por git). Para sustituir los recursos del plan B2: `--out fixtures/demo-replay --captions fixtures/captions/demo-catedral.json`, **solo con una sesión real y revisión humana** (BLOCKERS B13, issue #84).
+- **Probado con motores mock**: 70 s, 490 eventos (58 finales) y 4 pistas. La voz de `en.wav` empieza a 114 ms de su `plannedStartMs` (el retraso de red). En `es`, `srcStartMs` no cuadra con el audio porque el MockStt saca los tiempos de su guion; con Soniox salen del audio de verdad.
+- **No se publican** `fixtures.captions.real` ni `replay.assets` hasta la grabación real. Al sustituir `demo-catedral.json`, A tiene que regenerar `packages/realtime-client/src/mock/demo-timeline.ts`: su prueba de sincronía falla si no coinciden.

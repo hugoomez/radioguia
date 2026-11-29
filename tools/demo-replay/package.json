@@ -11,12 +11,18 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "make:timeline": "tsx scripts/handwritten-timeline.ts"
+    "make:timeline": "tsx scripts/handwritten-timeline.ts",
+    "record": "tsx src/main.ts record"
   },
   "devDependencies": {
-    "@radioguia/config": "workspace:*"
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15"
   },
   "dependencies": {
-    "@radioguia/contracts": "workspace:*"
+    "@livekit/rtc-node": "^1.2.3",
+    "@radioguia/contracts": "workspace:*",
+    "livekit-server-sdk": "^2.20.1",
+    "zod": "^4.6.7"
   }
 }
