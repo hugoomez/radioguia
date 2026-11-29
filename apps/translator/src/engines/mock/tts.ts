@@ -1,12 +1,12 @@
 // MockTts (plan B §B02.6): un tono "silábico" de duración chars / 15 s / speed, tras un TTFB configurable.
 // Devuelve el audio más rápido que el tiempo real, como un TTS de verdad.
-import type { TargetLang } from '@radioguia/contracts';
+import type { Lang } from '@radioguia/contracts';
 import type { TtsEngine, TtsOptions } from '../types';
 
 export const MOCK_TTS_SAMPLE_RATE = 48000;
 const CHARS_PER_SEC = 15;
 const CHUNK_MS = 100;
-const FREQ: Record<TargetLang, number> = { en: 220, fr: 247, de: 262, it: 294, pt: 330 };
+const FREQ: Record<Lang, number> = { es: 196, en: 220, fr: 247, de: 262, it: 294, pt: 330 };
 
 export function mockTtsDurationMs(text: string, speed: number): number {
   return Math.round((text.length / CHARS_PER_SEC / speed) * 1000);
@@ -27,7 +27,7 @@ export class MockTtsEngine implements TtsEngine {
     this.sampleRate = opts.sampleRate ?? MOCK_TTS_SAMPLE_RATE;
   }
 
-  async warm(_lang: TargetLang): Promise<void> {}
+  async warm(_lang: Lang): Promise<void> {}
 
   async *synthesize(text: string, opts: TtsOptions): AsyncIterable<Int16Array> {
     const total = Math.round((mockTtsDurationMs(text, opts.speed) * this.sampleRate) / 1000);

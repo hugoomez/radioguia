@@ -5,7 +5,14 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/segmenter.ts', 'src/lag-controller.ts', 'src/condense.ts', 'src/silence.ts', 'src/stats.ts'],
+      include: [
+        'src/segmenter.ts',
+        'src/lag-controller.ts',
+        'src/condense.ts',
+        'src/silence.ts',
+        'src/stats.ts',
+        'src/cost.ts',
+      ],
       reporter: ['text'],
       thresholds: { lines: 95, statements: 95, functions: 95, branches: 90 },
     },
