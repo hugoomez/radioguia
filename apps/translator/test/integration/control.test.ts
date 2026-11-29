@@ -18,7 +18,7 @@ import {
 } from '@radioguia/contracts';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createWorker, loadConfig, type Worker } from '../../src/index';
-import { fakeGuide, LIVEKIT_URL, newSessionId, startRequest, TestListener, token, until } from './helpers';
+import { fakeGuide, LIVEKIT_URL, newSessionId, startRequest, TestListener, until } from './helpers';
 
 const SECRET = 'integration-secret-0123456789';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
