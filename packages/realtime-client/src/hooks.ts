@@ -24,6 +24,16 @@ const notImplemented = {
   message: 'El driver de LiveKit todavía no está disponible (plan A, A09–A11)',
 };
 
+/**
+ * `?rt=livekit|mock` en la URL fuerza el driver (pruebas e2e y depuración en móviles reales). Sin el parámetro
+ * manda la prop `driver` del RealtimeProvider.
+ */
+function driverOverride(): 'livekit' | 'mock' | null {
+  if (typeof window === 'undefined') return null;
+  const v = new URLSearchParams(window.location.search).get('rt');
+  return v === 'livekit' || v === 'mock' ? v : null;
+}
+
 /** Crea la sesión en el cliente (useEffect): el primer render es igual en servidor y cliente. */
 function useSession<S extends object, A extends object>(
   initial: S,
@@ -39,8 +49,9 @@ function useSession<S extends object, A extends object>(
   // biome-ignore lint/correctness/useExhaustiveDependencies: las dependencias las decide cada hook
   useEffect(() => {
     const params = readMockParams();
+    const driver = driverOverride() ?? cfg.driver;
     const session =
-      cfg.driver === 'mock'
+      driver === 'mock'
         ? create(cfg, { ...params, scenario: cfg.mockScenario ?? params.scenario })
         : (createLive?.(cfg) ?? null);
     if (!session) {
