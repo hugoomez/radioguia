@@ -308,6 +308,14 @@ describe('segmentador · parciales, ruido y tiempos', () => {
     expect(segments[0]?.text).toBe('Bonjour.');
   });
 
+  it('firstSeq: los seq empiezan donde se diga', () => {
+    const { seg, segments, partials } = setup({ firstSeq: 1_000 });
+    seg.push({ original: [], translation: [tr('One.'), tr(' Two', false)] });
+    expect(segments[0]?.seq).toBe(1_000);
+    expect(partials.at(-1)?.seq).toBe(1_001);
+    expect(seg.seq).toBe(1_001);
+  });
+
   it('constantes y utilidades', () => {
     expect(SEGMENTER).toMatchObject({ clauseMinChars: 40, maxChars: 120, silenceMs: 700, partialThrottleMs: 120 });
     expect(alnumCount('¿Él, 9?')).toBe(3);
