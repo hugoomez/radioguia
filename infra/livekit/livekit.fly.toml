@@ -1,0 +1,45 @@
+# LiveKit autoalojado de respaldo en Fly.io (plan A20, EXTRA). NO se despliega solo: ver infra/livekit/README.md.
+app = "radioguia-livekit"
+primary_region = "cdg"
+
+[build]
+  image = "livekit/livekit-server:latest"
+
+[experimental]
+  cmd = ["--config", "/etc/livekit.yaml"]
+
+[[files]]
+  guest_path = "/etc/livekit.yaml"
+  local_path = "infra/livekit/livekit.yaml"
+
+# Señalización (WebSocket) por HTTPS en 443 → 7880.
+[[services]]
+  internal_port = 7880
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  min_machines_running = 1
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+  [[services.http_checks]]
+    interval = "15s"
+    timeout = "5s"
+    path = "/"
+
+# WebRTC por TCP (respaldo).
+[[services]]
+  internal_port = 7881
+  protocol = "tcp"
+  [[services.ports]]
+    port = 7881
+
+# WebRTC por UDP (necesita IP v4 dedicada: `fly ips allocate-v4`).
+[[services]]
+  internal_port = 7882
+  protocol = "udp"
+  [[services.ports]]
+    port = 7882
+
+[[vm]]
+  size = "performance-2x"
+  memory = "4gb"
