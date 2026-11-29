@@ -206,3 +206,6 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`tools/latency --listen <lang>`** (`pnpm --filter @radioguia/latency listen -- --session <id> --listen en`): entra como oyente, imprime los finales y vuelca `tr-<lang>` a `tools/latency/tmp/received-<lang>.wav` (ignorado por git). El banco de retraso sigue siendo B08.
 - **Límite de Soniox de 3 streams TTS simultáneos por organización**: insuficiente para la demo (BLOCKERS B05, issue #27).
 - **Sin clave**: se publica `engine.soniox.tts.parser`; `engine.soniox.tts` y `worker.firstsound` se publicarán tras la prueba real.
+
+### [2026-11-29] C · Arreglo del tema por ruta (C01)
+- `RouteTheme` ya no cambia el estado de `Providers`: mantiene `data-theme` en `<html>` directamente (y lo repone con un `MutationObserver` si next-themes lo cambia). Cambiar el estado de la raíz durante la hidratación hacía que React pintara dos veces el segmento de `/p/[sessionId]`, que llega por *streaming*: el e2e de humo veía dos `projector-status` y `main` estaba en rojo desde C01. Reproducido y verificado con `next build` + `next start` (humo 8/8). `?theme=` funciona igual, también sin estado.
