@@ -57,7 +57,19 @@ async function ownerProfile(s: SessionRow) {
 }
 
 export async function joinInfo(code: string): Promise<JoinInfo> {
-  const s = await findSessionByCode(code);
+  return infoFor(await findSessionByCode(code));
+}
+
+/** JoinInfo para el proyector (por id de sesión y su clave). */
+export async function projectorInfo(sessionId: string, key: string | null): Promise<JoinInfo> {
+  const [s] = await getDb().select().from(broadcastSession).where(eq(broadcastSession.id, sessionId));
+  if (!s) throw apiError('NOT_FOUND', 'Sesión no encontrada');
+  if (!key || !projectorKeyMatches(key, s.projectorKeyHash))
+    throw apiError('FORBIDDEN', 'Clave de proyector no válida');
+  return infoFor(s);
+}
+
+async function infoFor(s: SessionRow): Promise<JoinInfo> {
   const { tour: t, profile: p } = await ownerProfile(s);
   return {
     sessionId: s.id,
