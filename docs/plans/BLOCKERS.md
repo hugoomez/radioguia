@@ -128,4 +128,5 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano: confirmar precios y límites (`apps/web/src/features/marketing/Pricing.tsx`, constante `PLANS`).
 - **Mientras tanto:** no bloquea; prioridad baja.
 - **Estado:** abierto
+
 <!-- fin-C -->
