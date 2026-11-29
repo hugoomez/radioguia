@@ -1,0 +1,102 @@
+# Prueba de carga en local de la CI (plan A15): LiveKit --dev + mock-translator + web + Postgres en el runner.
+# Manual (workflow_dispatch). El informe queda como artefacto; se copia a docs/reports/loadtest/ en un PR.
+name: Loadtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      listeners:
+        description: "Bots"
+        default: "40"
+      langs:
+        description: "Reparto por idioma"
+        default: "en:15,fr:10,de:10,es:5"
+      duration:
+        description: "Duración (s)"
+        default: "180"
+      chaos:
+        description: "Fracción de bots que se cortan cada minuto"
+        default: "0.2"
+      procs:
+        description: "Procesos"
+        default: "4"
+
+permissions:
+  contents: read
+
+env:
+  LIVEKIT_URL: ws://localhost:7880
+  LIVEKIT_API_KEY: devkey
+  LIVEKIT_API_SECRET: secret
+  DATABASE_URL: postgres://radioguia:radioguia@localhost:5432/radioguia
+  WORKER_URL: http://localhost:8787
+  WORKER_SHARED_SECRET: ci-worker-secret-not-real
+  INTERNAL_CALLBACK_SECRET: ci-callback-secret-not-real
+  BETTER_AUTH_SECRET: ci-auth-secret-0123456789abcdef0123
+  NEXT_PUBLIC_MOCK_API: "1"
+  NEXT_PUBLIC_MOCK_REALTIME: "1"
+  STT_ENGINE: mock
+  TTS_PROVIDER: mock
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  loadtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: radioguia
+          POSTGRES_PASSWORD: radioguia
+          POSTGRES_DB: radioguia
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U radioguia -d radioguia"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: LiveKit --dev
+        run: |
+          docker run -d --name livekit -p 7880:7880 -p 7881:7881 -p 7882:7882/udp \
+            livekit/livekit-server:latest --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+      - run: pnpm install --frozen-lockfile
+      - name: Esperar a LiveKit
+        run: for i in $(seq 1 30); do curl -sf http://localhost:7880 && exit 0; sleep 1; done; docker logs livekit; exit 1
+      - name: mock-translator
+        run: |
+          nohup pnpm --filter @radioguia/mock-translator start > mock-translator.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8787/healthz && exit 0; sleep 1; done; cat mock-translator.log; exit 1
+      - name: BD y web
+        run: |
+          pnpm db:migrate
+          pnpm --filter @radioguia/contracts build
+          pnpm --filter web build
+          nohup pnpm --filter web start > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/v1/health && exit 0; sleep 1; done; cat web.log; exit 1
+      - name: Sesión de prueba
+        id: session
+        run: echo "code=$(pnpm --filter @radioguia/loadtest exec tsx src/setup-session.ts --api http://localhost:3000 | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Prueba de carga
+        run: >-
+          pnpm loadtest -- --api http://localhost:3000 --code ${{ steps.session.outputs.code }}
+          --listeners ${{ inputs.listeners }} --langs ${{ inputs.langs }} --duration ${{ inputs.duration }}
+          --chaos ${{ inputs.chaos }} --procs ${{ inputs.procs }} --worker http://localhost:8787 --env local
+      - name: Informe y logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loadtest-${{ github.run_id }}
+          path: |
+            docs/reports/loadtest/*.md
+            docs/reports/loadtest/*.json
+            mock-translator.log
+            web.log
+          retention-days: 30
+          if-no-files-found: warn

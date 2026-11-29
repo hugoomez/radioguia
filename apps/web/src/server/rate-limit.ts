@@ -1,5 +1,6 @@
 // Límite de peticiones en memoria con ventana deslizante (plan A06). Por instancia: en serverless es aproximado,
 // suficiente para frenar abusos simples en el concurso.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { apiError } from './http';
 
 export interface RateLimiter {
@@ -41,3 +42,16 @@ export function clientIp(request: Request): string {
 
 export const tokenLimiter = createRateLimiter(10);
 export const feedbackLimiter = createRateLimiter(3);
+
+/**
+ * Prueba de carga (A15): con `LOADTEST_BYPASS_KEY` definida (solo mientras dura la prueba; secreto) y la cabecera
+ * `x-loadtest-key` igual, el token de oyente no cuenta para el límite por IP (40 bots salen de una sola máquina).
+ */
+export function rateLimitExempt(request: Request): boolean {
+  const key = process.env.LOADTEST_BYPASS_KEY;
+  const got = request.headers.get('x-loadtest-key');
+  if (!key || !got) return false;
+  const a = createHash('sha256').update(key).digest();
+  const b = createHash('sha256').update(got).digest();
+  return timingSafeEqual(a, b);
+}
