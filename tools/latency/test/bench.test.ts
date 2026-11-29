@@ -2,7 +2,7 @@ import type { CaptionEvent } from '@radioguia/contracts';
 import { describe, expect, it } from 'vitest';
 import { correlateDelay, detectOnsets, type EnvelopePoint, envelopeDb, matchOnsets, rmsDb } from '../src/audio-onset';
 import { analyzeLang, buildReport, percentile, type RunMeta, renderMarkdown, reportBaseName } from '../src/report';
-import { concatPcm, encodeWav } from '../src/wav';
+import { encodeWav } from '../src/wav';
 
 const RATE = 48000;
 /** PCM con tonos de 440 Hz en los tramos [inicio, fin) en ms; silencio en el resto. */
