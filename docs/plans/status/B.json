@@ -28,7 +28,7 @@
     },
     "engine.soniox.tts.parser": {
       "task": "B05",
-      "pr": 28
+      "pr": 29
     }
   }
 }
