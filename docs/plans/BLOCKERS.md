@@ -104,6 +104,15 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   Con la clave: `SONIOX_LIVE_TEST=1 pnpm --filter @radioguia/translator test -- soniox-tts` y la prueba manual de primer sonido del issue #27.
 - **Mientras tanto:** `TTS_PROVIDER=mock`. Se publica `engine.soniox.tts.parser`. Sigo con B06.
 - **Estado:** abierto (issue #27)
+
+### [2026-11-29 14:30] B07 · p95 simulado > 3 s con los segmentos reales de la demo
+- **Qué falta / qué falla:** el controlador cumple §8.5 y los 5 escenarios de §12.2. Pero la regresión de 3 min con las longitudes reales de los segmentos de la demo (texto traducido de `demo-catedral.json` pasado por el segmentador) da un p95 simulado de **3,7–4,6 s en en/fr** y 2,7–3,3 s en de. En todos los casos p50 ≈ 1,3 s, sin N4 y con velocidad media ≤ 1,12. La causa son las frases de 75–95 caracteres sin comas, que ocupan la pista mientras termina la siguiente.
+- **Qué he intentado:** con la regla 3 a 25–30 caracteres, fr baja a 1,7–2,6 s y en queda en 2,9–4,2 s (umbrales configurables con `createSegmenter({ thresholds })`, sin cambiar los de §8.4). Es una simulación: supone un TTS de 15 caracteres/s, un retraso de Soniox de 0,5–1,2 s y 14 caracteres/s del guía.
+- **Qué necesito y de quién:**
+  - B15: medir con Soniox real y aplicar el orden de ajuste de §8.5 (endpoint 800/600 → regla 3 a 30 → regla 5 a 500 ms → Cartesia);
+  - humanos: que el texto de la demo (§10.5) use frases cortas o con comas.
+- **Mientras tanto:** la regresión vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4). El objetivo queda como `it.fails` en `packages/pipeline/test/lag-controller.test.ts`.
+- **Estado:** abierto (issue #55)
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
