@@ -138,3 +138,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - `canPublishSources` viaja en el JWT como `['microphone']` (lo serializa el SDK).
 - `listParticipants` de una sala que aún no existe devuelve `[]` (para contar oyentes antes de `start`).
 - **Tests contra LiveKit** con `LIVEKIT_IT=1`: el job `e2e` de la CI ejecuta `pnpm --filter @radioguia/web test` con LiveKit, `mock-translator` y Postgres ya arrancados (el job `test` no tiene LiveKit).
+
+### [2026-11-29] A · Sesiones y cliente del worker (A05)
+- **Clave del proyector:** 32 bytes en base64url; se devuelve una sola vez en `projectorUrl` (`/p/:id?k=…`) y se guarda su SHA-256 en hex. `projectorKeyMatches` compara en tiempo constante.
+- **`qrSvgUrl`** = `/api/v1/sessions/:id/qr.svg?theme=dark|light` (público; solo codifica `joinUrl`). Siempre módulos oscuros sobre fondo claro (`--text`/`--bg` según tema): la cámara de iOS no lee QR invertidos.
+- **`customJoinCode`** solo en plan `demo` (si no, 403). Si otra sesión activa **del mismo guía** usa ese código, se termina (`ended_reason = 'replaced'`) y se para su worker; si es de otro guía, 400 `VALIDATION`. Así `demo:create` se puede repetir (A17).
+- **`start`**: `scheduled → starting → live`; desde `live`/`paused` repite la llamada al worker (idempotente) para que el vigilante del guía recupere un worker reiniciado; `ending|ended|failed` → 409. El worker recibe `engine: 'soniox-cascade'`, `ttsProvider: 'soniox'` (con `STT_ENGINE=mock` el worker usa sus mocks), `limits.lazyTts = !isDemo`, `captionsOnly` si la cuota del mes está agotada y `callback.baseUrl = NEXT_PUBLIC_APP_URL`. 3 intentos × 1 s; si fallan y la sesión no estaba ya en directo → `failed` y 503.
+- **`end`** de una sesión que nunca empezó → `ended` directamente. Si estaba en directo → `ending`, `stop` al worker y temporizador de 30 s de respaldo (en serverless el temporizador puede no sobrevivir: el callback de resumen de A13 es el camino principal).
+- **`GET /sessions/:id/summary`** ya responde con lo que haya (`summary` del worker + feedback); A13 añade la recepción del `WorkerSummary`.
