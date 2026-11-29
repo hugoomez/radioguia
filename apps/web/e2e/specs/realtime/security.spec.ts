@@ -1,6 +1,6 @@
 // A18: cabeceras de seguridad en las respuestas y ninguna violación de CSP al usar el oyente con LiveKit.
 import { expect, test } from '@playwright/test';
-import { createSession, endSession, joinAsListener, visible } from '../../harness/api';
+import { createSession, endSession, joinAsListener, probeStatus } from '../../harness/api';
 
 test.beforeEach(() => {
   test.skip(test.info().project.name !== 'listener-android', 'Solo listener-android');
@@ -20,7 +20,7 @@ test('cabeceras y sin errores de CSP al escuchar', async ({ page, request, baseU
   const s = await createSession(request, baseURL ?? '');
   try {
     await joinAsListener(page, s.joinCode, 'en');
-    await expect(visible(page, 'listener-status')).toHaveText(/^(waiting_guide|live)$/, { timeout: 15_000 });
+    await expect.poll(() => probeStatus(page, 'listener'), { timeout: 15_000 }).toMatch(/^(waiting_guide|live)$/);
     expect(violations).toEqual([]);
   } finally {
     await endSession(s, baseURL ?? '');
