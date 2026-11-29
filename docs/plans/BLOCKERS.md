@@ -61,6 +61,12 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano de esta máquina: instalar Docker Desktop (o WSL + Docker) y Node 24 si quiere que el agente pruebe en local contra Postgres y LiveKit.
 - **Mientras tanto:** las pruebas que necesitan Postgres o LiveKit se saltan en local y corren en la CI (jobs `test` y `e2e`, que sí tienen los servicios); el resto se prueba en local.
 - **Estado:** abierto
+### [2026-11-29 11:40] A02 · `apps/web/src/proxy.ts` no tiene dueño
+- **Qué falta / qué falla:** Next 16 solo carga `proxy.ts` al nivel de `app/`; con `src/app` debe estar en `apps/web/src/proxy.ts`. ownership.json da a A `apps/web/proxy.ts` (Next lo ignora) y `src/proxy.ts` no es de nadie: la guardia rechaza la rama.
+- **Qué he intentado:** comprobado en `next/dist/build/index.js` (`rootDir = join(appDir, "..")`).
+- **Qué necesito y de quién:** humano: PR `integ/ownership-proxy` que añada `"apps/web/src/proxy.ts"` a la lista `A` de `docs/plans/ownership.json`.
+- **Mientras tanto:** lógica y tests en `apps/web/src/server/guide-proxy.ts`; la API ya responde 401 sin sesión. Cuando se mezcle, A crea `src/proxy.ts` (una línea de reexportación).
+- **Estado:** abierto (issue #25)
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
