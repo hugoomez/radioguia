@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T20:12:35Z",
-  "currentTask": "A18",
+  "updatedAt": "2026-11-29T20:20:41Z",
+  "currentTask": "A19",
   "done": [
     "A01",
     "A02",
@@ -17,7 +17,8 @@
     "A12",
     "A13",
     "A14",
-    "A17"
+    "A17",
+    "A18"
   ],
   "ready": {
     "api.sessions": {
@@ -55,6 +56,10 @@
     "demo.tooling": {
       "task": "A17",
       "pr": 79
+    },
+    "security.headers": {
+      "task": "A18",
+      "pr": 80
     },
     "e2e.realtime": {
       "task": "A14",
