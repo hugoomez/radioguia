@@ -1,15 +1,18 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import { SessionSummary } from '@/features/guide/SessionSummary';
 
-export default function Page(props: PageProps<'/app/sesiones/[sessionId]'>) {
+export const metadata: Metadata = { title: 'Resumen de la visita' };
+
+async function Body({ params }: { params: PageProps<'/app/sesiones/[sessionId]'>['params'] }) {
+  const { sessionId } = await params;
+  return <SessionSummary sessionId={sessionId} />;
+}
+
+export default function Page({ params }: PageProps<'/app/sesiones/[sessionId]'>) {
   return (
     <Suspense>
-      <ScreenPlaceholder
-        screen="Resumen de la sesión"
-        route="/app/sesiones/[sessionId]"
-        spec="§2.2 G6"
-        params={props.params}
-      />
+      <Body params={params} />
     </Suspense>
   );
 }

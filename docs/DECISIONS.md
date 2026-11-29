@@ -217,6 +217,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **"Escuchar un idioma"** es un menú con los idiomas de la sesión (`actions.monitor`).
 - Con el estado `ready` (venir de la comprobación con el micro sin publicar) la consola llama a `goLive()` una vez.
 
+### [2026-11-30] C · Resumen de la sesión (C12)
+- **Gráfico del retraso en el tiempo** (`LagChart`, SVG propio): `SessionSummary` no trae la serie; en modo simulado se calcula de los `status` de la línea de tiempo de la demo (`@radioguia/realtime-client/demo-timeline`, importación dinámica). Con la API real no se dibuja hasta que A exponga la serie (`api.metrics`); la tabla p50/p95 por idioma sí está siempre.
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
