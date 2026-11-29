@@ -2,8 +2,8 @@
 export const packageName = '@radioguia/db' as const;
 
 export * from './client';
+export { DEMO_TOUR, DEMO_TOUR_ID, DEMO_USER } from './demo';
 export * from './ids';
-export * from './migrate';
 export * from './normalize';
 export type { GlossaryKind, Plan, SessionState, TourStatus } from './schema';
 export * as schema from './schema';
@@ -18,4 +18,5 @@ export {
   transcriptSegment,
   usageMonth,
 } from './schema';
-export { DEMO_TOUR, DEMO_TOUR_ID, DEMO_USER, loadDemoGlossary, seed } from './seed';
+// Migraciones y seed leen ficheros del disco: van por subrutas para que Next no los empaquete.
+//   import { runMigrations } from '@radioguia/db/migrate';  import { seed } from '@radioguia/db/seed';

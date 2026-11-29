@@ -1,7 +1,6 @@
 /**
  * Seed (BRIEFING §7): usuario demo@radioguia.test (plan demo) y el tour "Visita a la Catedral de Oviedo" con el
  * glosario de fixtures/glossary/oviedo.json. Idempotente: se puede ejecutar las veces que haga falta.
- * Mismos identificadores que el modo simulado (apps/web/src/lib/mock-data.ts).
  */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -10,25 +9,12 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from './client';
+import { DEMO_TOUR, DEMO_TOUR_ID, DEMO_USER } from './demo';
 import { newId } from './ids';
 import { normalizeTerm } from './normalize';
 import { account, glossaryTerm, guideProfile, tour, user } from './schema';
 
-export const DEMO_USER = {
-  id: 'u1demo000000',
-  email: 'demo@radioguia.test',
-  name: 'Lucía',
-  city: 'Oviedo',
-} as const;
-
-export const DEMO_TOUR_ID = 'tourdemo0001';
-export const DEMO_TOUR = {
-  title: 'Visita a la Catedral de Oviedo',
-  description:
-    'Recorrido por la Catedral de San Salvador, la Cámara Santa y el prerrománico asturiano, al final del Camino Primitivo.',
-  city: 'Oviedo',
-  targetLangs: ['en', 'fr', 'de'] as ('en' | 'fr' | 'de')[],
-};
+export { DEMO_TOUR, DEMO_TOUR_ID, DEMO_USER };
 
 const GLOSSARY_FILE = fileURLToPath(new URL('../../../fixtures/glossary/oviedo.json', import.meta.url));
 const GlossaryFileSchema = z.object({ terms: z.array(GlossaryTermInputSchema) });

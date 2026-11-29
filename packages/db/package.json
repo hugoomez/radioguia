@@ -5,7 +5,9 @@
   "description": "Esquema Drizzle, migraciones y seed",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./migrate": "./src/migrate.ts",
+    "./seed": "./src/seed.ts"
   },
   "scripts": {
     "lint": "biome check .",

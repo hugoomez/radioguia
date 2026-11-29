@@ -1,7 +1,7 @@
 // Base de datos efímera para los tests de route handlers: crea una BD vacía, aplica las migraciones y apunta
 // DATABASE_URL a ella. Sin DATABASE_URL (máquina sin Postgres) los tests se saltan, salvo en CI, donde fallan.
 import { randomBytes } from 'node:crypto';
-import { runMigrations } from '@radioguia/db';
+import { runMigrations } from '@radioguia/db/migrate';
 import postgres from 'postgres';
 import { resetDbForTests } from '../db';
 
