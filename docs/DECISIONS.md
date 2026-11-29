@@ -183,6 +183,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Selectores de pruebas** del plan C §3.2 en las pantallas (`join-title`, `lang-option-{lang}`, `start-listening`, `caption-current`, `player-status`…) y, en un bloque oculto, los del humo de la fase común (`listener-status`, `current-caption`) más `listener-lang`.
 - **"Mantén la pantalla encendida"** se muestra en iOS y en cualquier navegador sin Wake Lock API.
 
+### [2026-11-29] C · Reproductor del oyente (C05)
+- **Next 16 conserva oculta la pantalla anterior** (`<Activity>`): tras pasar de `/l/[code]` a `/escuchar`, los selectores de la entrada (`lang-option-*`, `start-listening`) siguen en el DOM, ocultos. En los e2e hay que acotar (`getByRole('dialog').getByTestId(…)`) o usar `toBeVisible`.
+- **"Leer subtítulos en voz alta"**: la pila de subtítulos tiene siempre `aria-live="off"`; con la opción activada, una región `sr-only` con `aria-live="polite"` recibe solo el último final (no los parciales).
+- **Alto contraste** redefine `--bg`, `--surface`, `--text` y `--text-muted` en el `<main>` del reproductor (negro puro/blanco, o al revés en modo sol). **Modo sol** fuerza el tema claro con `<RouteTheme theme="light" />` mientras está activo.
+- **Ajustes de lectura** (modo sol, alto contraste, voz alta) en una hoja aparte (botón "Aa"); A−/A+ siguen a la vista. Todo en `localStorage` (`rg.player`).
+- **Volumen**: el `Slider` de shadcn pasa a `--text` (antes coral) y con un *thumb* de 20 px y zona táctil de 44 px.
+- **"Toca para escuchar"**: si se abre `/escuchar` directamente (sin pasar por la entrada), la misma capa de `audio_blocked` pide el toque que llama a `start()`.
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
