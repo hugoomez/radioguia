@@ -11,6 +11,8 @@ Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, 
 
 ## Cómo probar
 
+- Imagen Docker (B12): `pnpm --filter @radioguia/translator docker:build` (contexto: la raíz). Variables y despliegue en `README.md`.
+
 - Unitarias: `pnpm --filter @radioguia/translator test` (sin LiveKit).
 - Integración con LiveKit (B02): `pnpm infra:up` y `pnpm --filter @radioguia/translator test:integration`. No corre en el job `test` de la CI (no tiene LiveKit).
 - A mano: `pnpm --filter @radioguia/translator dev`, luego `pnpm --filter @radioguia/translator dev:start -- --langs en,fr,de` y `pnpm fake-guide -- --session <id>`.

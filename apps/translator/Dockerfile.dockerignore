@@ -1,0 +1,19 @@
+# BuildKit usa este fichero (junto al Dockerfile) en lugar de un .dockerignore en la raíz del contexto.
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/tmp
+**/test-results
+**/playwright-report
+.git
+.env
+.env.*
+!.env.example
+apps/web
+docs
+fixtures/audio
+fixtures/demo-replay
+tools/loadtest
+tools/latency/tmp

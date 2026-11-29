@@ -14,14 +14,14 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "test:integration": "LIVEKIT_IT=1 vitest run test/integration",
-    "dev:start": "tsx scripts/dev-start.ts"
+    "dev:start": "tsx scripts/dev-start.ts",
+    "docker:build": "docker build -f Dockerfile -t radioguia-translator:local ../.."
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*",
     "@types/node": "^24.19.4",
     "@types/ws": "^8.18.2",
-    "livekit-server-sdk": "^2.20.1",
-    "tsx": "^4.23.15"
+    "livekit-server-sdk": "^2.20.1"
   },
   "dependencies": {
     "@livekit/rtc-node": "^1.2.3",
@@ -32,6 +32,7 @@
     "pino": "^10.4.0",
     "prom-client": "^15.1.3",
     "ws": "~8.22.2",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "tsx": "^4.23.15"
   }
 }
