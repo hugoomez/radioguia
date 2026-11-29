@@ -8,7 +8,7 @@ test('las cinco comprobaciones pasan a verde y se puede emitir', async ({ page }
   await expect(page.getByTestId('go-live')).toBeDisabled();
   for (const id of ['mic_permission', 'mic_level', 'livekit', 'worker', 'wake_lock'])
     await expect(page.getByTestId(`preflight-check-${id}`)).toHaveAttribute('data-state', 'ok', { timeout: 10_000 });
-  await expect(page.getByText('OVIEDO').first()).toBeVisible();
+  await expect(page.getByText('OVIEDO', { exact: true }).first()).toBeVisible();
   await expect(page.getByTestId('go-live')).toBeEnabled();
   await page.getByTestId('go-live').click();
   await expect(page).toHaveURL(/\/app\/directo\//);
