@@ -74,7 +74,7 @@ export const CaptionStack = memo(function CaptionStack({
             style={{ opacity: OPACITY[Math.min(age, OPACITY.length - 1)] }}
             data-testid={isCurrent ? currentTestId : undefined}
           >
-            <CaptionLine line={l} animate={isCurrent} />
+            <CaptionLine line={l} animate={isCurrent} history={!isCurrent} />
           </motion.div>
         );
       })}

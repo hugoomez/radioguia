@@ -17,10 +17,13 @@ import { wordEnter } from '@/components/motion/presets';
 export const CaptionLine = memo(function CaptionLine({
   line,
   animate = true,
+  history = false,
   className,
 }: {
   line: Line;
   animate?: boolean;
+  /** Línea anterior (no la actual): siempre en --text-muted para que la actual destaque aunque sea parcial. */
+  history?: boolean;
   className?: string;
 }) {
   const words = line.text.split(/\s+/).filter(Boolean);
@@ -38,7 +41,7 @@ export const CaptionLine = memo(function CaptionLine({
       data-seq={line.seq}
       className={cn(
         'transition-colors duration-(--dur) ease-signal',
-        final ? 'text-text' : 'text-text-muted',
+        final && !history ? 'text-text' : 'text-text-muted',
         line.skipped && 'italic',
         className,
       )}

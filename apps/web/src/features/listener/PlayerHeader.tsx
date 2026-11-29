@@ -36,13 +36,15 @@ export function PlayerHeader({ onChangeLang }: { onChangeLang: () => void }) {
           : state.status === 'waiting_guide'
             ? t('join.soon')
             : t('state.connecting.title');
-  const level = state.lang === 'es' ? 'ok' : lagLevel(state.lagMs);
+  // 0 = aún no ha sonado nada: sin datos.
+  const lag = state.lagMs != null && state.lagMs > 0 ? state.lagMs : null;
+  const level = state.lang === 'es' ? 'ok' : lagLevel(lag);
   const lagText =
     state.lang === 'es'
       ? t('player.original')
-      : state.lagMs == null
+      : lag == null
         ? t('player.lagUnknown')
-        : t('player.lag', { value: formatLag(state.lagMs) });
+        : t('player.lag', { value: formatLag(lag) });
   return (
     <header className="flex h-14 items-center justify-between gap-3">
       <span data-testid="player-status" data-status={state.status} className="min-w-0 truncate">
