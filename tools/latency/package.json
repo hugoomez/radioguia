@@ -11,8 +11,11 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node -e \"console.log('Pendiente: banco de retraso, B08 (B)')\"",
-    "listen": "tsx src/main.ts"
+    "start": "tsx src/main.ts",
+    "listen": "tsx src/main.ts",
+    "mock": "tsx src/main.ts --local --engine mock --wav fixtures/audio/synthetic-voice-60s.wav --seconds 45 --listeners 5 --langs en,fr,de --label mock --out tools/latency/tmp/reports",
+    "make:monologue": "tsx scripts/make-synthetic-monologue.ts",
+    "cost:report": "tsx src/cost-cli.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*",
@@ -22,6 +25,9 @@
   "dependencies": {
     "@livekit/rtc-node": "^1.2.3",
     "@radioguia/contracts": "workspace:*",
-    "livekit-server-sdk": "^2.20.1"
+    "@radioguia/pipeline": "workspace:*",
+    "@radioguia/translator": "workspace:*",
+    "livekit-server-sdk": "^2.20.1",
+    "zod": "^4.6.7"
   }
 }
