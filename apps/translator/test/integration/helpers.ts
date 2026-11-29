@@ -82,6 +82,8 @@ export class TestListener {
   readonly captions: CaptionEvent[] = [];
   readonly statuses: StatusEvent[] = [];
   readonly voicedMs = new Map<string, number>();
+  /** Última trama por encima de −45 dBFS de cada pista (sin la histéresis del VAD), en hora de pared. */
+  readonly lastLoudAt = new Map<string, number>();
 
   constructor(private readonly subscribeTo: readonly string[]) {
     this.room.on(RoomEvent.DataReceived, (payload, _p, _k, topic) => {
@@ -103,6 +105,7 @@ export class TestListener {
           const { done, value } = await reader.read();
           if (done) break;
           if (vad.push(value.data, 40)) this.voicedMs.set(name, (this.voicedMs.get(name) ?? 0) + 40);
+          if (EnergyVad.dbfs(value.data) > -45) this.lastLoudAt.set(name, Date.now());
         }
       })().catch(() => undefined);
     });

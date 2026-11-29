@@ -1,6 +1,6 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-29T16:00:00+01:00",
+  "updatedAt": "2026-11-29T17:00:00+01:00",
   "currentTask": "B08",
   "done": [
     "B01",
@@ -10,7 +10,8 @@
     "B05",
     "B06",
     "B07",
-    "B09"
+    "B09",
+    "B10"
   ],
   "ready": {
     "worker.api": {
@@ -44,6 +45,10 @@
     "report.cost": {
       "task": "B09",
       "pr": 68
+    },
+    "worker.rpc": {
+      "task": "B10",
+      "pr": 0
     }
   }
 }

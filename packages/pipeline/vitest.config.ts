@@ -12,6 +12,7 @@ export default defineConfig({
         'src/silence.ts',
         'src/stats.ts',
         'src/cost.ts',
+        'src/ring-buffer.ts',
       ],
       reporter: ['text'],
       thresholds: { lines: 95, statements: 95, functions: 95, branches: 90 },
