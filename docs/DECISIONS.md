@@ -173,3 +173,12 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Imagen del mock**: `node:24-bookworm-slim` (glibc para `@livekit/rtc-node`), instala solo la raíz (tsx) y `@radioguia/mock-translator...`; arranca con `tsx`.
 - **Región de Vercel `fra1`** en los ajustes del proyecto, no en `apps/web/vercel.json`: esa ruta no tiene dueño en ownership.json. Si se quiere en el repo, un humano la añade a A.
 - **`specs/integration/`** (humo contra producción) solo corre con `E2E_STAGING=1` (`pnpm e2e:staging`); `playwright.config.ts` la ignora en la CI de cada PR.
+
+### [2026-11-29] A · Driver LiveKit del oyente (A09)
+- **API REST propia del paquete** (`realtime-client/src/livekit/rest.ts`): `RealtimeProviderProps` (contrato) no admite un `ApiClient`, así que el driver llama a `/api/v1/…` con `fetch` relativo y los esquemas del contrato. Las dependencias (API, `Room`, audio, *wake lock*, reloj) se inyectan para los tests.
+- **Audio:** `Room` del oyente con `webAudioMix: true` y volumen con `RemoteAudioTrack.setVolume` (en iOS `HTMLMediaElement.volume` es de solo lectura; sin WebAudio no habría voz original al 15 %). Dos canales con su `<audio>` creado en `start()` (dentro del gesto) y añadido al DOM antes de asignar la pista; `play()` explícito en Safari.
+- **Siempre suscrito a `tr-{lang}`** aunque se esté usando la voz original: así se detecta la recuperación (2 s seguidos de audio). La energía se mide con `getRTCStatsReport()` (`inbound-rtp.totalAudioEnergy`), cada 500 ms, sin `AnalyserNode`.
+- **Estados derivados** (en este orden): `ended` > `reconnecting` > `audio_blocked` > `paused` > `waiting_guide` > `captions_only` > `degraded` > `live`. `leave()` vuelve a `ready` (se puede volver a entrar).
+- **`flag`**: solo en idiomas destino; `seq` = línea actual o último final; 1 cada 5 s.
+- **Backfill** ya se pide al conectar y al cambiar de idioma (`backfill.ts`); la reconexión completa con token nuevo y el reloj llegan en A12.
+- **Prueba de integración en navegador** pendiente de que C elija el driver por `NEXT_PUBLIC_MOCK_REALTIME` (issue #35); se cubre en los e2e de A14. Los tests de A09 son unitarios con un `Room` falso.
