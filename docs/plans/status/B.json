@@ -38,7 +38,7 @@
     },
     "pipeline.lag": {
       "task": "B07",
-      "pr": 0
+      "pr": 56
     }
   }
 }
