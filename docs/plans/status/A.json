@@ -12,7 +12,7 @@
   "ready": {
     "api.sessions": {
       "task": "A05",
-      "pr": 0
+      "pr": 32
     }
   }
 }
