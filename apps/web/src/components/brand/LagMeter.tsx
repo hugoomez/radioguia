@@ -31,9 +31,11 @@ export function LagMeter({
   label?: string;
   className?: string;
 }) {
-  const level = lagLevel(lagMs);
-  const on = lagSegments(lagMs);
-  const text = formatLag(lagMs);
+  // 0 (o menos) = aún no ha sonado ningún segmento: sin datos, no "0,0 s" en verde.
+  const ms = lagMs != null && lagMs > 0 ? lagMs : null;
+  const level = lagLevel(ms);
+  const on = lagSegments(ms);
+  const text = formatLag(ms);
   const seg = { sm: 'h-2.5 w-1', md: 'h-3.5 w-1.5', lg: 'h-5 w-2' }[size];
   return (
     // biome-ignore lint/a11y/useSemanticElements: tramos dibujados a mano; <meter> nativo no admite este diseño
@@ -42,8 +44,8 @@ export function LagMeter({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={6}
-      aria-valuenow={lagMs == null ? undefined : Math.round(lagMs / 100) / 10}
-      aria-valuetext={lagMs == null ? 'sin datos' : text}
+      aria-valuenow={ms == null ? undefined : Math.round(ms / 100) / 10}
+      aria-valuetext={ms == null ? 'sin datos' : text}
       data-level={level}
       className={cn('inline-flex items-center gap-2.5', className)}
     >

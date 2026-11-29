@@ -301,6 +301,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Pruebas con reloj simulado** (`packages/pipeline/test/sim.ts`): un simulador determinista (generador congruencial con semilla) de habla, retraso de Soniox, TTFB con 2 síntesis en vuelo y pista única. Los 5 escenarios de §12.2 pasan.
 - **Regresión de 3 min**: usa las longitudes reales de los segmentos de la demo (texto traducido de `fixtures/captions/demo-catedral.json` pasado por el segmentador) y **no consigue p95 < 3 s** (en/fr 3,7–4,6 s). Se vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4, p50 < 2 s, velocidad media ≤ 1,15). El objetivo queda como `it.fails` (BLOCKERS B07, issue #55). No se ha "maquillado" el modelo para que pase.
 
+### [2026-11-30] C · Pulido para el vídeo (C16)
+- **Subtítulos**: las líneas anteriores se pintan siempre en `--text-muted` (además de la opacidad 0,6/0,4/0,25). Con el parcial actual en `--text-muted` y el final anterior en `--text` al 60 %, la frase en curso se veía menos que la ya cerrada.
+- **Retraso 0 = sin datos**: `LagMeter` y el indicador del reproductor tratan `lagMs ≤ 0` como "—" (al empezar la sesión mostraban "0,0 s" en verde).
+- Recorrido del guion en modo simulado (registro → panel → preparar emisión → consola → terminar → resumen; oyente en francés; proyector `waiting` → `live` → `C` → `S`): sin errores de consola; la batería de capturas (40 combinaciones `core`) y los e2e de `specs/ui` pasan en los cuatro proyectos.
+
 ### [2026-11-29] B · Banco de pruebas de retraso (B08)
 - **`tools/latency`** (`pnpm latency -- --local …`; tubería mock con `pnpm --filter @radioguia/latency mock`):
   - crea la sala con `RoomServiceClient` y la sesión con `POST /v1/sessions/:id/start` (`lazyTts=false`);

@@ -86,6 +86,9 @@ describe('LagMeter', () => {
     expect(lagSegments(null)).toBe(0);
     render(<LagMeter lagMs={null} />);
     expect(screen.getByRole('meter').dataset.level).toBe('idle');
+    cleanup();
+    render(<LagMeter lagMs={0} />);
+    expect(screen.getByRole('meter').dataset.level).toBe('idle');
   });
 });
 
