@@ -182,3 +182,27 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`flag`**: solo en idiomas destino; `seq` = línea actual o último final; 1 cada 5 s.
 - **Backfill** ya se pide al conectar y al cambiar de idioma (`backfill.ts`); la reconexión completa con token nuevo y el reloj llegan en A12.
 - **Prueba de integración en navegador** pendiente de que C elija el driver por `NEXT_PUBLIC_MOCK_REALTIME` (issue #35); se cubre en los e2e de A14. Los tests de A09 son unitarios con un `Room` falso.
+
+### [2026-11-29] B · Motor Soniox TTS y carril de voz (B05)
+- **Protocolo** (docs.soniox.com, *TTS WebSocket API*, leído el 29/11/2026), con el mismo cliente `ws` que B04:
+  - una conexión por idioma (clave en `Authorization: Bearer`), abierta en `warm()`/`prewarm` o al primer segmento;
+  - un *stream* por segmento: configuración `{ model: 'tts-rt-v2', language, voice, audio_format: 'pcm_s16le', sample_rate: 24000, speed, stream_id, client_reference_id }` y un único mensaje de texto con `text_end: true`;
+  - el audio llega en JSON (`audio` en base64) hasta `audio_end` y `terminated`;
+  - abortar manda `{ stream_id, cancel: true }`;
+  - `{ keep_alive: true }` cada 20 s sin streams (la conexión se cierra a los ~40 s sin mensajes);
+  - si no llega nada de un stream en 8 s, se da por fallido (`stalled`) y se cancela;
+  - una caída de la conexión hace fallar los streams activos y el siguiente reconecta.
+- **`speed` se limita a 0,7–1,3** (rango de Soniox). El contrato admite 0,6–1,5 en `caption.audio.speed`, pero B07 nunca pedirá más de 1,30.
+- **Voz**: `tour.voices[lang] ?? DEFAULT_TTS_VOICE ?? 'Adrian'`. 'Adrian' es la voz del ejemplo de la documentación; la definitiva la eligen los humanos en B14.
+- **`TtsLane`** (`src/audio/tts-lane.ts`):
+  - cola por `seq`; máximo 2 síntesis en vuelo; el audio del segmento k+1 se guarda hasta que k termina, así que el orden en la pista es estricto;
+  - `plannedStartMs` = cuándo se empuja su primer trozo + cola de la pista en ese momento;
+  - `queuedMs()` = pista + lo ya sintetizado sin empujar + estimación (15 caracteres/s ÷ `speed`) de lo que aún no ha empezado; es lo que B07 usará como `queuedAudio`.
+- **Errores de TTS** (§8.6):
+  - reintento inmediato una vez, pero solo si aún no ha sonado nada del segmento (no repetir audio);
+  - al segundo fallo el idioma pasa a `degraded`: `status` publica `mode: 'degraded'`, `ttsActive: false` y `alert: 'engine_error'`, y los segmentos salen como subtítulo sin `audio`;
+  - una sonda (una síntesis corta) reintenta con espera 1, 2, 4… 60 s y vuelve a `normal` sola.
+- **Re-muestreo** en `src/audio/resample.ts` (24 → 48 kHz con `AudioResampler` MEDIUM). `LangPublisher` lo usa al encolar.
+- **`tools/latency --listen <lang>`** (`pnpm --filter @radioguia/latency listen -- --session <id> --listen en`): entra como oyente, imprime los finales y vuelca `tr-<lang>` a `tools/latency/tmp/received-<lang>.wav` (ignorado por git). El banco de retraso sigue siendo B08.
+- **Límite de Soniox de 3 streams TTS simultáneos por organización**: insuficiente para la demo (BLOCKERS B05, issue #27).
+- **Sin clave**: se publica `engine.soniox.tts.parser`; `engine.soniox.tts` y `worker.firstsound` se publicarán tras la prueba real.

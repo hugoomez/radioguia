@@ -2,8 +2,6 @@
 // Cola propia de tramas de 10 ms (480 muestras) que se empuja en tiempo real; `queuedMs()` y `clear()`.
 import {
   AudioFrame,
-  AudioResampler,
-  AudioResamplerQuality,
   AudioSource,
   LocalAudioTrack,
   type LocalTrackPublication,
@@ -12,6 +10,7 @@ import {
   TrackSource,
 } from '@livekit/rtc-node';
 import { type TargetLang, TRACK } from '@radioguia/contracts';
+import { createResampler, type Resampler } from '../audio/resample';
 
 export const OUT_SAMPLE_RATE = 48000;
 export const OUT_FRAME_MS = 10;
@@ -66,7 +65,7 @@ export class LangPublisher {
   private pumping = false;
   private closed = false;
   private publication: LocalTrackPublication | null = null;
-  private readonly resamplers = new Map<number, AudioResampler>();
+  private readonly resamplers = new Map<number, Resampler>();
   private idleWaiters: (() => void)[] = [];
   readonly source = new AudioSource(OUT_SAMPLE_RATE, 1, SOURCE_QUEUE_MS);
   readonly track: LocalAudioTrack;
@@ -91,17 +90,17 @@ export class LangPublisher {
     } else {
       let rs = this.resamplers.get(sampleRate);
       if (!rs) {
-        rs = new AudioResampler(sampleRate, OUT_SAMPLE_RATE, 1, AudioResamplerQuality.MEDIUM);
+        rs = createResampler(sampleRate, OUT_SAMPLE_RATE);
         this.resamplers.set(sampleRate, rs);
       }
-      for (const f of rs.push(new AudioFrame(pcm, sampleRate, 1, pcm.length))) this.queue.push(f.data);
+      for (const out of rs.push(pcm)) this.queue.push(out);
     }
     void this.pump();
   }
 
   /** Marca el final de un segmento: vacía re-muestreadores y completa la última trama. */
   endSegment(): void {
-    for (const rs of this.resamplers.values()) for (const f of rs.flush()) this.queue.push(f.data);
+    for (const rs of this.resamplers.values()) for (const out of rs.flush()) this.queue.push(out);
     this.queue.flush();
     void this.pump();
   }
