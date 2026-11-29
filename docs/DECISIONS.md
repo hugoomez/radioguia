@@ -216,3 +216,6 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Llegada directa a `/app/directo/[id]`** (recarga): se activa la sesión con el título de `sessionSummary` y, en modo simulado, el código `OVIEDO`. Con la API real el QR queda deshabilitado si no se pasó por "Preparar emisión" (la API no tiene `GET /sessions/:id`); si hace falta, `contract/*`.
 - **"Escuchar un idioma"** es un menú con los idiomas de la sesión (`actions.monitor`).
 - Con el estado `ready` (venir de la comprobación con el micro sin publicar) la consola llama a `goLive()` una vez.
+
+### [2026-11-30] C · Resumen de la sesión (C12)
+- **Gráfico del retraso en el tiempo** (`LagChart`, SVG propio): `SessionSummary` no trae la serie; en modo simulado se calcula de los `status` de la línea de tiempo de la demo (`@radioguia/realtime-client/demo-timeline`, importación dinámica). Con la API real no se dibuja hasta que A exponga la serie (`api.metrics`); la tabla p50/p95 por idioma sí está siempre.
