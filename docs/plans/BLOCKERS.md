@@ -67,6 +67,18 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano: PR `integ/ownership-proxy` que añada `"apps/web/src/proxy.ts"` a la lista `A` de `docs/plans/ownership.json`.
 - **Mientras tanto:** lógica y tests en `apps/web/src/server/guide-proxy.ts`; la API ya responde 401 sin sesión. Cuando se mezcle, A crea `src/proxy.ts` (una línea de reexportación).
 - **Estado:** abierto (issue #25)
+### [2026-11-29 13:40] A08 · Despliegue: pasos pendientes de los humanos
+- **Qué falta / qué falla:** la configuración está en el repo (`infra/fly/`, `.github/workflows/deploy-translator.yml`, `db-migrate.yml`, `infra/scripts/check-staging.sh`, `infra/README.md`), pero crear cuentas, proyectos y secretos es cosa de humanos. Sin `FLY_API_TOKEN` / `DATABASE_URL` los workflows avisan y terminan en verde (no despliegan).
+- **Qué he intentado:** —
+- **Qué necesito y de quién (humano 1), en este orden:**
+  1. **Neon:** crear la BD y copiar la URL *pooled*. GitHub → Settings → Secrets → Actions: `DATABASE_URL`. Lanzar *Actions → DB migrate → Run workflow*. Seed una vez desde tu máquina: `DATABASE_URL=<url> SEED_DEMO_PASSWORD=<elige> pnpm db:seed`.
+  2. **LiveKit Cloud:** proyecto nuevo; anotar `wss://…livekit.cloud`, API key y secret.
+  3. **Fly.io:** `fly auth login`; `fly apps create radioguia-translator` (o el nombre que pongáis en la variable de repo `FLY_APP_TRANSLATOR`); `fly secrets set -a radioguia-translator WORKER_SHARED_SECRET=$(openssl rand -hex 32) INTERNAL_CALLBACK_SECRET=$(openssl rand -hex 32) LIVEKIT_URL=wss://… LIVEKIT_API_KEY=… LIVEKIT_API_SECRET=…` (+ `SONIOX_API_KEY=…` y `STT_ENGINE=soniox-cascade TTS_PROVIDER=soniox` cuando se pase al worker real, A16). Guardad los dos secretos generados para Vercel. `fly tokens create deploy -a radioguia-translator` → secreto de Actions `FLY_API_TOKEN`. Lanzar *Actions → Deploy translator → Run workflow (image: mock)*.
+  4. **Vercel:** importar el repo con *Root Directory* `apps/web` (framework Next.js; instalar desde la raíz del monorepo, que Vercel detecta con pnpm). *Settings → Functions → Region*: `fra1` (`apps/web/vercel.json` no tiene dueño en ownership.json, por eso no lo creo). Variables de *Production* según la tabla de `infra/README.md` (`NEXT_PUBLIC_MOCK_API=0`, `NEXT_PUBLIC_MOCK_REALTIME=0`, `WORKER_URL=https://radioguia-translator.fly.dev`, mismos `WORKER_SHARED_SECRET` e `INTERNAL_CALLBACK_SECRET` que en Fly, `BETTER_AUTH_SECRET=$(openssl rand -hex 32)`, `BETTER_AUTH_URL` y `NEXT_PUBLIC_APP_URL` = la URL de producción, `LIVEKIT_*`, `NEXT_PUBLIC_LIVEKIT_URL`, `DATABASE_URL`). *Preview*: solo `NEXT_PUBLIC_MOCK_API=1`, `NEXT_PUBLIC_MOCK_REALTIME=1`, `BETTER_AUTH_SECRET`.
+  5. **LiveKit Cloud → Settings → Webhooks:** `https://<web>/api/internal/livekit/webhook` (lo atiende A13).
+  6. Comprobar: `APP=<web> WORKER=radioguia-translator.fly.dev ALLOW_NO_DEMO=1 pnpm check:staging`; abrir `https://<web>/l/OVIEDO` en un iPhone y un Android con datos móviles y apuntarlo en `docs/reports/device-checks.md`.
+- **Mientras tanto:** desarrollo y CI con LiveKit de Docker y `mock-translator`; la clave `deploy.staging` no se marca hasta que el paso 6 esté en verde.
+- **Estado:** abierto
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
@@ -80,6 +92,27 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   Con ambas: `SONIOX_LIVE_TEST=1 SONIOX_RECORD=1 pnpm --filter @radioguia/translator test -- soniox-stt`.
 - **Mientras tanto:** motores mock (`STT_ENGINE=mock`). Sigo con B05 (TTS), que también necesitará la clave.
 - **Estado:** abierto (issue #21)
+
+### [2026-11-29 12:30] B05 · TTS de Soniox sin probar y límite de 3 streams simultáneos
+- **Qué falta / qué falla:**
+  1. Sin `SONIOX_API_KEY` (la misma de B04), el motor TTS no se ha probado contra Soniox real. No se publican `engine.soniox.tts` ni `worker.firstsound`, porque A16 despliega la imagen real al ver la primera y S1 exige voz real.
+  2. Soniox limita por defecto a **3 streams de TTS simultáneos por organización** (*TTS limits and quotas*). Con 2 síntesis en vuelo por idioma (§8.5), en/fr/de necesitan 6. Por encima del límite Soniox responde `max_concurrent_streams_reached` y el idioma pasa a `degraded`.
+- **Qué he intentado:** el motor TTS (`apps/translator/src/engines/soniox/tts.ts`) y el carril (`src/audio/tts-lane.ts`) están probados con `MockTts` y contra un servidor WebSocket falso con el protocolo documentado. La prueba manual con motores mock da 15 s de voz en `tr-en` (`pnpm --filter @radioguia/latency listen`).
+- **Qué necesito y de quién:** humanos:
+  - la clave (issue #21);
+  - en la consola de Soniox, subir el límite de streams TTS simultáneos a ≥ 8, y revisar los de conexiones y de flujos STT (4 por sesión de demo).
+  Con la clave: `SONIOX_LIVE_TEST=1 pnpm --filter @radioguia/translator test -- soniox-tts` y la prueba manual de primer sonido del issue #27.
+- **Mientras tanto:** `TTS_PROVIDER=mock`. Se publica `engine.soniox.tts.parser`. Sigo con B06.
+- **Estado:** abierto (issue #27)
+
+### [2026-11-29 14:30] B07 · p95 simulado > 3 s con los segmentos reales de la demo
+- **Qué falta / qué falla:** el controlador cumple §8.5 y los 5 escenarios de §12.2. Pero la regresión de 3 min con las longitudes reales de los segmentos de la demo (texto traducido de `demo-catedral.json` pasado por el segmentador) da un p95 simulado de **3,7–4,6 s en en/fr** y 2,7–3,3 s en de. En todos los casos p50 ≈ 1,3 s, sin N4 y con velocidad media ≤ 1,12. La causa son las frases de 75–95 caracteres sin comas, que ocupan la pista mientras termina la siguiente.
+- **Qué he intentado:** con la regla 3 a 25–30 caracteres, fr baja a 1,7–2,6 s y en queda en 2,9–4,2 s (umbrales configurables con `createSegmenter({ thresholds })`, sin cambiar los de §8.4). Es una simulación: supone un TTS de 15 caracteres/s, un retraso de Soniox de 0,5–1,2 s y 14 caracteres/s del guía.
+- **Qué necesito y de quién:**
+  - B15: medir con Soniox real y aplicar el orden de ajuste de §8.5 (endpoint 800/600 → regla 3 a 30 → regla 5 a 500 ms → Cartesia);
+  - humanos: que el texto de la demo (§10.5) use frases cortas o con comas.
+- **Mientras tanto:** la regresión vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4). El objetivo queda como `it.fails` en `packages/pipeline/test/lag-controller.test.ts`.
+- **Estado:** abierto (issue #55)
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
