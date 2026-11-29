@@ -75,6 +75,18 @@ export function createMetrics(opts: { defaultMetrics?: boolean } = {}) {
       labelNames: ['component'] as const,
       registers,
     }),
+    condenseSavedCharsTotal: new Counter({
+      name: 'rg_condense_saved_chars_total',
+      help: 'Caracteres ahorrados por la condensación ligera (N2/N3)',
+      labelNames: ['lang'] as const,
+      registers,
+    }),
+    lagLevel: new Gauge({
+      name: 'rg_lag_level',
+      help: 'Nivel del controlador de retraso (0–4, BRIEFING §8.5)',
+      labelNames: ['lang'] as const,
+      registers,
+    }),
     sessions: new Gauge({
       name: 'rg_sessions',
       help: 'Sesiones por estado',

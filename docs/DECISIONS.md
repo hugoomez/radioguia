@@ -197,3 +197,80 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Foco de coste (tecla C)**: capa opaca (con transparencia, los carriles de detrás competían con la cifra); la barra de Radioguía en `--stone` (no coral: no es EN DIRECTO ni una acción).
 - **Capa D**: `ProjectorState` no expone RTT ni `reconnectAttempt`; se muestra lo que hay (estado, worker, alerta, guía, retraso/p95/cola/velocidad por idioma, coste, error) y una nota. Si hacen falta, PR `contract/*`.
 - **Selectores**: `projector-lane-{lang}` (plan C §3.2) dentro de `lane-{lang}` (humo de la fase común); `projector-status` en el bloque oculto.
+
+### [2026-11-29] A · Despliegue (A08)
+- **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
+- **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
+- **Imagen del mock**: `node:24-bookworm-slim` (glibc para `@livekit/rtc-node`), instala solo la raíz (tsx) y `@radioguia/mock-translator...`; arranca con `tsx`.
+- **Región de Vercel `fra1`** en los ajustes del proyecto, no en `apps/web/vercel.json`: esa ruta no tiene dueño en ownership.json. Si se quiere en el repo, un humano la añade a A.
+- **`specs/integration/`** (humo contra producción) solo corre con `E2E_STAGING=1` (`pnpm e2e:staging`); `playwright.config.ts` la ignora en la CI de cada PR.
+
+### [2026-11-29] A · Driver LiveKit del oyente (A09)
+- **API REST propia del paquete** (`realtime-client/src/livekit/rest.ts`): `RealtimeProviderProps` (contrato) no admite un `ApiClient`, así que el driver llama a `/api/v1/…` con `fetch` relativo y los esquemas del contrato. Las dependencias (API, `Room`, audio, *wake lock*, reloj) se inyectan para los tests.
+- **Audio:** `Room` del oyente con `webAudioMix: true` y volumen con `RemoteAudioTrack.setVolume` (en iOS `HTMLMediaElement.volume` es de solo lectura; sin WebAudio no habría voz original al 15 %). Dos canales con su `<audio>` creado en `start()` (dentro del gesto) y añadido al DOM antes de asignar la pista; `play()` explícito en Safari.
+- **Siempre suscrito a `tr-{lang}`** aunque se esté usando la voz original: así se detecta la recuperación (2 s seguidos de audio). La energía se mide con `getRTCStatsReport()` (`inbound-rtp.totalAudioEnergy`), cada 500 ms, sin `AnalyserNode`.
+- **Estados derivados** (en este orden): `ended` > `reconnecting` > `audio_blocked` > `paused` > `waiting_guide` > `captions_only` > `degraded` > `live`. `leave()` vuelve a `ready` (se puede volver a entrar).
+- **`flag`**: solo en idiomas destino; `seq` = línea actual o último final; 1 cada 5 s.
+- **Backfill** ya se pide al conectar y al cambiar de idioma (`backfill.ts`); la reconexión completa con token nuevo y el reloj llegan en A12.
+- **Prueba de integración en navegador** pendiente de que C elija el driver por `NEXT_PUBLIC_MOCK_REALTIME` (issue #35); se cubre en los e2e de A14. Los tests de A09 son unitarios con un `Room` falso.
+
+### [2026-11-29] B · Motor Soniox TTS y carril de voz (B05)
+- **Protocolo** (docs.soniox.com, *TTS WebSocket API*, leído el 29/11/2026), con el mismo cliente `ws` que B04:
+  - una conexión por idioma (clave en `Authorization: Bearer`), abierta en `warm()`/`prewarm` o al primer segmento;
+  - un *stream* por segmento: configuración `{ model: 'tts-rt-v2', language, voice, audio_format: 'pcm_s16le', sample_rate: 24000, speed, stream_id, client_reference_id }` y un único mensaje de texto con `text_end: true`;
+  - el audio llega en JSON (`audio` en base64) hasta `audio_end` y `terminated`;
+  - abortar manda `{ stream_id, cancel: true }`;
+  - `{ keep_alive: true }` cada 20 s sin streams (la conexión se cierra a los ~40 s sin mensajes);
+  - si no llega nada de un stream en 8 s, se da por fallido (`stalled`) y se cancela;
+  - una caída de la conexión hace fallar los streams activos y el siguiente reconecta.
+- **`speed` se limita a 0,7–1,3** (rango de Soniox). El contrato admite 0,6–1,5 en `caption.audio.speed`, pero B07 nunca pedirá más de 1,30.
+- **Voz**: `tour.voices[lang] ?? DEFAULT_TTS_VOICE ?? 'Adrian'`. 'Adrian' es la voz del ejemplo de la documentación; la definitiva la eligen los humanos en B14.
+- **`TtsLane`** (`src/audio/tts-lane.ts`):
+  - cola por `seq`; máximo 2 síntesis en vuelo; el audio del segmento k+1 se guarda hasta que k termina, así que el orden en la pista es estricto;
+  - `plannedStartMs` = cuándo se empuja su primer trozo + cola de la pista en ese momento;
+  - `queuedMs()` = pista + lo ya sintetizado sin empujar + estimación (15 caracteres/s ÷ `speed`) de lo que aún no ha empezado; es lo que B07 usará como `queuedAudio`.
+- **Errores de TTS** (§8.6):
+  - reintento inmediato una vez, pero solo si aún no ha sonado nada del segmento (no repetir audio);
+  - al segundo fallo el idioma pasa a `degraded`: `status` publica `mode: 'degraded'`, `ttsActive: false` y `alert: 'engine_error'`, y los segmentos salen como subtítulo sin `audio`;
+  - una sonda (una síntesis corta) reintenta con espera 1, 2, 4… 60 s y vuelve a `normal` sola.
+- **Re-muestreo** en `src/audio/resample.ts` (24 → 48 kHz con `AudioResampler` MEDIUM). `LangPublisher` lo usa al encolar.
+- **`tools/latency --listen <lang>`** (`pnpm --filter @radioguia/latency listen -- --session <id> --listen en`): entra como oyente, imprime los finales y vuelca `tr-<lang>` a `tools/latency/tmp/received-<lang>.wav` (ignorado por git). El banco de retraso sigue siendo B08.
+- **Límite de Soniox de 3 streams TTS simultáneos por organización**: insuficiente para la demo (BLOCKERS B05, issue #27).
+- **Sin clave**: se publica `engine.soniox.tts.parser`; `engine.soniox.tts` y `worker.firstsound` se publicarán tras la prueba real.
+
+### [2026-11-29] C · Arreglo del tema por ruta (C01)
+- `RouteTheme` ya no cambia el estado de `Providers`: mantiene `data-theme` en `<html>` directamente (y lo repone con un `MutationObserver` si next-themes lo cambia). Cambiar el estado de la raíz durante la hidratación hacía que React pintara dos veces el segmento de `/p/[sessionId]`, que llega por *streaming*: el e2e de humo veía dos `projector-status` y `main` estaba en rojo desde C01. Reproducido y verificado con `next build` + `next start` (humo 8/8). `?theme=` funciona igual, también sin estado.
+
+### [2026-11-29] B · Varios idiomas, TTS perezoso y precalentado (B06)
+- **Glosario**: `fixtures/glossary/oviedo.json` ya existía desde la fase común con los 23 términos de §8.3, y valida con `GlossaryTermInputSchema`. Va dentro de un sobre `{ v, name, source, terms }` en lugar del `GlossaryTermInput[]` suelto que dice el plan. Se deja así: el *seed* de A (`packages/db/src/seed.ts`) y `apps/web/src/lib/mock-data.test.ts` ya lo leen con ese formato.
+- **TTS perezoso** (`src/session/LazyTts`, lógica pura):
+  - `lazyTts: true` → un idioma tiene voz desde su primer oyente (atributo `lang`) y la pierde tras 2 min sin oyentes; si vuelve alguien antes, no se cierra;
+  - `lazyTts: false` (demo) → todos con voz desde el inicio;
+  - `captionsOnly` → nunca hay voz.
+  - Al abrirse se crea el `TtsLane` del idioma; al cerrarse, lo pendiente sale como subtítulo y la pista se queda en silencio (sigue publicada, para que la suscripción sea inmediata).
+  - Un idioma sin voz publica `mode: 'off'` y `ttsActive: false` en `status`; los subtítulos no cambian.
+- **`prewarm`** (`src/session/prewarm.ts`): los flujos de STT ya se abren al entrar en la sala. `prewarm` abre la conexión TTS de **todos** los idiomas configurados (también los perezosos, como pide §10.1) y sintetiza "Ok." por idioma, descartando el audio (no va a la pista). Cada idioma tiene un plazo de 5 s y uno que falle no bloquea a los demás. Si la web llama a `prewarm` antes de que el worker esté en la sala, se ejecuta justo después de entrar.
+- **Pruebas de integración**: utilidades comunes en `apps/translator/test/integration/helpers.ts` (oyente de prueba que mide la voz por pista, `fake-guide`, tokens).
+
+### [2026-11-29] B · Controlador de retraso, condensación y status (B07)
+- **`LagController`** (`packages/pipeline/src/lag-controller.ts`), §8.5 tal cual:
+  - previsto = (ahora − srcEnd) + cola + TTFB (EMA α = 0,3; arranca en 250 ms);
+  - N0–N4 con límites inferiores 0/2000/3000/4500/7000 ms (los dos últimos, `LAG.amberMaxMs` y `LAG.dropAboveMs` de los contratos) y velocidades 1,00/1,10/1,20/1,30, y 1,15 tras resincronizar.
+  - **Histéresis**: subir es inmediato; para bajar hacen falta 2 segmentos seguidos 500 ms por debajo del límite inferior del nivel actual, y entonces se baja directamente al nivel que toque (no de uno en uno).
+  - **N4**: la cola se vacía (`TtsLane.resync()` → `LangPublisher.clear()`, que llama a `AudioSource.clearQueue()`); lo pendiente sale como subtítulo con `audio.skipped = true` (`durationMs: 0`) y el segmento actual suena a 1,15. Después, el nivel se recalcula con la cola vacía.
+  - **`lag_high`**: N3 o más durante > 3 s; se apaga al bajar a N1 o menos. Se evalúa también entre segmentos, con el sondeo del `status`.
+- **Recorte de silencios** (`silence.ts`): N1 deja 80 ms en cada borde; N2/N3, 20 ms (máx. 40 ms entre segmentos). Solo bordes: las pausas internas (comas) no se tocan. No se usa `reduce_silence` de Soniox: la documentación lo ofrece solo en modelos con `supports_silence_reduction` y no está confirmado para `tts-rt-v2`.
+- **Condensación** (`condense.ts`), solo en N2/N3:
+  - muletillas iniciales por idioma, repeticiones inmediatas ("the the") y frases de relleno entre comas ("as I said");
+  - no toca nada que se solape con un término del glosario (en español o su traducción) y, si una cifra cambiara, deja el texto original;
+  - **la voz dice el texto condensado; el subtítulo muestra el original**;
+  - métrica `rg_condense_saved_chars_total{lang}`.
+- **`status`** (`apps/translator/src/session/status-publisher.ts`): sondeo cada 100 ms; publica a 1 Hz y además en cuanto cambian `state` o `alert`, y al cambiar oyentes, micro o modo.
+  - `mode`: `catchup` en N2+, `degraded` / `off` / `captions_only` como en B05/B06.
+  - `speed`: la del último segmento encolado.
+  - `lagP50Ms`/`lagP95Ms`: ventana de 60 s (`stats.ts`, percentil por rango más cercano). El resumen usa los totales de la sesión, y `droppedSegments` = segmentos `skipped`.
+  - Si coinciden, `engine_error` tiene prioridad sobre `lag_high`.
+  - Métrica `rg_lag_level{lang}`.
+- **Segmentador**: `createSegmenter({ thresholds })` permite cambiar `clauseMinChars`, `maxChars`, `silenceMs` y `partialThrottleMs` (para el ajuste de B15). Los valores por defecto siguen siendo los de §8.4.
+- **Pruebas con reloj simulado** (`packages/pipeline/test/sim.ts`): un simulador determinista (generador congruencial con semilla) de habla, retraso de Soniox, TTFB con 2 síntesis en vuelo y pista única. Los 5 escenarios de §12.2 pasan.
+- **Regresión de 3 min**: usa las longitudes reales de los segmentos de la demo (texto traducido de `fixtures/captions/demo-catedral.json` pasado por el segmentador) y **no consigue p95 < 3 s** (en/fr 3,7–4,6 s). Se vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4, p50 < 2 s, velocidad media ≤ 1,15). El objetivo queda como `it.fails` (BLOCKERS B07, issue #55). No se ha "maquillado" el modelo para que pase.

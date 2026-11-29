@@ -3,6 +3,10 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
+// specs/integration/ (humo contra producción) solo con E2E_STAGING=1 (`pnpm e2e:staging`).
+const staging = process.env.E2E_STAGING === '1';
+const ignore = staging ? [/shots\.spec\.ts/] : [/shots\.spec\.ts/, /(^|[\\/])integration[\\/]/];
+
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 const audio = (name: string) => fileURLToPath(new URL(`../../fixtures/audio/${name}`, import.meta.url));
@@ -26,7 +30,7 @@ export default defineConfig({
   projects: [
     {
       name: 'guide',
-      testIgnore: /shots\.spec\.ts/,
+      testIgnore: ignore,
       use: {
         ...devices['Desktop Chrome'],
         permissions: ['microphone'],
@@ -39,11 +43,11 @@ export default defineConfig({
         },
       },
     },
-    { name: 'listener-ios', testIgnore: /shots\.spec\.ts/, use: { ...devices['iPhone 15'] } },
-    { name: 'listener-android', testIgnore: /shots\.spec\.ts/, use: { ...devices['Pixel 7'] } },
+    { name: 'listener-ios', testIgnore: ignore, use: { ...devices['iPhone 15'] } },
+    { name: 'listener-android', testIgnore: ignore, use: { ...devices['Pixel 7'] } },
     {
       name: 'projector',
-      testIgnore: /shots\.spec\.ts/,
+      testIgnore: ignore,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } },
     },
     { name: 'shots', testMatch: /shots\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },

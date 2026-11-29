@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type * as Api from './api';
 import type { GuideActions, GuideState, ListenerActions, ListenerState, ProjectorActions, ProjectorState } from './api';
+import { LiveKitListenerSession } from './livekit/listener';
 import { INITIAL_GUIDE_STATE, MockGuideBroadcast } from './mock/guide';
 import { INITIAL_LISTENER_STATE, MockListenerSession } from './mock/listener';
 import { INITIAL_PROJECTOR_STATE, MockProjectorFeed } from './mock/projector';
@@ -25,6 +26,7 @@ const notImplemented = {
 function useSession<S extends object, A extends object>(
   initial: S,
   create: (cfg: RealtimeConfig, mock: ReturnType<typeof readMockParams>) => Session<S, A> | null,
+  createLive: ((cfg: RealtimeConfig) => Session<S, A>) | null,
   fallback: S,
   deps: unknown[],
 ): { state: S; actions: A } {
@@ -36,7 +38,9 @@ function useSession<S extends object, A extends object>(
   useEffect(() => {
     const params = readMockParams();
     const session =
-      cfg.driver === 'mock' ? create(cfg, { ...params, scenario: cfg.mockScenario ?? params.scenario }) : null;
+      cfg.driver === 'mock'
+        ? create(cfg, { ...params, scenario: cfg.mockScenario ?? params.scenario })
+        : (createLive?.(cfg) ?? null);
     if (!session) {
       setState(fallback);
       return;
@@ -71,6 +75,7 @@ export const useListenerSession: typeof Api.useListenerSession = (o) =>
   useSession<ListenerState, ListenerActions>(
     { ...INITIAL_LISTENER_STATE, lang: o.initialLang ?? 'en' },
     (_cfg, mock) => new MockListenerSession({ joinCode: o.joinCode, initialLang: o.initialLang, ...mock }),
+    () => new LiveKitListenerSession({ joinCode: o.joinCode, initialLang: o.initialLang }),
     { ...INITIAL_LISTENER_STATE, status: 'unsupported', error: notImplemented },
     [o.joinCode, o.initialLang],
   );
@@ -79,6 +84,7 @@ export const useGuideBroadcast: typeof Api.useGuideBroadcast = (o) =>
   useSession<GuideState, GuideActions>(
     INITIAL_GUIDE_STATE,
     (_cfg, mock) => new MockGuideBroadcast({ sessionId: o.sessionId, ...mock }),
+    null,
     { ...INITIAL_GUIDE_STATE, status: 'error', error: notImplemented },
     [o.sessionId],
   );
@@ -87,6 +93,7 @@ export const useProjectorFeed: typeof Api.useProjectorFeed = (o) =>
   useSession<ProjectorState, ProjectorActions>(
     INITIAL_PROJECTOR_STATE,
     (_cfg, mock) => new MockProjectorFeed({ sessionId: o.sessionId, ...mock }),
+    null,
     { ...INITIAL_PROJECTOR_STATE, status: 'error', error: notImplemented },
     [o.sessionId, o.projectorKey],
   );
