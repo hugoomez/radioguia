@@ -69,7 +69,7 @@
     },
     "loadtest.30": {
       "task": "A15",
-      "pr": 0,
+      "pr": 83,
       "report": "docs/reports/loadtest/20261129-2050-local.md"
     }
   }
