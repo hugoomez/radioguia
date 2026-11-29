@@ -160,3 +160,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Rate limit** en memoria por instancia (ventana deslizante de 60 s, IP = primera de `x-forwarded-for`): 10/min token, 3/min feedback. Cuenta todas las peticiones, también las que acaban en error. En Vercel es aproximado (cada instancia tiene su contador); suficiente para el concurso.
 - **Proyector**: `?k=` obligatorio; sin clave o con clave errónea → 403; el token se da en cualquier estado de la sesión (el proyector muestra también el resumen).
 - **Feedback**: sin IP ni identificador; comentario vacío → `null`.
+
+### [2026-11-29] C · Componentes de marca (C02)
+- **`SpeakingWave` hecha a mano** con Motion (5 barras, solo `scaleY`/`opacity`): `agent-audio-visualizer-bar` de Agents UI pide un color hex y no acepta `var(--lang-xx)`, así que no seguiría el tema claro.
+- **Tilde del logo en `--stone`**, no en coral: el coral queda reservado para EN DIRECTO y la acción principal (DESIGN-SYSTEM §2).
+- **`CaptionStack`**: todas las líneas al mismo tamaño y solo cambia la opacidad (1 / 0,6 / 0,4 / 0,25); reducir el tamaño de las anteriores provocaba un salto al pasar de actual a historial. La más antigua se desvanece con una máscara en vez de cortarse.
+- **`SignalRings`**: radios separados ≥ 9 px (`ringRadii`); con el mismo número de oyentes dos idiomas tenían el mismo radio y uno tapaba al otro.
+- **`QrPanel`** dibuja el QR con `qrcode.create()` en un único `path` (rachas horizontales) en vez de `toString('svg')` + `innerHTML`.
+- **`NumberTicker`** (Magic UI) formatea en `es-ES` por defecto (coma decimal) y hereda el color del texto.
