@@ -1,0 +1,74 @@
+# Despliegue del worker de traducción en Fly.io (plan A08 / A16).
+# - push a main con cambios en el worker, el mock o infra/fly: imagen de la variable TRANSLATOR_IMAGE (mock por defecto).
+# - workflow_dispatch: se elige la imagen (mock | real).
+# Sin el secreto FLY_API_TOKEN (aún no configurado por los humanos) el job avisa y termina en verde.
+name: Deploy translator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/translator/**"
+      - "tools/mock-translator/**"
+      - "infra/fly/**"
+      - ".github/workflows/deploy-translator.yml"
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Imagen a desplegar"
+        type: choice
+        options: [mock, real]
+        default: mock
+
+concurrency:
+  group: deploy-translator
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_APP: ${{ vars.FLY_APP_TRANSLATOR || 'radioguia-translator' }}
+      IMAGE: ${{ github.event.inputs.image || vars.TRANSLATOR_IMAGE || 'mock' }}
+    steps:
+      - name: ¿Hay FLY_API_TOKEN?
+        id: gate
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::warning::Falta el secreto FLY_API_TOKEN: no se despliega (ver docs/plans/BLOCKERS.md, A08)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+      - name: Dockerfile según la imagen
+        if: steps.gate.outputs.ok == 'true'
+        id: df
+        run: |
+          case "$IMAGE" in
+            mock) echo "path=infra/fly/mock-translator.Dockerfile" >> "$GITHUB_OUTPUT" ;;
+            real) test -f apps/translator/Dockerfile || { echo "::error::No existe apps/translator/Dockerfile (B aún no ha marcado worker.docker)"; exit 1; }
+                  echo "path=apps/translator/Dockerfile" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::Imagen desconocida: $IMAGE"; exit 1 ;;
+          esac
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.gate.outputs.ok == 'true'
+      - name: flyctl deploy
+        if: steps.gate.outputs.ok == 'true'
+        run: >-
+          flyctl deploy . --config infra/fly/translator.fly.toml --dockerfile "${{ steps.df.outputs.path }}"
+          --app "$FLY_APP" --remote-only --strategy immediate
+      - name: Salud del worker
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS "https://$FLY_APP.fly.dev/healthz" && exit 0
+            sleep 5
+          done
+          echo "::error::El worker no responde en /healthz tras el despliegue"; exit 1

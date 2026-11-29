@@ -10,8 +10,8 @@ import {
   TourDetailSchema,
   TourSchema,
 } from '@radioguia/contracts';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { getApiClient, MockApiClient } from './api-client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getApiClient, HttpApiClient, MockApiClient, resetApiClientForTests } from './api-client';
 
 let api: MockApiClient;
 beforeEach(() => {
@@ -21,8 +21,18 @@ beforeEach(() => {
 const anonId = 'abcdef0123456789';
 
 describe('MockApiClient', () => {
-  it('getApiClient devuelve el cliente simulado (fase común)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetApiClientForTests();
+  });
+
+  it('getApiClient: simulado con NEXT_PUBLIC_MOCK_API=1 y HTTP si no', () => {
+    vi.stubEnv('NEXT_PUBLIC_MOCK_API', '1');
+    resetApiClientForTests();
     expect(getApiClient()).toBeInstanceOf(MockApiClient);
+    vi.stubEnv('NEXT_PUBLIC_MOCK_API', '0');
+    resetApiClientForTests();
+    expect(getApiClient()).toBeInstanceOf(HttpApiClient);
   });
 
   it('auth: me, signOut, signIn, signUp, updateMe', async () => {

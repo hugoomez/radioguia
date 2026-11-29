@@ -168,3 +168,25 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **`SignalRings`**: radios separados ≥ 9 px (`ringRadii`); con el mismo número de oyentes dos idiomas tenían el mismo radio y uno tapaba al otro.
 - **`QrPanel`** dibuja el QR con `qrcode.create()` en un único `path` (rachas horizontales) en vez de `toString('svg')` + `innerHTML`.
 - **`NumberTicker`** (Magic UI) formatea en `es-ES` por defecto (coma decimal) y hereda el color del texto.
+
+### [2026-11-29] A · Cliente HTTP de la API (A07)
+- **`getApiClient()`** devuelve `HttpApiClient` salvo con `NEXT_PUBLIC_MOCK_API=1` (Next lo sustituye en el build del navegador). `isMockApi()` dice lo mismo en `/api/v1/health`.
+- **Auth** con `createAuthClient` de `better-auth/client` (mismo origen). `signUp` registra con `name = displayName` y, si viene `city`, hace `PATCH /me`. Errores de Better Auth → `ApiError` (`401/403 → UNAUTHORIZED`, `400/422 → VALIDATION`, resto `INTERNAL`). `me()` devuelve `null` con 401.
+- **Errores de red** → `ApiError('INTERNAL', …, status 0)`. Códigos de acceso normalizados (`trim().toUpperCase()`) antes de llamar.
+- **Tests** sin servidor: `src/server/testing/in-process-fetch.ts` despacha a los *route handlers* importados con un tarro de cookies.
+
+### [2026-11-29] A · Despliegue (A08)
+- **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
+- **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
+- **Imagen del mock**: `node:24-bookworm-slim` (glibc para `@livekit/rtc-node`), instala solo la raíz (tsx) y `@radioguia/mock-translator...`; arranca con `tsx`.
+- **Región de Vercel `fra1`** en los ajustes del proyecto, no en `apps/web/vercel.json`: esa ruta no tiene dueño en ownership.json. Si se quiere en el repo, un humano la añade a A.
+- **`specs/integration/`** (humo contra producción) solo corre con `E2E_STAGING=1` (`pnpm e2e:staging`); `playwright.config.ts` la ignora en la CI de cada PR.
+
+### [2026-11-29] A · Driver LiveKit del oyente (A09)
+- **API REST propia del paquete** (`realtime-client/src/livekit/rest.ts`): `RealtimeProviderProps` (contrato) no admite un `ApiClient`, así que el driver llama a `/api/v1/…` con `fetch` relativo y los esquemas del contrato. Las dependencias (API, `Room`, audio, *wake lock*, reloj) se inyectan para los tests.
+- **Audio:** `Room` del oyente con `webAudioMix: true` y volumen con `RemoteAudioTrack.setVolume` (en iOS `HTMLMediaElement.volume` es de solo lectura; sin WebAudio no habría voz original al 15 %). Dos canales con su `<audio>` creado en `start()` (dentro del gesto) y añadido al DOM antes de asignar la pista; `play()` explícito en Safari.
+- **Siempre suscrito a `tr-{lang}`** aunque se esté usando la voz original: así se detecta la recuperación (2 s seguidos de audio). La energía se mide con `getRTCStatsReport()` (`inbound-rtp.totalAudioEnergy`), cada 500 ms, sin `AnalyserNode`.
+- **Estados derivados** (en este orden): `ended` > `reconnecting` > `audio_blocked` > `paused` > `waiting_guide` > `captions_only` > `degraded` > `live`. `leave()` vuelve a `ready` (se puede volver a entrar).
+- **`flag`**: solo en idiomas destino; `seq` = línea actual o último final; 1 cada 5 s.
+- **Backfill** ya se pide al conectar y al cambiar de idioma (`backfill.ts`); la reconexión completa con token nuevo y el reloj llegan en A12.
+- **Prueba de integración en navegador** pendiente de que C elija el driver por `NEXT_PUBLIC_MOCK_REALTIME` (issue #35); se cubre en los e2e de A14. Los tests de A09 son unitarios con un `Room` falso.
