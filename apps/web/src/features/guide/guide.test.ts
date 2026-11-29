@@ -31,3 +31,16 @@ describe('glosario', () => {
     expect(maxLangs('demo')).toBe(4);
   });
 });
+
+describe('LagChart', () => {
+  it('separa las etiquetas del final de las líneas al menos 16 px', async () => {
+    const { spreadLabels } = await import('./LagChart');
+    const out = spreadLabels([100, 102, 104], 16, 10, 220);
+    expect(out[1]! - out[0]!).toBeGreaterThanOrEqual(16);
+    expect(out[2]! - out[1]!).toBeGreaterThanOrEqual(16);
+  });
+  it('cada idioma tiene un trazo distinto (segunda codificación además del color)', async () => {
+    const { DASH } = await import('./LagChart');
+    expect(new Set(Object.values(DASH)).size).toBe(Object.keys(DASH).length);
+  });
+});
