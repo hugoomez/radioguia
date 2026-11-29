@@ -5,6 +5,7 @@ import type * as Api from './api';
 import type { GuideActions, GuideState, ListenerActions, ListenerState, ProjectorActions, ProjectorState } from './api';
 import { LiveKitGuideBroadcast } from './livekit/guide';
 import { LiveKitListenerSession } from './livekit/listener';
+import { LiveKitProjectorFeed } from './livekit/projector';
 import { INITIAL_GUIDE_STATE, MockGuideBroadcast } from './mock/guide';
 import { INITIAL_LISTENER_STATE, MockListenerSession } from './mock/listener';
 import { INITIAL_PROJECTOR_STATE, MockProjectorFeed } from './mock/projector';
@@ -94,7 +95,7 @@ export const useProjectorFeed: typeof Api.useProjectorFeed = (o) =>
   useSession<ProjectorState, ProjectorActions>(
     INITIAL_PROJECTOR_STATE,
     (_cfg, mock) => new MockProjectorFeed({ sessionId: o.sessionId, ...mock }),
-    null,
+    () => new LiveKitProjectorFeed({ sessionId: o.sessionId, projectorKey: o.projectorKey }),
     { ...INITIAL_PROJECTOR_STATE, status: 'error', error: notImplemented },
     [o.sessionId, o.projectorKey],
   );

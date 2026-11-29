@@ -23,6 +23,8 @@ export interface RealtimeApi {
   guideToken(sessionId: string): Promise<LiveKitCredentials>;
   endSession(sessionId: string): Promise<void>;
   projectorToken(sessionId: string, key: string): Promise<LiveKitCredentials>;
+  /** GET /sessions/:id/projector-info?k= → JoinInfo (ruta de A para el proyector; mismo esquema que /join/:code). */
+  projectorInfo(sessionId: string, key: string): Promise<JoinInfo>;
   sessionSummary(sessionId: string): Promise<SessionSummary>;
 }
 
@@ -69,6 +71,7 @@ export function createRestApi(baseUrl = '', fetchImpl: typeof fetch = (...a) => 
     },
     projectorToken: (id, key) =>
       call('POST', `/sessions/${enc(id)}/projector-token?k=${enc(key)}`, LiveKitCredentialsSchema),
+    projectorInfo: (id, key) => call('GET', `/sessions/${enc(id)}/projector-info?k=${enc(key)}`, JoinInfoSchema),
     sessionSummary: (id) => call('GET', `/sessions/${enc(id)}/summary`, SessionSummarySchema),
   };
 }
