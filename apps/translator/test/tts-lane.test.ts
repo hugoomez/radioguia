@@ -179,7 +179,9 @@ describe('TtsLane', () => {
   });
 
   it('dos fallos → degraded: lo que queda sale sin voz; la sonda lo recupera sin intervención', async () => {
-    const tts = new FakeTts({ s1: { fails: Infinity } });
+    const tts = new FakeTts();
+    // Caído desde el principio: ni los segmentos ni la sonda dan audio hasta que la prueba lo "arregla".
+    tts.healthy = false;
     const { l, results, modes } = lane(tts, { probeBackoffMs: [30, 30] });
     l.push(seg(1));
     l.push(seg(2));
@@ -192,8 +194,7 @@ describe('TtsLane', () => {
     expect(l.degraded).toBe(true);
     l.push(seg(3));
     expect(results.at(-1)).toMatchObject({ ok: false, reason: 'degraded' });
-    // El motor sigue caído un rato: la sonda reintenta con espera.
-    tts.healthy = false;
+    // El motor sigue caído un rato: la sonda reintenta con espera y no recupera.
     await sleep(80);
     expect(l.degraded).toBe(true);
     tts.healthy = true;
