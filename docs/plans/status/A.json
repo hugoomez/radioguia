@@ -1,7 +1,23 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T12:00:00+01:00",
-  "currentTask": "A04",
-  "done": ["A01", "A02", "A03"],
-  "ready": {}
+  "updatedAt": "2026-11-29T13:50:00+01:00",
+  "currentTask": "A07",
+  "done": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06"
+  ],
+  "ready": {
+    "api.sessions": {
+      "task": "A05",
+      "pr": 32
+    },
+    "api.join": {
+      "task": "A06",
+      "pr": 33
+    }
+  }
 }

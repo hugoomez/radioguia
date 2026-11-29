@@ -139,3 +139,24 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Cuota de idiomas** (`PLAN_LIMITS.maxTargetLangs`) en `createTour`, `updateTour` (si cambia `targetLangs`) y `clone-demo` → 402 `QUOTA_EXCEEDED` con `details: { plan, maxTargetLangs }`. Para `free` (no especificado en §7) se usa 5: no traduce de todos modos.
 - **`json(data, schema)`** valida la salida: fuera de producción lanza (fallo nuestro → 500 en tests); en producción lo registra y responde.
 - **`@radioguia/db`**: el índice no exporta migraciones ni *seed* (leen ficheros del disco y Turbopack no los resuelve); van por `@radioguia/db/migrate` y `@radioguia/db/seed`.
+
+### [2026-11-29] A · Servicio LiveKit (A04)
+- **`mintToken`** devuelve `LiveKitCredentials` con `serverUrl = NEXT_PUBLIC_LIVEKIT_URL` (lo que abre el navegador); el token del traductor se acuña con `LIVEKIT_URL` (la que usa el worker). Identidad del proyector: `projector_<12 hex>` aleatorio por token.
+- `canPublishSources` viaja en el JWT como `['microphone']` (lo serializa el SDK).
+- `listParticipants` de una sala que aún no existe devuelve `[]` (para contar oyentes antes de `start`).
+- **Tests contra LiveKit** con `LIVEKIT_IT=1`: el job `e2e` de la CI ejecuta `pnpm --filter @radioguia/web test` con LiveKit, `mock-translator` y Postgres ya arrancados (el job `test` no tiene LiveKit).
+
+### [2026-11-29] A · Sesiones y cliente del worker (A05)
+- **Clave del proyector:** 32 bytes en base64url; se devuelve una sola vez en `projectorUrl` (`/p/:id?k=…`) y se guarda su SHA-256 en hex. `projectorKeyMatches` compara en tiempo constante.
+- **`qrSvgUrl`** = `/api/v1/sessions/:id/qr.svg?theme=dark|light` (público; solo codifica `joinUrl`). Siempre módulos oscuros sobre fondo claro (`--text`/`--bg` según tema): la cámara de iOS no lee QR invertidos.
+- **`customJoinCode`** solo en plan `demo` (si no, 403). Si otra sesión activa **del mismo guía** usa ese código, se termina (`ended_reason = 'replaced'`) y se para su worker; si es de otro guía, 400 `VALIDATION`. Así `demo:create` se puede repetir (A17).
+- **`start`**: `scheduled → starting → live`; desde `live`/`paused` repite la llamada al worker (idempotente) para que el vigilante del guía recupere un worker reiniciado; `ending|ended|failed` → 409. El worker recibe `engine: 'soniox-cascade'`, `ttsProvider: 'soniox'` (con `STT_ENGINE=mock` el worker usa sus mocks), `limits.lazyTts = !isDemo`, `captionsOnly` si la cuota del mes está agotada y `callback.baseUrl = NEXT_PUBLIC_APP_URL`. 3 intentos × 1 s; si fallan y la sesión no estaba ya en directo → `failed` y 503.
+- **`end`** de una sesión que nunca empezó → `ended` directamente. Si estaba en directo → `ending`, `stop` al worker y temporizador de 30 s de respaldo (en serverless el temporizador puede no sobrevivir: el callback de resumen de A13 es el camino principal).
+- **`GET /sessions/:id/summary`** ya responde con lo que haya (`summary` del worker + feedback); A13 añade la recepción del `WorkerSummary`.
+
+### [2026-11-29] A · API pública (A06)
+- **`GET /join/:code`**: sesión activa más reciente con ese código; si no hay, la última `ending|ended` cuyo `ended_at` sea de las últimas 2 h (estado `ended` para la pantalla de despedida); si no, 404. `langs = ['es', ...target_langs]`.
+- **`POST /join/:code/token`**: el idioma pedido debe ser `es` o uno de la sesión (si no, 400 `VALIDATION`). `SESSION_FULL` a partir de `min(145, maxListeners del plan)` oyentes (`free` = 15).
+- **Rate limit** en memoria por instancia (ventana deslizante de 60 s, IP = primera de `x-forwarded-for`): 10/min token, 3/min feedback. Cuenta todas las peticiones, también las que acaban en error. En Vercel es aproximado (cada instancia tiene su contador); suficiente para el concurso.
+- **Proyector**: `?k=` obligatorio; sin clave o con clave errónea → 403; el token se da en cualquier estado de la sesión (el proyector muestra también el resumen).
+- **Feedback**: sin IP ni identificador; comentario vacío → `null`.
