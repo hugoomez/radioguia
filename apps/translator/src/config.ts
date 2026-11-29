@@ -33,6 +33,7 @@ const EnvSchema = z.object({
   AI_DAILY_BUDGET_USD: opt(z.coerce.number().min(0)),
   CONDENSE_LLM: opt(z.enum(['on', 'off'])),
   SENTRY_DSN: opt(z.string()),
+  SONIOX_RECORD: opt(z.enum(['0', '1'])),
 });
 
 export interface Config {
@@ -61,6 +62,8 @@ export interface Config {
   aiDailyBudgetUsd: number;
   condenseLlm: boolean;
   sentryDsn: string | undefined;
+  /** `SONIOX_RECORD=1`: graba las respuestas de Soniox en test/fixtures/soniox/recorded (solo en local). */
+  sonioxRecord: boolean;
 }
 
 export class ConfigError extends Error {
@@ -127,5 +130,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     aiDailyBudgetUsd: e.AI_DAILY_BUDGET_USD ?? 20,
     condenseLlm: e.CONDENSE_LLM === 'on',
     sentryDsn: e.SENTRY_DSN,
+    sonioxRecord: e.SONIOX_RECORD === '1',
   };
 }

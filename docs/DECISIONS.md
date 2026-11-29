@@ -95,3 +95,18 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Parciales**: confirmado + provisional del segmento abierto, como máximo uno cada 120 ms y sin repetir texto. El pendiente por el *throttle* sale en el siguiente `tick()` (el worker lo llama cada 100 ms).
 - **Control `flush`** del guía = regla 6 (corta lo pendiente), como dice el plan B10. En B02 vaciaba el audio de las pistas; queda corregido. La pausa y el fin de sesión también hacen `flush`.
 - **Cobertura**: `packages/pipeline` ejecuta `vitest run --coverage` con umbral de líneas del 95 % sobre `segmenter.ts` (`@vitest/coverage-v8` 5.1.2, a juego con Vitest). Ahora mismo: 100 % de líneas y 98,7 % de ramas.
+
+### [2026-11-29] B · Motor Soniox STT + traducción (B04)
+- **WebSocket propio (`ws` 8.22) en vez de `@soniox/node`**. El plan lo permite. La documentación del SDK no deja verificar versión ni tipos (npm respondió 403) y no hay clave para probarlo. Con un cliente propio controlamos la clave en la cabecera `Authorization: Bearer` (el `api_key` del mensaje de inicio está obsoleto y se rechazará desde el 15/01/2027), el *keepalive* y el cierre, y se prueba entero contra un servidor falso. `ws` se fija en `~8.22.2` (la 8.23.1 tenía 2 días).
+- **Protocolo** (docs.soniox.com, leído el 29/11/2026):
+  - El audio va en tramas binarias `pcm_s16le`.
+  - Fin del audio: trama de **texto** vacía; se espera a `finished: true` (máx. 3 s).
+  - `{"type":"keepalive"}` si pasan 5 s sin enviar nada (el *idle timeout* es de 20 s).
+  - `pause()` deja de enviar audio y manda `{"type":"finalize"}` (lo mismo que hace el SDK) para cerrar lo pendiente.
+  - Las respuestas que llegan en el mismo instante de la conexión se guardan y se entregan al flujo; no se pierden.
+- **Tokens**: `translation_status: "translation"` va a la traducción (sin tiempos). `original`, `none` o ausente (flujo `es`) van al original. `none` = algo que el guía dijo y que Soniox no traduce: cuenta para los tiempos del segmento, no para el texto traducido. `<end>` final es endpoint; `<fin>` (fin de `finalize`) también. Un token original sin tiempos usa el último `end_ms` final.
+- **Errores**: la trama `error_code` / `error_type` se convierte en `EngineError` con `retryable` para 408, 413, 500 y 503 (§8.7). Un cierre inesperado del WebSocket es `closed` (reintentable). La reapertura y el paso a `degraded` son B11.
+- **Contexto**: `general` (domain, city, topic), `text` (descripción, recortada a 4 000 caracteres por el límite de ~10 000), `terms` sin duplicados y, solo en destinos, `translation_terms` con `source = target` si el término no tiene traducción para ese idioma.
+- **Grabación**: `SONIOX_RECORD=1` guarda cada mensaje del servidor (nunca audio) en `apps/translator/test/fixtures/soniox/recorded/<client_reference_id>.jsonl`.
+- **`rg_stt_token_latency_ms{stream}`**: recepción − (hora del primer audio enviado + `end_ms`) por token original final.
+- **Sin clave** (BLOCKERS B04, issue #21): se publica `engine.soniox.stt.parser`, no `engine.soniox.stt`. Con la clave, en local `STT_ENGINE=soniox-cascade TTS_PROVIDER=mock` ya usa Soniox para STT y el TTS mock hasta B05.
