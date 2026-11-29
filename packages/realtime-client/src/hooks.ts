@@ -34,8 +34,25 @@ function driverOverride(): 'livekit' | 'mock' | null {
   return v === 'livekit' || v === 'mock' ? v : null;
 }
 
+type ProbeKind = 'listener' | 'guide' | 'projector';
+
+/**
+ * Sonda para los e2e de A14: solo con `?rt=` en la URL, `window.__rgE2E[kind]` da el estado y las acciones de la
+ * sesión montada. Así las pruebas no dependen del diseño de las pantallas de C.
+ */
+function exposeProbe(kind: ProbeKind, session: Session<object, object>): () => void {
+  if (driverOverride() === null) return () => {};
+  const w = window as unknown as { __rgE2E?: Partial<Record<ProbeKind, unknown>> };
+  const probe = { state: () => session.store.get(), actions: session.actions };
+  w.__rgE2E = { ...w.__rgE2E, [kind]: probe };
+  return () => {
+    if (w.__rgE2E?.[kind] === probe) delete w.__rgE2E[kind];
+  };
+}
+
 /** Crea la sesión en el cliente (useEffect): el primer render es igual en servidor y cliente. */
 function useSession<S extends object, A extends object>(
+  kind: ProbeKind,
   initial: S,
   create: (cfg: RealtimeConfig, mock: ReturnType<typeof readMockParams>) => Session<S, A> | null,
   createLive: ((cfg: RealtimeConfig) => Session<S, A>) | null,
@@ -61,9 +78,11 @@ function useSession<S extends object, A extends object>(
     ref.current = session;
     setState(session.store.get());
     const off = session.store.subscribe(setState);
+    const unprobe = exposeProbe(kind, session);
     void session.init();
     return () => {
       off();
+      unprobe();
       session.dispose();
       ref.current = null;
     };
@@ -86,6 +105,7 @@ function useSession<S extends object, A extends object>(
 
 export const useListenerSession: typeof Api.useListenerSession = (o) =>
   useSession<ListenerState, ListenerActions>(
+    'listener',
     { ...INITIAL_LISTENER_STATE, lang: o.initialLang ?? 'en' },
     (_cfg, mock) => new MockListenerSession({ joinCode: o.joinCode, initialLang: o.initialLang, ...mock }),
     () => new LiveKitListenerSession({ joinCode: o.joinCode, initialLang: o.initialLang }),
@@ -95,6 +115,7 @@ export const useListenerSession: typeof Api.useListenerSession = (o) =>
 
 export const useGuideBroadcast: typeof Api.useGuideBroadcast = (o) =>
   useSession<GuideState, GuideActions>(
+    'guide',
     INITIAL_GUIDE_STATE,
     (_cfg, mock) => new MockGuideBroadcast({ sessionId: o.sessionId, ...mock }),
     () => new LiveKitGuideBroadcast({ sessionId: o.sessionId }),
@@ -104,6 +125,7 @@ export const useGuideBroadcast: typeof Api.useGuideBroadcast = (o) =>
 
 export const useProjectorFeed: typeof Api.useProjectorFeed = (o) =>
   useSession<ProjectorState, ProjectorActions>(
+    'projector',
     INITIAL_PROJECTOR_STATE,
     (_cfg, mock) => new MockProjectorFeed({ sessionId: o.sessionId, ...mock }),
     () => new LiveKitProjectorFeed({ sessionId: o.sessionId, projectorKey: o.projectorKey }),

@@ -1,5 +1,5 @@
-// `data-testid` que usan los e2e de A (plan A14). C los respeta en sus pantallas definitivas; mientras tanto los
-// pinta el placeholder de la fase común (components/dev/realtime-debug.tsx). Cambiar uno = avisar a A.
+// `data-testid` de las pantallas de C que usan los e2e de A (plan A14). El estado del tiempo real se lee de la sonda
+// `window.__rgE2E` (hooks.ts, activa con `?rt=`), no del DOM. Cambiar uno = avisar a A.
 export const TESTIDS = {
   listener: {
     status: 'listener-status', // texto = ListenerStatus

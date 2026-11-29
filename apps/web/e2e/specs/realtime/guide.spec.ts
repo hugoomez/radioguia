@@ -1,6 +1,7 @@
-// Guía con micrófono falso (Chromium --use-file-for-fake-audio-capture): preflight en verde y emisión (A10/A14).
+// Guía con micrófono falso (Chromium --use-file-for-fake-audio-capture): "Preparar emisión" crea la sesión y lanza
+// la comprobación previa; en verde → "Empezar" → live; terminar → ended (A10/A14).
 import { expect, test } from '@playwright/test';
-import { createSession, endSession, visible } from '../../harness/api';
+import { createTour, probeStatus, visible } from '../../harness/api';
 
 test.beforeEach(() => {
   test.skip(test.info().project.name !== 'guide', 'Solo proyecto guide');
@@ -8,17 +9,13 @@ test.beforeEach(() => {
 
 test('preflight en verde → ready → goLive → live; terminar → ended', async ({ page, baseURL }) => {
   // page.request comparte cookies con la página: la consola del guía queda con sesión iniciada.
-  const s = await createSession(page.request, baseURL ?? '', { start: false });
-  try {
-    await page.goto(`/app/directo/${s.sessionId}?rt=livekit`);
-    await expect(visible(page, 'guide-status')).toHaveText('idle', { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Comprobación previa' }).filter({ visible: true }).click();
-    await expect(visible(page, 'guide-status')).toHaveText('ready', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Empezar a emitir' }).filter({ visible: true }).click();
-    await expect(visible(page, 'guide-status')).toHaveText(/^(live|paused)$/, { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Terminar tour' }).filter({ visible: true }).click();
-    await expect(visible(page, 'guide-status')).toHaveText('ended', { timeout: 15_000 });
-  } finally {
-    await endSession(s, baseURL ?? '');
-  }
+  const tourId = await createTour(page.request, baseURL ?? '');
+  await page.goto(`/app/tours/${tourId}/emitir?rt=livekit`);
+  await expect.poll(() => probeStatus(page, 'guide'), { timeout: 30_000 }).toBe('ready');
+  await visible(page, 'go-live').click();
+  await expect.poll(() => probeStatus(page, 'guide'), { timeout: 15_000 }).toMatch(/^(live|paused)$/);
+  await page.waitForURL(/\/app\/directo\//);
+  await visible(page, 'guide-end').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminar tour' }).click();
+  await expect.poll(() => probeStatus(page, 'guide'), { timeout: 15_000 }).toBe('ended');
 });
