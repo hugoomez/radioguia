@@ -6,7 +6,7 @@ export const it = {
   'join.soon': 'Inizia a breve',
   'join.guide': 'con {name}',
   'join.chooseLanguage': 'Scegli la tua lingua',
-  'join.originalHint': 'voce della guida',
+  'join.originalHint': 'voce originale',
   'join.headphones': 'Metti le cuffie',
   'join.start': 'Inizia ad ascoltare',
   'join.starting': 'Connessione…',

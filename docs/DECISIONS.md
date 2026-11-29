@@ -175,6 +175,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Errores de red** → `ApiError('INTERNAL', …, status 0)`. Códigos de acceso normalizados (`trim().toUpperCase()`) antes de llamar.
 - **Tests** sin servidor: `src/server/testing/in-process-fetch.ts` despacha a los *route handlers* importados con un tarro de cookies.
 
+### [2026-11-29] C · Entrada del oyente (C04)
+- **La sesión del oyente vive en el layout** `(listener)/l/[code]/layout.tsx` (`ListenerSession`): la comparten la entrada y el reproductor, así que el audio y los subtítulos siguen al navegar a `/escuchar`. El hook se monta solo en el cliente, cuando se conoce el idioma preferido (`?lang` > `localStorage` `rg.lang` > `navigator.languages` > `en`); hasta entonces, el esqueleto. Por eso las dos páginas llevan `export const instant = false` (si no, Next avisa en desarrollo de que el segmento no se pudo validar).
+- **Metadatos estáticos** en `/l/[code]`: con Cache Components, leer `params` en `generateMetadata` bloquea el prefetch y el marcador `connection()` no lo evitó. El título del tour se pone en la pestaña desde el cliente. La vista previa al compartir el enlace es genérica.
+- **El título del tour no se traduce** al elegir idioma (la API no da títulos traducidos; es un nombre propio). Se traducen todos los demás textos con un fundido de 220 ms.
+- **Elegir idioma antes de empezar** llama a `actions.setLang()` en estado `ready`; el driver real debe aceptarlo antes de `start()` (lo dice `api.ts`: `setLang` no pide estar conectado).
+- **Selectores de pruebas** del plan C §3.2 en las pantallas (`join-title`, `lang-option-{lang}`, `start-listening`, `caption-current`, `player-status`…) y, en un bloque oculto, los del humo de la fase común (`listener-status`, `current-caption`) más `listener-lang`.
+- **"Mantén la pantalla encendida"** se muestra en iOS y en cualquier navegador sin Wake Lock API.
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
