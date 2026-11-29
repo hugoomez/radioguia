@@ -6,7 +6,7 @@ import { RealtimeRoot } from '@/features/realtime/realtime-root';
 export default function Page(props: PageProps<'/p/[sessionId]'>) {
   return (
     <Suspense>
-      <RealtimeRoot>
+      <RealtimeRoot area="projector">
         <ScreenPlaceholder screen="Proyector" route="/p/[sessionId]" spec="§2.5 y §9.5" params={props.params}>
           <ProjectorDebug params={props.params} />
         </ScreenPlaceholder>

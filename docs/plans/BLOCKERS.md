@@ -92,6 +92,18 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   Con ambas: `SONIOX_LIVE_TEST=1 SONIOX_RECORD=1 pnpm --filter @radioguia/translator test -- soniox-stt`.
 - **Mientras tanto:** motores mock (`STT_ENGINE=mock`). Sigo con B05 (TTS), que también necesitará la clave.
 - **Estado:** abierto (issue #21)
+
+### [2026-11-29 12:30] B05 · TTS de Soniox sin probar y límite de 3 streams simultáneos
+- **Qué falta / qué falla:**
+  1. Sin `SONIOX_API_KEY` (la misma de B04), el motor TTS no se ha probado contra Soniox real. No se publican `engine.soniox.tts` ni `worker.firstsound`, porque A16 despliega la imagen real al ver la primera y S1 exige voz real.
+  2. Soniox limita por defecto a **3 streams de TTS simultáneos por organización** (*TTS limits and quotas*). Con 2 síntesis en vuelo por idioma (§8.5), en/fr/de necesitan 6. Por encima del límite Soniox responde `max_concurrent_streams_reached` y el idioma pasa a `degraded`.
+- **Qué he intentado:** el motor TTS (`apps/translator/src/engines/soniox/tts.ts`) y el carril (`src/audio/tts-lane.ts`) están probados con `MockTts` y contra un servidor WebSocket falso con el protocolo documentado. La prueba manual con motores mock da 15 s de voz en `tr-en` (`pnpm --filter @radioguia/latency listen`).
+- **Qué necesito y de quién:** humanos:
+  - la clave (issue #21);
+  - en la consola de Soniox, subir el límite de streams TTS simultáneos a ≥ 8, y revisar los de conexiones y de flujos STT (4 por sesión de demo).
+  Con la clave: `SONIOX_LIVE_TEST=1 pnpm --filter @radioguia/translator test -- soniox-tts` y la prueba manual de primer sonido del issue #27.
+- **Mientras tanto:** `TTS_PROVIDER=mock`. Se publica `engine.soniox.tts.parser`. Sigo con B06.
+- **Estado:** abierto (issue #27)
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
