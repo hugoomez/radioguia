@@ -6,6 +6,8 @@ import {
   type JoinInfo,
   type LangStatus,
   type LiveKitCredentials,
+  type SessionStarted,
+  type SessionSummary,
   type StatusEvent,
   type TargetLang,
 } from '@radioguia/contracts';
@@ -60,6 +62,11 @@ export class FakeRoom extends EventEmitter {
     attributes: [] as Record<string, string>[],
     published: [] as { data: Uint8Array; opts: unknown }[],
     rpcs: [] as { method: string; payload: string }[],
+    tracks: [] as { track: unknown; opts: unknown }[],
+    publishTrack: async (track: unknown, opts: unknown) => {
+      this.localParticipant.tracks.push({ track, opts });
+      return {};
+    },
     setAttributes: async (a: Record<string, string>) => {
       this.localParticipant.attributes.push(a);
     },
@@ -179,17 +186,17 @@ export class FakeApi implements RealtimeApi {
     if (this.tokenError) throw this.tokenError;
     return creds();
   }
-  async startSession(): Promise<never> {
+  async startSession(): Promise<SessionStarted> {
     throw new Error('no');
   }
-  async guideToken(): Promise<never> {
+  async guideToken(): Promise<LiveKitCredentials> {
     throw new Error('no');
   }
   async endSession() {}
-  async projectorToken(): Promise<never> {
+  async projectorToken(): Promise<LiveKitCredentials> {
     throw new Error('no');
   }
-  async sessionSummary(): Promise<never> {
+  async sessionSummary(): Promise<SessionSummary> {
     throw new Error('no');
   }
 }

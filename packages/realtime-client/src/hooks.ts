@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type * as Api from './api';
 import type { GuideActions, GuideState, ListenerActions, ListenerState, ProjectorActions, ProjectorState } from './api';
+import { LiveKitGuideBroadcast } from './livekit/guide';
 import { LiveKitListenerSession } from './livekit/listener';
 import { INITIAL_GUIDE_STATE, MockGuideBroadcast } from './mock/guide';
 import { INITIAL_LISTENER_STATE, MockListenerSession } from './mock/listener';
@@ -84,7 +85,7 @@ export const useGuideBroadcast: typeof Api.useGuideBroadcast = (o) =>
   useSession<GuideState, GuideActions>(
     INITIAL_GUIDE_STATE,
     (_cfg, mock) => new MockGuideBroadcast({ sessionId: o.sessionId, ...mock }),
-    null,
+    () => new LiveKitGuideBroadcast({ sessionId: o.sessionId }),
     { ...INITIAL_GUIDE_STATE, status: 'error', error: notImplemented },
     [o.sessionId],
   );
