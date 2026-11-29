@@ -1,11 +1,34 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T15:45:00+01:00",
-  "currentTask": "A09",
-  "done": ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08"],
+  "updatedAt": "2026-11-29T14:30:00+01:00",
+  "currentTask": "A10",
+  "done": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09"
+  ],
   "ready": {
-    "api.sessions": { "task": "A05", "pr": 32 },
-    "api.join": { "task": "A06", "pr": 33 },
-    "client.http": { "task": "A07", "pr": 36 }
+    "api.sessions": {
+      "task": "A05",
+      "pr": 0
+    },
+    "api.join": {
+      "task": "A06",
+      "pr": 0
+    },
+    "client.http": {
+      "task": "A07",
+      "pr": 0
+    },
+    "realtime.listener": {
+      "task": "A09",
+      "pr": 0
+    }
   }
 }
