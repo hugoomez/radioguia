@@ -1,10 +1,8 @@
-import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import type { Metadata } from 'next';
+import { NewTour } from '@/features/guide/TourWizard';
+
+export const metadata: Metadata = { title: 'Nuevo tour' };
 
 export default function Page() {
-  return (
-    <Suspense>
-      <ScreenPlaceholder screen="Nuevo tour" route="/app/tours/nuevo" spec="§2.2 G3" />
-    </Suspense>
-  );
+  return <NewTour />;
 }
