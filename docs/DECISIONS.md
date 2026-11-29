@@ -220,3 +220,26 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
   - Un idioma sin voz publica `mode: 'off'` y `ttsActive: false` en `status`; los subtítulos no cambian.
 - **`prewarm`** (`src/session/prewarm.ts`): los flujos de STT ya se abren al entrar en la sala. `prewarm` abre la conexión TTS de **todos** los idiomas configurados (también los perezosos, como pide §10.1) y sintetiza "Ok." por idioma, descartando el audio (no va a la pista). Cada idioma tiene un plazo de 5 s y uno que falle no bloquea a los demás. Si la web llama a `prewarm` antes de que el worker esté en la sala, se ejecuta justo después de entrar.
 - **Pruebas de integración**: utilidades comunes en `apps/translator/test/integration/helpers.ts` (oyente de prueba que mide la voz por pista, `fake-guide`, tokens).
+
+### [2026-11-29] B · Controlador de retraso, condensación y status (B07)
+- **`LagController`** (`packages/pipeline/src/lag-controller.ts`), §8.5 tal cual:
+  - previsto = (ahora − srcEnd) + cola + TTFB (EMA α = 0,3; arranca en 250 ms);
+  - N0–N4 con límites inferiores 0/2000/3000/4500/7000 ms (los dos últimos, `LAG.amberMaxMs` y `LAG.dropAboveMs` de los contratos) y velocidades 1,00/1,10/1,20/1,30, y 1,15 tras resincronizar.
+  - **Histéresis**: subir es inmediato; para bajar hacen falta 2 segmentos seguidos 500 ms por debajo del límite inferior del nivel actual, y entonces se baja directamente al nivel que toque (no de uno en uno).
+  - **N4**: la cola se vacía (`TtsLane.resync()` → `LangPublisher.clear()`, que llama a `AudioSource.clearQueue()`); lo pendiente sale como subtítulo con `audio.skipped = true` (`durationMs: 0`) y el segmento actual suena a 1,15. Después, el nivel se recalcula con la cola vacía.
+  - **`lag_high`**: N3 o más durante > 3 s; se apaga al bajar a N1 o menos. Se evalúa también entre segmentos, con el sondeo del `status`.
+- **Recorte de silencios** (`silence.ts`): N1 deja 80 ms en cada borde; N2/N3, 20 ms (máx. 40 ms entre segmentos). Solo bordes: las pausas internas (comas) no se tocan. No se usa `reduce_silence` de Soniox: la documentación lo ofrece solo en modelos con `supports_silence_reduction` y no está confirmado para `tts-rt-v2`.
+- **Condensación** (`condense.ts`), solo en N2/N3:
+  - muletillas iniciales por idioma, repeticiones inmediatas ("the the") y frases de relleno entre comas ("as I said");
+  - no toca nada que se solape con un término del glosario (en español o su traducción) y, si una cifra cambiara, deja el texto original;
+  - **la voz dice el texto condensado; el subtítulo muestra el original**;
+  - métrica `rg_condense_saved_chars_total{lang}`.
+- **`status`** (`apps/translator/src/session/status-publisher.ts`): sondeo cada 100 ms; publica a 1 Hz y además en cuanto cambian `state` o `alert`, y al cambiar oyentes, micro o modo.
+  - `mode`: `catchup` en N2+, `degraded` / `off` / `captions_only` como en B05/B06.
+  - `speed`: la del último segmento encolado.
+  - `lagP50Ms`/`lagP95Ms`: ventana de 60 s (`stats.ts`, percentil por rango más cercano). El resumen usa los totales de la sesión, y `droppedSegments` = segmentos `skipped`.
+  - Si coinciden, `engine_error` tiene prioridad sobre `lag_high`.
+  - Métrica `rg_lag_level{lang}`.
+- **Segmentador**: `createSegmenter({ thresholds })` permite cambiar `clauseMinChars`, `maxChars`, `silenceMs` y `partialThrottleMs` (para el ajuste de B15). Los valores por defecto siguen siendo los de §8.4.
+- **Pruebas con reloj simulado** (`packages/pipeline/test/sim.ts`): un simulador determinista (generador congruencial con semilla) de habla, retraso de Soniox, TTFB con 2 síntesis en vuelo y pista única. Los 5 escenarios de §12.2 pasan.
+- **Regresión de 3 min**: usa las longitudes reales de los segmentos de la demo (texto traducido de `fixtures/captions/demo-catedral.json` pasado por el segmentador) y **no consigue p95 < 3 s** (en/fr 3,7–4,6 s). Se vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4, p50 < 2 s, velocidad media ≤ 1,15). El objetivo queda como `it.fails` (BLOCKERS B07, issue #55). No se ha "maquillado" el modelo para que pase.

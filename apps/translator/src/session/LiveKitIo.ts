@@ -1,6 +1,6 @@
 // E/S real de una sesión: sala LiveKit + flujos de STT (1 `es` + N destinos) + segmentador (packages/pipeline)
-// + carril de TTS por idioma (src/audio/tts-lane.ts) + pistas tr-{lang}. El control de retraso (B07) llega después:
-// de momento todo suena a velocidad 1.
+// + controlador de retraso y condensación (packages/pipeline, B07) + carril de TTS por idioma (src/audio/tts-lane.ts)
+// + pistas tr-{lang}. El `status` sale por StatusPublisher (1 Hz y al cambiar state/alert).
 import type { Room } from '@livekit/rtc-node';
 import {
   type CaptionEvent,
@@ -10,7 +10,16 @@ import {
   type StatusEvent,
   type TargetLang,
 } from '@radioguia/contracts';
-import { createSegmenter, type PartialCaption, type Segment, type Segmenter } from '@radioguia/pipeline';
+import {
+  condense,
+  createSegmenter,
+  LagController,
+  type PartialCaption,
+  RollingWindow,
+  type Segment,
+  type Segmenter,
+  TRIM_KEEP_MS,
+} from '@radioguia/pipeline';
 import { type LaneResult, TtsLane } from '../audio/tts-lane';
 import type { Engines } from '../engines';
 import type { SttTranslateStream } from '../engines/types';
@@ -23,16 +32,17 @@ import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
 import { LazyTts, type LazyTtsChange } from './lazy-tts';
 import { prewarmTts } from './prewarm';
+import { StatusPublisher } from './status-publisher';
 import type { IoSnapshot, IoSummary, SessionIo, SessionIoContext, SessionState } from './TourSession';
 
 export const STATUS_INTERVAL_MS = 1000;
 /** Temporizador del segmentador (regla de silencio y parciales pendientes), BRIEFING §8.4. */
 export const SEGMENTER_TICK_MS = 100;
-const LAG_WINDOW_MS = 60_000;
 /** Voz si ni el tour ni DEFAULT_TTS_VOICE dicen otra (B14 elige la definitiva). */
 export const FALLBACK_TTS_VOICE = 'Adrian';
 
-type LaneSeg = Segment<TargetLang> & { speed: number };
+/** Lo que va al carril: el texto que se dice (quizá condensado) y el del subtítulo (el original). */
+type LaneSeg = Segment<TargetLang> & { speed: number; trimKeepMs: number | null; captionText: string };
 
 export interface LiveKitIoOptions {
   req: StartSessionRequest;
@@ -52,16 +62,15 @@ interface LangPipe {
   publisher: LangPublisher;
   /** null si la sesión es solo subtítulos (`captionsOnly`). */
   lane: TtsLane<LaneSeg> | null;
-  lags: { atMs: number; lagMs: number }[];
+  lag: LagController;
+  /** Retraso de cada segmento que sonó (ventana de 60 s para status; totales para el resumen). */
+  lags: RollingWindow;
   lastLagMs: number;
-  lagMaxMs: number;
   segments: number;
+  skipped: number;
   ttsMs: number;
-}
-
-function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0;
-  return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))] ?? 0;
+  /** Términos que la condensación no puede tocar: el glosario en español y su traducción a este idioma. */
+  protectedTerms: string[];
 }
 
 export class LiveKitIo implements SessionIo {
@@ -74,9 +83,8 @@ export class LiveKitIo implements SessionIo {
   private esStreamStartWallMs: number | null = null;
   private esSegmenter: Segmenter | null = null;
   private readonly pipes = new Map<TargetLang, LangPipe>();
-  private statusTimer: NodeJS.Timeout | null = null;
+  private status: StatusPublisher | null = null;
   private tickTimer: NodeJS.Timeout | null = null;
-  private lastStatus: Promise<unknown> = Promise.resolve();
   private sessionPaused = false;
   private micActive = false;
   private speakingMs = 0;
@@ -120,11 +128,13 @@ export class LiveKitIo implements SessionIo {
         }),
         publisher,
         lane: null,
-        lags: [],
+        lag: new LagController({ now: this.now }),
+        lags: new RollingWindow({ now: this.now }),
         lastLagMs: 0,
-        lagMaxMs: 0,
         segments: 0,
+        skipped: 0,
         ttsMs: 0,
+        protectedTerms: req.glossary.flatMap((g) => [g.term, g.translations[lang] ?? ''].filter(Boolean)),
       };
       this.pipes.set(lang, pipe);
     }
@@ -184,7 +194,14 @@ export class LiveKitIo implements SessionIo {
     );
     this.guide.start();
     this.tickTimer = setInterval(() => this.tickSegmenters(), SEGMENTER_TICK_MS);
-    this.statusTimer = setInterval(() => this.publishStatusNow(), STATUS_INTERVAL_MS);
+    const data = this.data;
+    this.status = new StatusPublisher({
+      now: this.now,
+      intervalMs: STATUS_INTERVAL_MS,
+      getStatus: () => this.statusWithMetrics(),
+      publish: (st) => data.publishStatus(st),
+    });
+    this.status.start();
     this.connected = true;
     if (this.prewarmPending) void this.prewarm();
   }
@@ -229,7 +246,10 @@ export class LiveKitIo implements SessionIo {
       sink: pipe.publisher,
       voice: this.voiceOf(lang),
       now: this.now,
-      onTtfb: (ms) => this.opts.metrics.ttsTtfbMs.observe({ lang, provider: this.opts.engines.tts.name }, ms),
+      onTtfb: (ms) => {
+        pipe.lag.observeTtfb(ms);
+        this.opts.metrics.ttsTtfbMs.observe({ lang, provider: this.opts.engines.tts.name }, ms);
+      },
       onResult: (r) => this.onLaneResult(pipe, r),
       onModeChange: (mode) => {
         this.log.warn({ lang, mode }, 'modo de voz del idioma');
@@ -274,11 +294,11 @@ export class LiveKitIo implements SessionIo {
   }
 
   async disconnect(): Promise<void> {
-    for (const t of [this.statusTimer, this.tickTimer]) if (t) clearInterval(t);
-    this.statusTimer = null;
+    if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = null;
-    this.publishStatusNow();
-    await this.lastStatus.catch(() => undefined);
+    this.status?.stop();
+    this.status?.publishNow();
+    await this.status?.flush();
     await this.guide?.close();
     for (const p of this.pipes.values()) {
       p.lane?.close();
@@ -296,45 +316,55 @@ export class LiveKitIo implements SessionIo {
 
   snapshot(): IoSnapshot {
     const langs: StatusEvent['langs'] = {};
-    const now = this.now();
+    let anyDegraded = false;
+    let anyLagHigh = false;
     for (const p of this.pipes.values()) {
-      p.lags = p.lags.filter((l) => now - l.atMs <= LAG_WINDOW_MS);
-      const sorted = p.lags.map((l) => l.lagMs).sort((a, b) => a - b);
       const queueMs = p.lane ? p.lane.queuedMs() : p.publisher.queuedMs();
       const degraded = p.lane?.degraded === true;
       const voiced = p.lane !== null;
+      anyDegraded ||= degraded;
+      // Aviso al guía (§8.5): algún idioma con voz en N3 durante > 3 s.
+      if (voiced && !degraded && p.lag.alert()) anyLagHigh = true;
+      let mode: NonNullable<StatusEvent['langs'][TargetLang]>['mode'] = 'normal';
+      if (!this.ttsEnabled) mode = 'captions_only';
+      else if (!voiced) mode = 'off';
+      else if (degraded) mode = 'degraded';
+      else if (p.lag.currentLevel >= 2) mode = 'catchup';
       langs[p.lang] = {
         listeners: this.listeners?.get(p.lang) ?? 0,
         ttsActive: voiced && !degraded,
-        mode: !this.ttsEnabled ? 'captions_only' : !voiced ? 'off' : degraded ? 'degraded' : 'normal',
+        mode,
         lagMs: Math.round(p.lastLagMs),
-        lagP50Ms: Math.round(percentile(sorted, 50)),
-        lagP95Ms: Math.round(percentile(sorted, 95)),
+        lagP50Ms: Math.round(p.lags.percentile(50)),
+        lagP95Ms: Math.round(p.lags.percentile(95)),
         queueMs,
-        speed: 1,
+        speed: voiced ? p.lag.lastSpeed : 1,
         speaking: queueMs > 0,
       };
     }
+    let alert: StatusEvent['alert'] = 'none';
+    if (anyDegraded) alert = 'engine_error';
+    else if (anyLagHigh) alert = 'lag_high';
     return {
       guide: this.guide?.state() ?? { connected: false, micPublished: false, speaking: false },
       sourceListeners: this.listeners?.get('es') ?? 0,
       langs,
       speakingSec: Math.round(this.speakingMs / 1000),
-      ...([...this.pipes.values()].some((p) => p.lane?.degraded) ? { alert: 'engine_error' as const } : {}),
+      ...(alert !== 'none' ? { alert } : {}),
     };
   }
 
   summary(): IoSummary {
     const langs: IoSummary['langs'] = {};
     for (const p of this.pipes.values()) {
-      const sorted = p.lags.map((l) => l.lagMs).sort((a, b) => a - b);
+      const total = p.lags.total();
       langs[p.lang] = {
         listenersPeak: this.listeners?.peakOf(p.lang) ?? 0,
-        lagP50Ms: Math.round(percentile(sorted, 50)),
-        lagP95Ms: Math.round(percentile(sorted, 95)),
-        lagMaxMs: Math.round(p.lagMaxMs),
+        lagP50Ms: Math.round(total.p50),
+        lagP95Ms: Math.round(total.p95),
+        lagMaxMs: Math.round(total.max),
         segments: p.segments,
-        droppedSegments: 0,
+        droppedSegments: p.skipped,
         ttsSeconds: Math.round(p.ttsMs / 100) / 10,
         flags: 0,
       };
@@ -422,17 +452,42 @@ export class LiveKitIo implements SessionIo {
       void this.publishCaption(this.caption(s, 'final'));
       return;
     }
-    pipe.lane.push({ ...s, speed: 1 });
+    // Control de retraso (§8.5), al encolar.
+    const d = pipe.lag.decide(s.srcEndWallMs, pipe.lane.queuedMs());
+    this.opts.metrics.lagLevel.set({ lang: pipe.lang }, d.level);
+    if (d.resync) {
+      const dropped = pipe.lane.resync();
+      this.log.warn({ lang: pipe.lang, predictedMs: d.predictedMs, dropped }, 'resincronización (N4)');
+    }
+    let spoken = s.text;
+    if (d.condense) {
+      const c = condense(s.text, pipe.lang, pipe.protectedTerms);
+      if (c.savedChars > 0) {
+        spoken = c.text;
+        this.opts.metrics.condenseSavedCharsTotal.inc({ lang: pipe.lang }, c.savedChars);
+      }
+    }
+    pipe.lane.push({ ...s, text: spoken, captionText: s.text, speed: d.speed, trimKeepMs: TRIM_KEEP_MS[d.silence] });
   }
 
   // ---------------------------------------------------------------- voz
 
   /** Resultado del carril de TTS: el subtítulo final sale con `audio` si sonó, o solo con el texto si no. */
   private onLaneResult(pipe: LangPipe, r: LaneResult<LaneSeg>): void {
-    const seg = r.segment;
+    // El subtítulo lleva el texto original, aunque la voz diga la versión condensada.
+    const seg = { ...r.segment, text: r.segment.captionText };
     if (!r.ok) {
       if (r.reason === 'tts_failed') {
         this.onEngineError(pipe.lang, this.opts.engines.tts.name, 'tts_failed', r.error ?? '');
+      }
+      if (r.reason === 'skipped') {
+        // Resincronización: subtítulo sí, voz no (`caption.audio.skipped = true`).
+        pipe.skipped += 1;
+        this.opts.metrics.segmentsSkippedTotal.inc({ lang: pipe.lang, flush_reason: r.segment.flushReason });
+        void this.publishCaption(
+          this.caption(seg, 'final', { plannedStartMs: this.now(), durationMs: 0, speed: seg.speed, skipped: true }),
+        );
+        return;
       }
       void this.publishCaption(this.caption(seg, 'final'));
       return;
@@ -441,8 +496,7 @@ export class LiveKitIo implements SessionIo {
     // lag = playStartWall − srcEndWall (BRIEFING §8.5)
     const lag = Math.max(0, r.plannedStartMs - seg.srcEndWallMs);
     pipe.lastLagMs = lag;
-    pipe.lagMaxMs = Math.max(pipe.lagMaxMs, lag);
-    pipe.lags.push({ atMs: this.now(), lagMs: lag });
+    pipe.lags.add(lag);
     this.opts.metrics.lagMs.observe({ lang: pipe.lang }, lag);
     void this.publishCaption(
       this.caption(seg, 'final', {
@@ -461,7 +515,12 @@ export class LiveKitIo implements SessionIo {
   }
 
   private publishStatusNow(): void {
-    if (!this.data || !this.ctx) return;
+    this.status?.publishNow();
+  }
+
+  /** `status` de la sesión; de paso actualiza los gauges de Prometheus. */
+  private statusWithMetrics(): StatusEvent {
+    if (!this.ctx) throw new Error('sin contexto de sesión');
     const status = this.ctx.status();
     for (const [lang, l] of Object.entries(status.langs)) {
       if (!l) continue;
@@ -470,8 +529,7 @@ export class LiveKitIo implements SessionIo {
       this.opts.metrics.speed.set({ lang }, l.speed);
     }
     this.opts.metrics.listeners.set({ lang: 'es' }, status.sourceListeners);
-    const data = this.data;
-    this.lastStatus = this.lastStatus.then(() => data.publishStatus(status)).catch(() => undefined);
+    return status;
   }
 
   private onEngineError(stream: string, engine: string, code: string, message: string): void {

@@ -1,6 +1,6 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-29T13:30:00+01:00",
+  "updatedAt": "2026-11-29T14:30:00+01:00",
   "currentTask": null,
   "done": [
     "B01",
@@ -8,7 +8,8 @@
     "B03",
     "B04",
     "B05",
-    "B06"
+    "B06",
+    "B07"
   ],
   "ready": {
     "worker.api": {
@@ -34,6 +35,10 @@
     "worker.multilang": {
       "task": "B06",
       "pr": 50
+    },
+    "pipeline.lag": {
+      "task": "B07",
+      "pr": 56
     }
   }
 }

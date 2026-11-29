@@ -3,8 +3,11 @@
 // - máximo 2 síntesis en vuelo: se sintetiza k+1 mientras suena k, para que el TTFB no se sume a cada segmento;
 // - mide el TTFB (`rg_tts_ttfb_ms`), la duración real y `plannedStartMs` (cuándo empieza a sonar en el worker);
 // - reintento inmediato una vez por segmento (si aún no ha sonado nada de él); si vuelve a fallar → `degraded`:
-//   los segmentos salen sin voz (solo subtítulo) y se sondea el motor con espera 1, 2, 4… hasta 60 s.
+//   los segmentos salen sin voz (solo subtítulo) y se sondea el motor con espera 1, 2, 4… hasta 60 s;
+// - B07: recorte de silencios por segmento (`trimKeepMs`) y resincronización (`resync`: se vacía todo y lo pendiente
+//   sale como `skipped`).
 import type { TargetLang } from '@radioguia/contracts';
+import { SilenceTrimmer } from '@radioguia/pipeline';
 import type { TtsEngine } from '../engines/types';
 
 export const MAX_IN_FLIGHT = 2;
@@ -17,17 +20,27 @@ export interface AudioSink {
   enqueue(pcm: Int16Array, sampleRate: number): void;
   endSegment(): void;
   queuedMs(): number;
+  /** Vacía la pista (resincronización). */
+  clear?(): void;
 }
 
 export interface LaneSegment {
   seq: number;
   text: string;
   speed: number;
+  /** Silencio máximo en cada borde (ms); null/undefined = sin recorte (BRIEFING §8.5, N1–N3). */
+  trimKeepMs?: number | null;
 }
 
 export type LaneResult<S extends LaneSegment> =
   | { segment: S; ok: true; plannedStartMs: number; durationMs: number; ttfbMs: number; attempts: number }
-  | { segment: S; ok: false; reason: 'tts_failed' | 'degraded' | 'cancelled'; error?: string; attempts: number };
+  | {
+      segment: S;
+      ok: false;
+      reason: 'tts_failed' | 'degraded' | 'cancelled' | 'skipped';
+      error?: string;
+      attempts: number;
+    };
 
 export interface TtsLaneOptions<S extends LaneSegment> {
   lang: TargetLang;
@@ -58,6 +71,7 @@ interface Job<S extends LaneSegment> {
   failed: { reason: 'tts_failed' | 'cancelled'; error: string } | null;
   attempts: number;
   abort: AbortController;
+  trimmer: SilenceTrimmer | null;
 }
 
 export class TtsLane<S extends LaneSegment = LaneSegment> {
@@ -122,6 +136,7 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
       failed: null,
       attempts: 0,
       abort: new AbortController(),
+      trimmer: this.makeTrimmer(segment),
     };
     // Ordenado por seq (normalmente ya llega en orden).
     const at = this.queue.findIndex((j) => j.segment.seq > segment.seq);
@@ -137,6 +152,28 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
       this.idleWaiters.push(resolve);
       signal?.addEventListener('abort', () => resolve(), { once: true });
     });
+  }
+
+  /**
+   * Resincronizar (N4, BRIEFING §8.5): se vacía la pista y la cola; todo lo que no ha terminado de sonar sale como
+   * `skipped` (su subtítulo sí se muestra). El siguiente `push` empieza en una pista vacía.
+   */
+  resync(): number {
+    const dropped = this.queue.splice(0);
+    for (const j of dropped) {
+      j.abort.abort();
+      this.opts.onResult({ segment: j.segment, ok: false, reason: 'skipped', attempts: j.attempts });
+    }
+    this.opts.sink.clear?.();
+    this.notifyIdle();
+    return dropped.length;
+  }
+
+  private makeTrimmer(segment: S): SilenceTrimmer | null {
+    const keep = segment.trimKeepMs;
+    return keep === null || keep === undefined
+      ? null
+      : new SilenceTrimmer({ sampleRate: this.opts.tts.sampleRate, keepMs: keep });
   }
 
   /** Cancela todo lo pendiente (pausa, resincronización, fin). Los cancelados salen como `cancelled`. */
@@ -186,6 +223,10 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
           this.onChunk(j, chunk);
         }
         if (j.abort.signal.aborted) j.failed = { reason: 'cancelled', error: 'cancelado' };
+        else {
+          const tail = j.trimmer?.end();
+          if (tail && tail.length > 0) this.emit(j, tail);
+        }
         j.done = true;
       } catch (err) {
         const msg = (err as Error).message;
@@ -195,6 +236,7 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
           j.bufferedSamples = 0;
           j.samples = 0;
           j.ttfbMs = null;
+          j.trimmer = this.makeTrimmer(j.segment);
           continue;
         }
         j.failed = { reason: 'tts_failed', error: msg };
@@ -204,7 +246,12 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
     this.advance();
   }
 
-  private onChunk(j: Job<S>, chunk: Int16Array): void {
+  private onChunk(j: Job<S>, raw: Int16Array): void {
+    const chunk = j.trimmer ? j.trimmer.push(raw) : raw;
+    if (chunk.length > 0) this.emit(j, chunk);
+  }
+
+  private emit(j: Job<S>, chunk: Int16Array): void {
     j.samples += chunk.length;
     if (this.queue[0] === j) {
       this.pushToSink(j, chunk);
