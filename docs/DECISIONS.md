@@ -209,3 +209,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 
 ### [2026-11-29] C · Arreglo del tema por ruta (C01)
 - `RouteTheme` ya no cambia el estado de `Providers`: mantiene `data-theme` en `<html>` directamente (y lo repone con un `MutationObserver` si next-themes lo cambia). Cambiar el estado de la raíz durante la hidratación hacía que React pintara dos veces el segmento de `/p/[sessionId]`, que llega por *streaming*: el e2e de humo veía dos `projector-status` y `main` estaba en rojo desde C01. Reproducido y verificado con `next build` + `next start` (humo 8/8). `?theme=` funciona igual, también sin estado.
+
+### [2026-11-29] B · Varios idiomas, TTS perezoso y precalentado (B06)
+- **Glosario**: `fixtures/glossary/oviedo.json` ya existía desde la fase común con los 23 términos de §8.3, y valida con `GlossaryTermInputSchema`. Va dentro de un sobre `{ v, name, source, terms }` en lugar del `GlossaryTermInput[]` suelto que dice el plan. Se deja así: el *seed* de A (`packages/db/src/seed.ts`) y `apps/web/src/lib/mock-data.test.ts` ya lo leen con ese formato.
+- **TTS perezoso** (`src/session/LazyTts`, lógica pura):
+  - `lazyTts: true` → un idioma tiene voz desde su primer oyente (atributo `lang`) y la pierde tras 2 min sin oyentes; si vuelve alguien antes, no se cierra;
+  - `lazyTts: false` (demo) → todos con voz desde el inicio;
+  - `captionsOnly` → nunca hay voz.
+  - Al abrirse se crea el `TtsLane` del idioma; al cerrarse, lo pendiente sale como subtítulo y la pista se queda en silencio (sigue publicada, para que la suscripción sea inmediata).
+  - Un idioma sin voz publica `mode: 'off'` y `ttsActive: false` en `status`; los subtítulos no cambian.
+- **`prewarm`** (`src/session/prewarm.ts`): los flujos de STT ya se abren al entrar en la sala. `prewarm` abre la conexión TTS de **todos** los idiomas configurados (también los perezosos, como pide §10.1) y sintetiza "Ok." por idioma, descartando el audio (no va a la pista). Cada idioma tiene un plazo de 5 s y uno que falle no bloquea a los demás. Si la web llama a `prewarm` antes de que el worker esté en la sala, se ejecuta justo después de entrar.
+- **Pruebas de integración**: utilidades comunes en `apps/translator/test/integration/helpers.ts` (oyente de prueba que mide la voz por pista, `fake-guide`, tokens).
