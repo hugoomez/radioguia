@@ -132,3 +132,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Cuota de idiomas** (`PLAN_LIMITS.maxTargetLangs`) en `createTour`, `updateTour` (si cambia `targetLangs`) y `clone-demo` → 402 `QUOTA_EXCEEDED` con `details: { plan, maxTargetLangs }`. Para `free` (no especificado en §7) se usa 5: no traduce de todos modos.
 - **`json(data, schema)`** valida la salida: fuera de producción lanza (fallo nuestro → 500 en tests); en producción lo registra y responde.
 - **`@radioguia/db`**: el índice no exporta migraciones ni *seed* (leen ficheros del disco y Turbopack no los resuelve); van por `@radioguia/db/migrate` y `@radioguia/db/seed`.
+
+### [2026-11-29] A · Servicio LiveKit (A04)
+- **`mintToken`** devuelve `LiveKitCredentials` con `serverUrl = NEXT_PUBLIC_LIVEKIT_URL` (lo que abre el navegador); el token del traductor se acuña con `LIVEKIT_URL` (la que usa el worker). Identidad del proyector: `projector_<12 hex>` aleatorio por token.
+- `canPublishSources` viaja en el JWT como `['microphone']` (lo serializa el SDK).
+- `listParticipants` de una sala que aún no existe devuelve `[]` (para contar oyentes antes de `start`).
+- **Tests contra LiveKit** con `LIVEKIT_IT=1`: el job `e2e` de la CI ejecuta `pnpm --filter @radioguia/web test` con LiveKit, `mock-translator` y Postgres ya arrancados (el job `test` no tiene LiveKit).
