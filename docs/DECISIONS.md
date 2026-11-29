@@ -369,3 +369,25 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
   - `resume` vuelve a `live`; `flush` aplica la regla 6.
 - **Flags**: contador por idioma (`WorkerSummary.langs[x].flags`) y total (`status.flagsTotal`). Se ignoran los de idiomas que no están en la sesión y los de un mismo oyente con menos de 5 s de separación (§6.4 lo pide al cliente; el worker no se fía).
 - **Mensajes de datos sin remitente conocido**: rtc-node busca al remitente por identidad entre los participantes que el worker ya conoce. Un mensaje que llega en el mismo instante en que alguien entra en la sala llega sin participante y **se descarta**: sin remitente no se puede comprobar que un `pause` venga del guía. No afecta al uso real, porque el guía lleva tiempo conectado cuando pulsa. Las pruebas esperan a que se propague la entrada antes de enviar.
+
+### [2026-11-29] B · Errores, resiliencia y límites (B11)
+- **Errores de Soniox STT** (`src/engines/soniox/errors.ts`, tabla de §8.7):
+  - 408/413 → reabrir;
+  - 429 → ese idioma `degraded`;
+  - 402 → toda la sesión `degraded`;
+  - 401/403/400 → `degraded` sin reintentos;
+  - 5xx y caídas → reintento a los 0,5, 1, 2 y 4 s; después `degraded` con sondeo cada 30 s.
+  - Los fallos solo se olvidan si el flujo reabierto aguanta 30 s: uno que se cae nada más abrirse no reintenta cada 0,5 s para siempre.
+- **Supervisor de flujo** (`src/session/rotation.ts`, `SttSupervisor`), uno por flujo (`es` + destinos):
+  - antes de cambiar de flujo por un error, el segmentador corta lo pendiente, porque el reloj del flujo nuevo empieza de cero;
+  - mientras un flujo está caído se pierde lo que se diga en ese rato (≈ 0,5 s en un 503);
+  - si cae `es`, solo se pierden los subtítulos en español y el resto sigue.
+  - **Rotación preventiva** a los 235 min: se abre otro flujo en paralelo con el mismo audio y, en el siguiente corte de segmento, se cambia a él. De lo que el nuevo había dicho se descartan las respuestas cuyos originales acaban antes del fin del segmento cortado (y su traducción). Prueba con reloj falso: 12 frases, 2 rotaciones, ni huecos ni duplicados. Límite conocido: si la traducción de lo posterior al corte llega sola, sin originales, se pierde (unas palabras, una vez cada 235 min).
+- **`status`**: un destino sin STT pasa a `mode: 'degraded'` (sin voz; los oyentes vuelven a la voz original). `alert` por prioridad: `engine_error` (STT `es` o destino degradado, saldo agotado o TTS degradado) > `guide_lost` > `lag_high`.
+- **`guide_lost`** (`src/session/timeouts.ts`): el guía, que ya había estado, sin micro publicado durante > 3 s (`LAG.guideAlertAfterMs`). Ni antes de su primera entrada (en la demo la sesión se crea antes) ni en pausa.
+- **`guide_timeout`**: 10 min sin guía **y** sin oyentes → fin de la sesión con `endedReason: 'guide_timeout'`. Es un motivo interno; la API HTTP de `stop` sigue aceptando solo `guide_ended | admin | timeout`.
+- **240 min**: el corte ya estaba (`limits.maxDurationMin`, `timeout`). A los 230 min el worker deja un aviso en el log. `StatusEvent` no tiene un campo para ese aviso; **la consola del guía puede mostrarlo con `elapsedSec`** (C).
+- **`AI_DAILY_BUDGET_USD`** (`src/session/budget.ts`): suma lo gastado hoy (día UTC; directo + precalentado) por las sesiones de este worker. Si llega al límite, las sesiones **nuevas** arrancan en `captionsOnly`, con un error en el log y `rg_engine_errors_total{engine="budget"}`. Las que ya están en directo siguen. Un límite de 0 significa sin freno.
+- **Reinicio del proceso**: un nuevo `start` crea otra sesión que entra en la misma sala (LiveKit sustituye al participante `translator` anterior). Probado matando el worker con SIGKILL.
+- **`seq` que sigue creciendo tras un reinicio**: el almacén de subtítulos del cliente (`packages/realtime-client/src/livekit/captions-store.ts`, de A) descarta los finales con un `seq` ya visto y los parciales con `seq` ≤ al último final. Si el worker nuevo empezara en 0, los oyentes que siguen conectados no verían nada hasta superar el `seq` anterior. Por eso el primer `seq` de cada idioma son las décimas de segundo desde el 1/1/2026 (`seqBase`, ≈ 287 millones hoy; cabe en 32 bits hasta 2032). Así crece siempre, también entre reinicios, y sigue siendo un entero no negativo como pide el contrato. Se arregla en el worker, sin cambiar contratos ni código de A.
+- **Pruebas**: `MockSttEngine({ faults })` inyecta un error en un flujo a una altura del audio dada; `createWorker({ createEngines })` permite usar esos motores.

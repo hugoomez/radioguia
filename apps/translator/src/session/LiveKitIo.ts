@@ -23,7 +23,7 @@ import {
 } from '@radioguia/pipeline';
 import { type LaneResult, TtsLane } from '../audio/tts-lane';
 import type { Engines } from '../engines';
-import type { SttTranslateStream } from '../engines/types';
+import type { SttTokens } from '../engines/types';
 import { GuideAudioInput } from '../livekit/audio-in';
 import { RoomData } from '../livekit/data';
 import { ListenerCounter } from '../livekit/listeners';
@@ -36,14 +36,27 @@ import { SessionControl } from './control';
 import { SessionCost } from './cost-meter';
 import { LazyTts, type LazyTtsChange } from './lazy-tts';
 import { prewarmTts } from './prewarm';
+import { SttSupervisor, type SupervisorState } from './rotation';
 import { StatusPublisher } from './status-publisher';
 import type { IoSnapshot, IoSummary, SessionIo, SessionIoContext, SessionState } from './TourSession';
+import { SessionTimeouts } from './timeouts';
 
 export const STATUS_INTERVAL_MS = 1000;
 /** Temporizador del segmentador (regla de silencio y parciales pendientes), BRIEFING §8.4. */
 export const SEGMENTER_TICK_MS = 100;
 /** Voz si ni el tour ni DEFAULT_TTS_VOICE dicen otra (B14 elige la definitiva). */
 export const FALLBACK_TTS_VOICE = 'Adrian';
+const SEQ_EPOCH_MS = Date.UTC(2026, 0, 1);
+
+/**
+ * Primer `seq` de los subtítulos: décimas de segundo desde el 1/1/2026. Si el worker se reinicia y la sesión se
+ * recupera con otro `start`, los `seq` siguen creciendo: el almacén del cliente descarta finales con un `seq` ya
+ * visto y parciales con `seq` ≤ al último final (packages/realtime-client/src/livekit/captions-store.ts). Margen: un
+ * segmento cada 100 ms por idioma (en la práctica hay uno cada pocos segundos).
+ */
+export function seqBase(now: number): number {
+  return Math.max(0, Math.floor((now - SEQ_EPOCH_MS) / 100));
+}
 
 /** Lo que va al carril: el texto que se dice (quizá condensado) y el del subtítulo (el original). */
 type LaneSeg = Segment<TargetLang> & { speed: number; trimKeepMs: number | null; captionText: string };
@@ -60,7 +73,8 @@ export interface LiveKitIoOptions {
 
 interface LangPipe {
   lang: TargetLang;
-  stream: SttTranslateStream | null;
+  stt: SttSupervisor | null;
+  sttState: SupervisorState;
   streamStartWallMs: number | null;
   segmenter: Segmenter;
   publisher: LangPublisher;
@@ -83,7 +97,12 @@ export class LiveKitIo implements SessionIo {
   private guide: GuideAudioInput | null = null;
   private listeners: ListenerCounter | null = null;
   private ctx: SessionIoContext | null = null;
-  private esStream: SttTranslateStream | null = null;
+  private esStt: SttSupervisor | null = null;
+  private esState: SupervisorState = 'ok';
+  private timeouts: SessionTimeouts | null = null;
+  private connectedAt = 0;
+  private warnedMaxDuration = false;
+  private guideLost = false;
   private esStreamStartWallMs: number | null = null;
   private esSegmenter: Segmenter | null = null;
   private readonly pipes = new Map<TargetLang, LangPipe>();
@@ -120,21 +139,27 @@ export class LiveKitIo implements SessionIo {
     this.room = room;
     this.log.info({ room: room.name }, 'conectado a la sala');
 
+    const firstSeq = seqBase(this.now());
     // Pistas tr-{lang} publicadas al arrancar (silencio hasta que haya voz) para que la suscripción sea inmediata.
     for (const lang of req.targetLangs) {
       const publisher = new LangPublisher(lang);
       await publisher.publish(room);
       const pipe: LangPipe = {
         lang,
-        stream: null,
+        stt: null,
+        sttState: 'ok',
         streamStartWallMs: null,
         segmenter: createSegmenter({
+          firstSeq,
           lang,
           now: this.now,
           uplinkMs: this.opts.uplinkMs,
           streamStartWallMs: () => pipe.streamStartWallMs,
           onPartial: (p) => void this.publishPartial(p),
-          onSegment: (s) => this.onTargetSegment(pipe, s),
+          onSegment: (s) => {
+            this.onTargetSegment(pipe, s);
+            pipe.stt?.onSegmentCut(s.srcEndWallMs);
+          },
         }),
         publisher,
         lane: null,
@@ -158,29 +183,76 @@ export class LiveKitIo implements SessionIo {
     this.applyLazy(this.lazy.start());
     // Subtítulos en español: mismas reglas, texto del original, sin TTS.
     this.esSegmenter = createSegmenter({
+      firstSeq,
       lang: 'es',
       textFrom: 'original',
       now: this.now,
       uplinkMs: this.opts.uplinkMs,
       streamStartWallMs: () => this.esStreamStartWallMs,
       onPartial: (p) => void this.publishPartial(p),
-      onSegment: (s) => void this.publishCaption(this.caption(s, 'final')),
+      onSegment: (s) => {
+        void this.publishCaption(this.caption(s, 'final'));
+        this.esStt?.onSegmentCut(s.srcEndWallMs);
+      },
     });
 
     // Flujos de STT: `es` + uno por destino.
     const base = { sampleRate: 16000 as const, glossary: req.glossary, context: req.tourContext };
-    const es = await this.opts.engines.stt.open({ ...base, targetLang: null });
+    // Cada flujo con su supervisor (B11): errores de §8.7, reaperturas y rotación preventiva a los 235 min.
+    const supervise = (
+      key: string,
+      targetLang: TargetLang | null,
+      push: (t: SttTokens) => void,
+      seg: () => Segmenter | null,
+    ) =>
+      new SttSupervisor({
+        key,
+        open: () => this.opts.engines.stt.open({ ...base, targetLang }),
+        onTokens: push,
+        onStreamStart: (wall) => {
+          if (targetLang === null) this.esStreamStartWallMs = wall;
+          else {
+            const pipe = this.pipes.get(targetLang);
+            if (pipe) pipe.streamStartWallMs = wall;
+          }
+        },
+        onDiscontinuity: () => seg()?.flush('flush'),
+        onState: (st) => {
+          if (targetLang === null) this.esState = st;
+          else {
+            const pipe = this.pipes.get(targetLang);
+            if (pipe) pipe.sttState = st;
+          }
+          this.log.warn({ stream: key, state: st }, 'estado del flujo de STT');
+          this.publishStatusNow();
+        },
+        onError: (e, action) => {
+          this.onEngineError(key, e.engine, e.code, e.message);
+          this.log.warn({ stream: key, code: e.code, action: action.kind }, 'error de STT');
+        },
+        now: this.now,
+        uplinkMs: this.opts.uplinkMs,
+      });
+    this.esStt = supervise(
+      'es',
+      null,
+      (t) => this.esSegmenter?.push(t),
+      () => this.esSegmenter,
+    );
+    await this.esStt.start();
     this.cost.meter.openStream('es');
-    es.on('tokens', (t) => this.esSegmenter?.push(t));
-    es.on('error', (e) => this.onEngineError('es', e.engine, e.code, e.message));
-    this.esStream = es;
     for (const pipe of this.pipes.values()) {
-      const stream = await this.opts.engines.stt.open({ ...base, targetLang: pipe.lang });
+      pipe.stt = supervise(
+        pipe.lang,
+        pipe.lang,
+        (t) => pipe.segmenter.push(t),
+        () => pipe.segmenter,
+      );
+      await pipe.stt.start();
       this.cost.meter.openStream(pipe.lang);
-      stream.on('tokens', (t) => pipe.segmenter.push(t));
-      stream.on('error', (e) => this.onEngineError(pipe.lang, e.engine, e.code, e.message));
-      pipe.stream = stream;
     }
+    this.connectedAt = this.now();
+    this.timeouts = new SessionTimeouts(req.limits.maxDurationMin * 60_000, this.now);
 
     this.control = new SessionControl(
       {
@@ -342,11 +414,11 @@ export class LiveKitIo implements SessionIo {
     await this.guide?.close();
     for (const p of this.pipes.values()) {
       p.lane?.close();
-      await p.stream?.close().catch(() => undefined);
+      await p.stt?.close().catch(() => undefined);
       this.cost.meter.closeStream(p.lang);
       await p.publisher.close(this.room);
     }
-    await this.esStream?.close().catch(() => undefined);
+    await this.esStt?.close().catch(() => undefined);
     this.cost.meter.closeStream('es');
     this.cost.sync();
     this.listeners?.close();
@@ -360,11 +432,14 @@ export class LiveKitIo implements SessionIo {
 
   snapshot(): IoSnapshot {
     const langs: StatusEvent['langs'] = {};
-    let anyDegraded = false;
+    let anyDegraded = this.esState === 'degraded' || this.esState === 'down-all';
     let anyLagHigh = false;
+    const allDown = this.esState === 'down-all' || [...this.pipes.values()].some((p) => p.sttState === 'down-all');
     for (const p of this.pipes.values()) {
       const queueMs = p.lane ? p.lane.queuedMs() : p.publisher.queuedMs();
-      const degraded = p.lane?.degraded === true;
+      // Sin STT del idioma (o sin saldo) tampoco hay voz: `degraded` (los oyentes pasan a la voz original).
+      const sttDown = allDown || p.sttState === 'degraded';
+      const degraded = p.lane?.degraded === true || sttDown;
       const voiced = p.lane !== null;
       anyDegraded ||= degraded;
       // Aviso al guía (§8.5): algún idioma con voz en N3 durante > 3 s.
@@ -388,6 +463,7 @@ export class LiveKitIo implements SessionIo {
     }
     let alert: StatusEvent['alert'] = 'none';
     if (anyDegraded) alert = 'engine_error';
+    else if (this.guideLost) alert = 'guide_lost';
     else if (anyLagHigh) alert = 'lag_high';
     return {
       guide: this.guide?.state() ?? { connected: false, micPublished: false, speaking: false },
@@ -427,15 +503,8 @@ export class LiveKitIo implements SessionIo {
   private onAudio(pcm: Int16Array, wallMs: number): void {
     if (this.sessionPaused || !this.micActive) return;
     if (this.guide?.state().speaking) this.speakingMs += (pcm.length * 1000) / 16000;
-    if (this.esStream) {
-      this.esStreamStartWallMs ??= wallMs;
-      this.esStream.write(pcm);
-    }
-    for (const p of this.pipes.values()) {
-      if (!p.stream) continue;
-      p.streamStartWallMs ??= wallMs;
-      p.stream.write(pcm);
-    }
+    this.esStt?.write(pcm, wallMs);
+    for (const p of this.pipes.values()) p.stt?.write(pcm, wallMs);
   }
 
   private onMicChange(active: boolean): void {
@@ -448,7 +517,7 @@ export class LiveKitIo implements SessionIo {
   /** Flujos en pausa si el guía pausa o su micro no está activo (BRIEFING §8.2.4). */
   private syncStreams(): void {
     const run = !this.sessionPaused && this.micActive;
-    for (const s of [this.esStream, ...[...this.pipes.values()].map((p) => p.stream)]) {
+    for (const s of [this.esStt, ...[...this.pipes.values()].map((p) => p.stt)]) {
       if (!s) continue;
       if (run) s.resume();
       else s.pause();
@@ -459,6 +528,41 @@ export class LiveKitIo implements SessionIo {
     this.esSegmenter?.tick();
     for (const p of this.pipes.values()) p.segmenter.tick();
     if (this.lazy) this.applyLazy(this.lazy.tick());
+    this.esStt?.tick();
+    for (const p of this.pipes.values()) p.stt?.tick();
+    this.checkTimeouts();
+  }
+
+  /** Guía perdido (> 3 s sin micro), abandono (10 min sin guía ni oyentes) y aviso de duración máxima (B11). */
+  private checkTimeouts(): void {
+    if (!this.timeouts || !this.guide || !this.listeners) return;
+    const g = this.guide.state();
+    let listeners = this.listeners.get('es');
+    for (const p of this.pipes.values()) listeners += this.listeners.get(p.lang);
+    const d = this.timeouts.evaluate({
+      guideConnected: g.connected,
+      micPublished: g.micPublished && !this.sessionPaused,
+      listeners,
+      elapsedMs: this.now() - this.connectedAt,
+    });
+    // En pausa el micro puede estar silenciado a propósito: no es "guía perdido".
+    const lost = d.guideLost && !this.sessionPaused;
+    if (lost !== this.guideLost) {
+      this.guideLost = lost;
+      this.publishStatusNow();
+    }
+    if (d.nearMaxDuration && !this.warnedMaxDuration) {
+      this.warnedMaxDuration = true;
+      this.log.warn(
+        { maxDurationMin: this.opts.req.limits.maxDurationMin },
+        'quedan 10 min para el máximo de la sesión',
+      );
+    }
+    if (d.guideTimeout) {
+      this.log.warn('10 min sin guía y sin oyentes: fin de la sesión');
+      this.timeouts = null;
+      this.ctx?.end('guide_timeout');
+    }
   }
 
   private flushSegments(): void {

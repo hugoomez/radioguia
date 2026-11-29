@@ -57,6 +57,8 @@ export interface SegmenterOptions<L extends Lang = Lang> {
   onSegment: (s: Segment<L>) => void;
   /** Umbrales distintos de los de §8.4 (para el ajuste de B15). Por defecto, `SEGMENTER`. */
   thresholds?: Partial<Pick<typeof SEGMENTER, 'clauseMinChars' | 'maxChars' | 'silenceMs' | 'partialThrottleMs'>>;
+  /** Primer `seq` (0 por defecto). El worker lo saca del reloj para que siga creciendo tras un reinicio. */
+  firstSeq?: number;
 }
 
 export interface Segmenter {
@@ -82,7 +84,7 @@ function isEndToken(text: string): boolean {
 export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segmenter {
   const textFrom = opts.textFrom ?? 'translation';
   const T = { ...SEGMENTER, ...opts.thresholds };
-  let seq = 0;
+  let seq = opts.firstSeq ?? 0;
   let finalText = '';
   let partialText = '';
   let spanStart: number | null = null;

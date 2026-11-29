@@ -12,7 +12,8 @@ import type { CallbackClient } from '../http/callback';
 import type { Logger } from '../log';
 
 export type SessionState = StatusEvent['state'];
-export type StopReason = 'guide_ended' | 'admin' | 'timeout';
+/** `guide_timeout` es interno (10 min sin guía ni oyentes, B11); la API HTTP solo acepta los tres primeros. */
+export type StopReason = 'guide_ended' | 'admin' | 'timeout' | 'guide_timeout';
 export type EndedReason = WorkerSummary['endedReason'];
 
 const TRANSITIONS: Record<SessionState, readonly SessionState[]> = {
@@ -40,6 +41,8 @@ export interface SessionIoContext {
   control(action: 'pause' | 'resume'): void;
   /** Un oyente marcó un subtítulo (`rg.flag.v1`). */
   flag(): void;
+  /** La E/S pide terminar la sesión (p. ej. `guide_timeout`). */
+  end(reason: StopReason): void;
 }
 
 /** Datos en vivo que la E/S añade al `status` y al resumen. */
@@ -159,6 +162,9 @@ export class TourSession {
         },
         flag: () => {
           this.flags += 1;
+        },
+        end: (reason) => {
+          void this.stop(reason);
         },
       });
     } catch (err) {
