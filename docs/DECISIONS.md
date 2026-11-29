@@ -102,3 +102,40 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Botones**: alto por defecto 48 px (`h-12`), `lg` 56 px, `xl` 64 px; el principal deshabilitado pasa a `--surface-2` (no coral al 50 %).
 - **Capturas**: `e2e/specs/ui/visual.spec.ts` corre solo en el proyecto `projector` de Playwright (cada test crea su contexto con tamaño y tema); en CI, solo los estados `core` de `routes.ts`; `pnpm shots` (que ahora apunta a esta spec) los recorre todos. `e2e/specs/shots.spec.ts` de la fase común sigue existiendo, pero ya no lo lanza `pnpm shots`.
 - **Playwright MCP** no arranca en la máquina del Humano 1 (pide Google Chrome instalado en `C:\Users\…\Chrome\Application`). La revisión §3.0 se hace con un script local que usa el Chromium de `@playwright/test` (mismas capturas y consola). Si un humano instala Chrome, el MCP vuelve a funcionar sin cambios.
+
+### [2026-11-29] B · Motor Soniox STT + traducción (B04)
+- **WebSocket propio (`ws` 8.22) en vez de `@soniox/node`**. El plan lo permite. La documentación del SDK no deja verificar versión ni tipos (npm respondió 403) y no hay clave para probarlo. Con un cliente propio controlamos la clave en la cabecera `Authorization: Bearer` (el `api_key` del mensaje de inicio está obsoleto y se rechazará desde el 15/01/2027), el *keepalive* y el cierre, y se prueba entero contra un servidor falso. `ws` se fija en `~8.22.2` (la 8.23.1 tenía 2 días).
+- **Protocolo** (docs.soniox.com, leído el 29/11/2026):
+  - El audio va en tramas binarias `pcm_s16le`.
+  - Fin del audio: trama de **texto** vacía; se espera a `finished: true` (máx. 3 s).
+  - `{"type":"keepalive"}` si pasan 5 s sin enviar nada (el *idle timeout* es de 20 s).
+  - `pause()` deja de enviar audio y manda `{"type":"finalize"}` (lo mismo que hace el SDK) para cerrar lo pendiente.
+  - Las respuestas que llegan en el mismo instante de la conexión se guardan y se entregan al flujo; no se pierden.
+- **Tokens**: `translation_status: "translation"` va a la traducción (sin tiempos). `original`, `none` o ausente (flujo `es`) van al original. `none` = algo que el guía dijo y que Soniox no traduce: cuenta para los tiempos del segmento, no para el texto traducido. `<end>` final es endpoint; `<fin>` (fin de `finalize`) también. Un token original sin tiempos usa el último `end_ms` final.
+- **Errores**: la trama `error_code` / `error_type` se convierte en `EngineError` con `retryable` para 408, 413, 500 y 503 (§8.7). Un cierre inesperado del WebSocket es `closed` (reintentable). La reapertura y el paso a `degraded` son B11.
+- **Contexto**: `general` (domain, city, topic), `text` (descripción, recortada a 4 000 caracteres por el límite de ~10 000), `terms` sin duplicados y, solo en destinos, `translation_terms` con `source = target` si el término no tiene traducción para ese idioma.
+- **Grabación**: `SONIOX_RECORD=1` guarda cada mensaje del servidor (nunca audio) en `apps/translator/test/fixtures/soniox/recorded/<client_reference_id>.jsonl`.
+- **`rg_stt_token_latency_ms{stream}`**: recepción − (hora del primer audio enviado + `end_ms`) por token original final.
+- **Sin clave** (BLOCKERS B04, issue #21): se publica `engine.soniox.stt.parser`, no `engine.soniox.stt`. Con la clave, en local `STT_ENGINE=soniox-cascade TTS_PROVIDER=mock` ya usa Soniox para STT y el TTS mock hasta B05.
+
+### [2026-11-29] A · Base de datos (A01)
+- **Drizzle 0.45 + postgres.js 4** con `prepare: false` (vale para Postgres local y para la URL *pooled* de Neon). Migraciones con el *migrator* de `drizzle-orm` (`pnpm db:migrate` → `packages/db/scripts/migrate.ts`), no con `drizzle-kit migrate`: el mismo código lo usan los tests y la CI.
+- **better-auth 1.7.28** (no 1.7.29: tiene menos de un día y pnpm exige `minimumReleaseAge`). Tablas generadas con `pnpm --filter @radioguia/db auth:generate` desde `scripts/auth-gen.config.ts`; las de Better Auth usan `timestamp` sin zona (lo que genera su CLI), las nuestras `timestamptz`.
+- **Columna extra `glossary_term.position`** (no está en §7): conserva el orden en que el guía escribió los términos, porque `PUT glossary` los inserta todos a la vez.
+- **Índice extra** `broadcast_session (join_code, created_at desc)` para `GET /join/:code` (sesión activa más reciente o última terminada).
+- **Seed** con los mismos IDs que el modo simulado (`u1demo000000`, `tourdemo0001`, guía "Lucía"); el glosario se lee de `fixtures/glossary/oviedo.json` (ya existe, no hace falta `seed-glossary.ts`). La contraseña se guarda con `hashPassword` de `better-auth/crypto` en una cuenta `credential`, así que el usuario demo entra con el login normal.
+- **Tests con Postgres**: `packages/db/test/schema.test.ts` crea una BD vacía por ejecución, migra desde cero y la borra. Se salta sin `DATABASE_URL` salvo en CI, donde falla. `turbo.json` pasa `DATABASE_URL`, `LIVEKIT_*` y los secretos de CI a `test` con `passThroughEnv` (modo estricto de Turbo 2).
+
+### [2026-11-29] A · Autenticación del guía (A02)
+- **Better Auth se crea al primer uso** (`getAuth()` en `src/server/auth.ts`), no al importar: `next build` no necesita secretos ni BD. Las variables se leen con `src/server/env.ts`; fuera de producción hay valores de desarrollo no secretos (`dev-…-not-real`), en producción faltar una es un error.
+- **Registro:** Better Auth pide `name`; se usa como `displayName`. El perfil (`guide_profile`, plan `guia`) se crea en el *hook* `user.create.after` y, de respaldo, en el primer `GET /me`. La ciudad se guarda con `PATCH /me` (lo hará `HttpApiClient.signUp` en A07).
+- **Sesión de 30 días** con `cookieCache` de 5 min; `minPasswordLength: 8`; `REQUIRE_EMAIL_VERIFICATION=false` por defecto.
+- **`/app/**`:** `guideProxy` (en `src/server/guide-proxy.ts`) solo mira si existe la cookie (sin BD) y redirige a `/entrar?next=`. Falta enchufarlo en `src/proxy.ts` (BLOCKERS A02, issue #25).
+- **Tests de route handlers** con una BD efímera por fichero (`src/server/testing/test-db.ts`); la CI del job `e2e` ahora ejecuta `pnpm db:migrate && pnpm db:seed` antes de arrancar la web.
+
+### [2026-11-29] A · API de tours y glosario (A03)
+- **`POST /tours/clone-demo`** es la ruta principal; `POST /tours/:tourId/clone-demo` (forma de §6.2) existe y llama a la misma función ignorando `:tourId`. Copia el tour del *seed* (`tourdemo0001`) con su glosario; sin *seed*, copia solo los datos del tour (sin glosario).
+- **`GET /tours`** no devuelve archivados; `GET/PATCH /tours/:id` de un tour archivado → 404. `lastSessionAt` = `created_at` de su sesión más reciente.
+- **Cuota de idiomas** (`PLAN_LIMITS.maxTargetLangs`) en `createTour`, `updateTour` (si cambia `targetLangs`) y `clone-demo` → 402 `QUOTA_EXCEEDED` con `details: { plan, maxTargetLangs }`. Para `free` (no especificado en §7) se usa 5: no traduce de todos modos.
+- **`json(data, schema)`** valida la salida: fuera de producción lanza (fallo nuestro → 500 en tests); en producción lo registra y responde.
+- **`@radioguia/db`**: el índice no exporta migraciones ni *seed* (leen ficheros del disco y Turbopack no los resuelve); van por `@radioguia/db/migrate` y `@radioguia/db/seed`.

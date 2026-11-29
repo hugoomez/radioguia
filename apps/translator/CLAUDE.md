@@ -1,6 +1,6 @@
 # apps/translator — instrucciones para agentes
 
-Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, `@soniox/node`. Diseño en docs/BRIEFING.md §3, §6.3–§6.7 y §8; plan en docs/plans/B-AI-PIPELINE.md.
+Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, `ws` (cliente propio de Soniox; ver DECISIONS B04). Diseño en docs/BRIEFING.md §3, §6.3–§6.7 y §8; plan en docs/plans/B-AI-PIPELINE.md.
 
 - Sin base de datos y sin estado persistente: todo llega en `POST /v1/sessions/:id/start` (`StartSessionRequestSchema`) y las métricas vuelven por HTTP al `callback`.
 - La lógica de decisión (segmentar, velocidad, descartes, coste) va en `packages/pipeline` como funciones puras con reloj inyectable; aquí solo E/S.
@@ -15,3 +15,4 @@ Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, 
 - Integración con LiveKit (B02): `pnpm infra:up` y `pnpm --filter @radioguia/translator test:integration`. No corre en el job `test` de la CI (no tiene LiveKit).
 - A mano: `pnpm --filter @radioguia/translator dev`, luego `pnpm --filter @radioguia/translator dev:start -- --langs en,fr,de` y `pnpm fake-guide -- --session <id>`.
 - Motores mock: el guion de `MockStt` está en `test/fixtures/catedral-script.json` (derivado de `fixtures/captions/demo-catedral.json`).
+- Soniox STT: unitarias con respuestas sintéticas y un servidor WebSocket falso (`test/soniox-stt.test.ts`). Prueba real (a mano, con clave y `fixtures/audio/catedral-es-60s.wav`): `SONIOX_LIVE_TEST=1 SONIOX_RECORD=1 pnpm --filter @radioguia/translator test -- soniox-stt`.

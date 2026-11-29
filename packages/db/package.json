@@ -5,17 +5,31 @@
   "description": "Esquema Drizzle, migraciones y seed",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./migrate": "./src/migrate.ts",
+    "./seed": "./src/seed.ts"
   },
   "scripts": {
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "node -e \"console.log('Pendiente: drizzle-kit generate (A)')\"",
-    "db:migrate": "node -e \"console.log('Pendiente: drizzle-kit migrate (A)')\"",
-    "db:seed": "node -e \"console.log('Pendiente: seed del tour de Oviedo (A)')\""
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "auth:generate": "pnpm dlx auth@1.7.28 generate --config scripts/auth-gen.config.ts --output src/auth-schema.ts --yes && biome format --write src/auth-schema.ts"
   },
   "devDependencies": {
-    "@radioguia/config": "workspace:*"
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "better-auth": "^1.7.28",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15"
+  },
+  "dependencies": {
+    "@radioguia/contracts": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "nanoid": "^6.0.2",
+    "postgres": "^4.1.1",
+    "zod": "^4.6.7"
   }
 }
