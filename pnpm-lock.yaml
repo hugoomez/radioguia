@@ -282,6 +282,9 @@ importers:
       '@radioguia/contracts':
         specifier: workspace:*
         version: link:../contracts
+      livekit-client:
+        specifier: ^2.25.0
+        version: 2.25.0(@types/dom-mediacapture-record@1.0.22)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -323,10 +326,26 @@ importers:
         version: link:../../packages/config
 
   tools/latency:
+    dependencies:
+      '@livekit/rtc-node':
+        specifier: ^1.2.3
+        version: 1.2.3
+      '@radioguia/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      livekit-server-sdk:
+        specifier: ^2.20.1
+        version: 2.20.1
     devDependencies:
       '@radioguia/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@types/node':
+        specifier: ^24.19.4
+        version: 24.19.4
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   tools/loadtest:
     devDependencies:
