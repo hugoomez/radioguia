@@ -11,7 +11,7 @@ test('landing, /design, oyente y proyector cargan sin errores de consola', async
   await page.goto(`/design?k=${DESIGN_KEY}`);
   await expect(page.getByRole('heading', { name: 'Señal sobre piedra' })).toBeVisible();
 
-  await page.goto('/l/OVIEDO?mock=demo&mute=1&speed=4');
+  await page.goto('/l/OVIEDO?mock=demo&mute=1&speed=4&lang=es');
   await expect(page.getByTestId('listener-status')).toHaveText('ready');
   await page.getByRole('button', { name: 'Empezar a escuchar' }).click();
   await expect(page.getByTestId('listener-status')).toHaveText('live', { timeout: 15_000 });
