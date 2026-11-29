@@ -240,6 +240,13 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Backfill** ya se pide al conectar y al cambiar de idioma (`backfill.ts`); la reconexión completa con token nuevo y el reloj llegan en A12.
 - **Prueba de integración en navegador** pendiente de que C elija el driver por `NEXT_PUBLIC_MOCK_REALTIME` (issue #35); se cubre en los e2e de A14. Los tests de A09 son unitarios con un `Room` falso.
 
+### [2026-11-29] A · Driver LiveKit del guía (A10)
+- **Una sola pista de micrófono**: el *preflight* la crea con `createLocalAudioTrack` (§6.6) y `goLive` publica esa misma (`MIC_PUBLISH`: `guide-mic`, `dtx`, `red`, `AudioPresets.speech`). Así el permiso y el nivel se prueban con el micro que luego se emite.
+- **Preflight**: `mic_level` (más de −40 dBFS 300 ms seguidos, hasta 10 s), `livekit` (llama a `startSession`, conecta y da el tiempo de conexión en `detail`) y `worker` (`status` live o paused ≤ 8 s) van en paralelo; `wake_lock` solo avisa (`warn`). `ready` si 1–4 están en `ok`; si no, `error` y se puede repetir.
+- **`speaking` local**: > −45 dBFS 200 ms para empezar, 400 ms por debajo para terminar (histéresis). `micLevel` = dBFS mapeado de −60..0 a 0..1.
+- **Vigilante**: sin `status` 10 s → `worker_down` y `startSession` (idempotente) cada 10 s; el primer `status` lo devuelve a su estado.
+- **`end()`**: `ending` → `endSession` → espera `status.ended` ≤ 6 s → para el micro, desconecta y `ended`.
+- **Reconexión básica**: `Disconnected` no pedido → token nuevo (`token/guide`) y vuelve a publicar el micro; A12 añade la espera escalonada.
 ### [2026-11-29] B · Motor Soniox TTS y carril de voz (B05)
 - **Protocolo** (docs.soniox.com, *TTS WebSocket API*, leído el 29/11/2026), con el mismo cliente `ws` que B04:
   - una conexión por idioma (clave en `Authorization: Bearer`), abierta en `warm()`/`prewarm` o al primer segmento;
