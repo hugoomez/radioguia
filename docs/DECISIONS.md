@@ -204,3 +204,8 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Resumen idempotente**: se guarda solo si `summary` estaba vacío (`UPDATE … WHERE summary IS NULL`); los reintentos del worker no duplican consumo ni transcripción. La transcripción (`transcript_segment`) solo si `tour.save_transcript`. El borrado a los 30 días queda pendiente (cron) — no afecta a la demo.
 - **Webhook**: `WebhookReceiver` con `LIVEKIT_API_KEY/SECRET`; firma inválida → 401. `participant_left` de `translator` con la sesión `live|paused` → `start` al worker (3 × 1 s); `room_finished` → `ended` si no lo estaba. Responde `{ ok, outcome }`.
 - **Métricas** de una sesión inexistente → 404; `sessionId` del cuerpo distinto del de la URL → 400.
+
+### [2026-11-29] A · E2E de tiempo real (A14)
+- **`?rt=livekit|mock`** en la URL fuerza el driver de `@radioguia/realtime-client` (si no está, manda la prop `driver`). Permite probar los drivers LiveKit con las pantallas actuales mientras `realtime-root.tsx` (de C) siga en `mock` (issue #35), y depurar en un móvil real sin redesplegar.
+- **Arnés** (`e2e/harness/api.ts`): cada test registra un guía nuevo, crea tour (`en`, `fr`, `de`) y sesión por la API, y la abre (el `mock-translator` del job e2e entra en la sala y reproduce la línea de tiempo en bucle). Los selectores usan `getByTestId(...).filter({ visible: true })` (Next 16 deja copias ocultas de la ruta: issue #38). `testids.ts` lista los `data-testid` que A usa.
+- **Escenarios**: E2+E3 (`listener-android`, `listener-ios`), E4 (`listener-android`, `context.setOffline` 5 s), E6 + replay sin red (`projector`), E7 (código inexistente y `scheduled`; la sala llena se prueba en la API), guía con micro falso (`guide`). E1 y E5 dependen de las pantallas de C.
