@@ -77,14 +77,27 @@ describe('audio', () => {
     expect(rms(new Int16Array([1000, -1000]))).toBe(1000);
   });
 
-  it('GapDetector cuenta pausas de 200 ms a 1,5 s entre tramas con energía', () => {
+  it('GapDetector cuenta silencios > 200 ms solo dentro de los segmentos anunciados', () => {
     const g = new GapDetector();
+    g.segment(0, 3000);
+    g.segment(2000, 1000); // encadenado: 3000–4000
     for (let t = 0; t <= 1000; t += 20) g.frame(t, true);
-    g.frame(1300, true); // hueco de 300 ms
-    g.frame(1320, false);
-    g.frame(4000, true); // silencio largo del guía: no cuenta
-    g.frame(4150, true);
+    g.frame(1400, true); // corte de 400 ms en mitad del segmento: cuenta
+    for (let t = 1420; t <= 4000; t += 20) g.frame(t, true);
+    g.frame(4600, true); // pausa entre segmentos (fuera de ventana): no cuenta
     expect(g.gaps).toBe(1);
+  });
+
+  it('GapDetector: sin segmentos no cuenta nada y reset() olvida el silencio del corte', () => {
+    const g = new GapDetector();
+    g.frame(0, true);
+    g.frame(600, true);
+    expect(g.gaps).toBe(0);
+    g.segment(1000, 5000);
+    g.frame(1300, true); // empieza dentro del margen del borde: no cuenta
+    g.reset();
+    g.frame(3000, true); // reconexión: se mide como recuperación
+    expect(g.gaps).toBe(0);
   });
 });
 

@@ -458,3 +458,8 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 
 ### [2026-11-29] A · LiveKit autoalojado de respaldo (A20, extra)
 - Configuración en `infra/livekit/` (no en `infra/fly/`, para que el workflow del worker no la dispare): `livekit.yaml`, `livekit.fly.toml` y los pasos en su README. No se activa: necesita IP v4 dedicada en Fly (coste) y decisión humana.
+
+### [2026-11-29] A · Métricas de la prueba de carga (A15, corrección)
+- La primera ejecución (40 bots, CI) dio **1,18 huecos/min/bot** y **3 bots perdidos** por artefactos de medida: el detector contaba como hueco cada pausa de 200 ms–1,5 s entre segmentos de audio del mock-translator (~9,7 finales/min), y los bots `es` (suscritos a `guide-mic`, que no existe sin guía real) nunca podían "recuperar" audio tras el caos.
+- **Hueco** = silencio > 200 ms dentro de un segmento anunciado por el worker (`caption.audio.plannedStartMs` + `durationMs`, encadenados como en el worker, con 250 ms de margen en los bordes). El silencio de un corte provocado se mide como recuperación, no como hueco (`reset()` al reconectar).
+- **Recuperación** de un bot cuya pista nunca ha sonado = volver a entrar. Una recuperación pendiente al acabar la prueba solo cuenta como bot perdido si lleva > 10 s.

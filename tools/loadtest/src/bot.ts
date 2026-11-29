@@ -28,23 +28,48 @@ export function rms(samples: Int16Array): number {
   return Math.sqrt(sum / Math.max(1, samples.length));
 }
 
+/** Margen en los bordes de cada segmento (la estimación `plannedStartMs` y la red no son exactas). */
+export const SEGMENT_EDGE_MS = 250;
+
 /**
- * Detector de huecos: cuenta las pausas > GAP_MS entre tramas con energía, pero solo si llega energía de nuevo
- * dentro de `maxSilenceMs` (una pausa larga es silencio del guía, no un corte). Puro y testeable.
+ * Detector de huecos: un silencio > GAP_MS entre tramas con energía solo cuenta si cae DENTRO de un segmento de
+ * audio anunciado por el worker (`caption.audio`: `plannedStartMs` + `durationMs`, ya en el reloj local). Las
+ * pausas entre segmentos son silencio normal, no cortes. Los segmentos se encadenan como en el worker (uno empieza
+ * cuando acaba el anterior). Sin segmentos anunciados (p. ej. `guide-mic`) no cuenta nada. Puro y testeable.
  */
 export class GapDetector {
   gaps = 0;
   private lastEnergyAt: number | null = null;
-  constructor(private readonly maxSilenceMs = 1500) {}
+  private windows: [number, number][] = [];
+
+  segment(startMs: number, durationMs: number) {
+    const prevEnd = this.windows.at(-1)?.[1] ?? Number.NEGATIVE_INFINITY;
+    const s = Math.max(startMs, prevEnd);
+    this.windows.push([s, s + durationMs]);
+    if (this.windows.length > 200) this.windows.splice(0, this.windows.length - 200);
+  }
+
   frame(atMs: number, energetic: boolean) {
     if (!energetic) return;
-    if (this.lastEnergyAt !== null) {
-      const d = atMs - this.lastEnergyAt;
-      if (d > GAP_MS && d < this.maxSilenceMs) this.gaps += 1;
+    if (this.lastEnergyAt !== null && atMs - this.lastEnergyAt > GAP_MS) {
+      const from = this.lastEnergyAt;
+      const inside = this.windows.some(([s, e]) => {
+        const overlap = Math.min(atMs, e - SEGMENT_EDGE_MS) - Math.max(from, s + SEGMENT_EDGE_MS);
+        return overlap > GAP_MS;
+      });
+      if (inside) this.gaps += 1;
     }
     this.lastEnergyAt = atMs;
   }
+
+  /** Tras una reconexión: el silencio del corte ya se mide como recuperación, no como hueco. */
+  reset() {
+    this.lastEnergyAt = null;
+  }
 }
+
+/** Una recuperación pendiente al terminar la prueba solo es "bot perdido" si lleva más de esto sin resolverse. */
+export const RECOVERY_GRACE_MS = 10_000;
 
 export interface BotOptions {
   api: string;
@@ -126,6 +151,10 @@ export class ListenerBot {
         this.result.joined = true;
         this.result.joinMs = this.connectedAt - t0;
       }
+      this.gaps.reset();
+      // Sin audio que esperar (su pista no ha sonado nunca, p. ej. `guide-mic` sin guía real): volver a entrar ya
+      // es recuperarse.
+      if (this.result.firstAudioMs === null && this.pendingRecoveryFrom !== null) this.markRecovered(Date.now());
       void this.syncClock();
       return true;
     } catch (err) {
@@ -165,6 +194,8 @@ export class ListenerBot {
     const msg = decodeMessage(payload);
     if (msg?.type !== 'caption' || msg.kind !== 'final' || msg.lang !== this.opts.lang) return;
     this.result.finals += 1;
+    if (msg.audio && !msg.audio.skipped)
+      this.gaps.segment(msg.audio.plannedStartMs - this.offsetMs, msg.audio.durationMs);
     const delay = Date.now() - (msg.emittedAtMs - this.offsetMs);
     if (delay >= 0 && delay < 60_000) this.result.captionDelaysMs.push(delay);
   }
@@ -245,7 +276,8 @@ export class ListenerBot {
     this.stopping = true;
     this.closeActive();
     this.result.gaps = this.gaps.gaps;
-    if (this.pendingRecoveryFrom !== null) this.result.lostAfterChaos = true;
+    if (this.pendingRecoveryFrom !== null && Date.now() - this.pendingRecoveryFrom > RECOVERY_GRACE_MS)
+      this.result.lostAfterChaos = true;
     await this.room?.disconnect().catch(() => undefined);
     this.room = null;
   }
