@@ -32,15 +32,44 @@ export function isTerminal(state: SessionState): boolean {
   return state === 'ended' || state === 'error';
 }
 
-/** E/S de la sesión. B02 la implementa con LiveKit y los motores; por defecto no hace nada. */
+/** Lo que la E/S puede pedir a la sesión. */
+export interface SessionIoContext {
+  /** `StatusEvent` actual (incluye lo que aporta `SessionIo.snapshot`). */
+  status(): StatusEvent;
+  /** Orden del guía por `rg.control.v1` (`flush` lo resuelve la propia E/S). */
+  control(action: 'pause' | 'resume'): void;
+  /** Un oyente marcó un subtítulo (`rg.flag.v1`). */
+  flag(): void;
+}
+
+/** Datos en vivo que la E/S añade al `status` y al resumen. */
+export interface IoSnapshot {
+  guide: StatusEvent['guide'];
+  sourceListeners: number;
+  langs: StatusEvent['langs'];
+  speakingSec: number;
+  alert?: StatusEvent['alert'];
+}
+
+export interface IoSummary {
+  speakingSec: number;
+  sourceListenersPeak: number;
+  langs: WorkerSummary['langs'];
+}
+
+/** E/S de la sesión (LiveKit + motores, src/session/LiveKitIo.ts). Por defecto no hace nada. */
 export interface SessionIo {
-  connect(): Promise<void>;
+  connect(ctx: SessionIoContext): Promise<void>;
   prewarm(): Promise<void>;
   pause(): void;
   resume(): void;
   /** Vacía las colas de audio pendientes; debe respetar `signal` (se aborta a los `drainTimeoutMs`). */
   drain(signal: AbortSignal): Promise<void>;
+  /** Se llama después de pasar a `ended` o `error`: publica el último status y sale de la sala. */
   disconnect(): Promise<void>;
+  snapshot?(): IoSnapshot;
+  summary?(): IoSummary;
+  stateChanged?(state: SessionState): void;
 }
 
 export const NOOP_IO: SessionIo = {
@@ -77,6 +106,7 @@ export class TourSession {
   private endedAtMs: number | null = null;
   private maxDurationTimer: NodeJS.Timeout | null = null;
   private stopping: Promise<void> | null = null;
+  private flags = 0;
 
   constructor(private readonly deps: TourSessionDeps) {
     this.req = deps.req;
@@ -101,6 +131,11 @@ export class TourSession {
     this._state = to;
     this.log.info({ from, to }, 'estado de la sesión');
     this.deps.onStateChange?.(this, from, to);
+    try {
+      this.io.stateChanged?.(to);
+    } catch (err) {
+      this.log.warn({ err }, 'stateChanged de la E/S falló');
+    }
     return true;
   }
 
@@ -112,7 +147,16 @@ export class TourSession {
       this.maxDurationTimer.unref();
     }
     try {
-      await this.io.connect();
+      await this.io.connect({
+        status: () => this.stats(),
+        control: (action) => {
+          if (action === 'pause') this.pause();
+          else this.resume();
+        },
+        flag: () => {
+          this.flags += 1;
+        },
+      });
     } catch (err) {
       this.log.error({ err }, 'no se pudo arrancar la sesión');
       await this.fail();
@@ -165,18 +209,18 @@ export class TourSession {
     } finally {
       clearTimeout(timer);
     }
-    await this.safeDisconnect();
     this.endedAtMs = this.now();
     this.transition('ended');
+    await this.safeDisconnect();
     await this.sendSummary();
   }
 
   private async fail(): Promise<void> {
     this.endedReason = 'error';
     this.clearTimers();
+    this.endedAtMs = this.now();
     this.transition('error');
     await this.safeDisconnect();
-    this.endedAtMs = this.now();
     await this.sendSummary();
   }
 
@@ -197,8 +241,18 @@ export class TourSession {
     return Math.max(0, Math.round(((this.endedAtMs ?? this.now()) - this.startedAtMs) / 1000));
   }
 
-  /** `StatusEvent` actual (los valores de retraso, cola y coste los rellena el pipeline a partir de B02). */
+  private ioSnapshot(): IoSnapshot | null {
+    try {
+      return this.io.snapshot?.() ?? null;
+    } catch (err) {
+      this.log.warn({ err }, 'snapshot de la E/S falló');
+      return null;
+    }
+  }
+
+  /** `StatusEvent` actual: estado y tiempos de la sesión + datos en vivo de la E/S. */
   stats(): StatusEvent {
+    const snap = this.ioSnapshot();
     const langs: StatusEvent['langs'] = {};
     for (const lang of this.req.targetLangs) {
       const captionsOnly = this.req.limits.captionsOnly;
@@ -221,18 +275,24 @@ export class TourSession {
       atMs: this.now(),
       state: this._state,
       ...(this.endedReason ? { endedReason: this.endedReason } : {}),
-      guide: { connected: false, micPublished: false, speaking: false },
-      sourceListeners: 0,
-      langs,
-      alert: this._state === 'error' ? 'engine_error' : 'none',
+      guide: snap?.guide ?? { connected: false, micPublished: false, speaking: false },
+      sourceListeners: snap?.sourceListeners ?? 0,
+      langs: { ...langs, ...snap?.langs },
+      alert: this._state === 'error' ? 'engine_error' : (snap?.alert ?? 'none'),
       elapsedSec: this.elapsedSec(),
-      speakingSec: 0,
+      speakingSec: snap?.speakingSec ?? 0,
       costUsd: 0,
-      flagsTotal: 0,
+      flagsTotal: this.flags,
     };
   }
 
   summary(): WorkerSummary {
+    let io: IoSummary | null = null;
+    try {
+      io = this.io.summary?.() ?? null;
+    } catch (err) {
+      this.log.warn({ err }, 'summary de la E/S falló');
+    }
     const langs: WorkerSummary['langs'] = {};
     for (const lang of this.req.targetLangs as TargetLang[]) {
       langs[lang] = {
@@ -250,10 +310,10 @@ export class TourSession {
       sessionId: this.id,
       endedReason: this.endedReason ?? 'error',
       durationSec: this.elapsedSec(),
-      speakingSec: 0,
+      speakingSec: io?.speakingSec ?? 0,
       costUsd: 0,
-      sourceListenersPeak: 0,
-      langs,
+      sourceListenersPeak: io?.sourceListenersPeak ?? 0,
+      langs: { ...langs, ...io?.langs },
     };
   }
 

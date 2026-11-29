@@ -75,6 +75,12 @@ importers:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      livekit-server-sdk:
+        specifier: ^2.20.1
+        version: 2.20.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   apps/web:
     dependencies:

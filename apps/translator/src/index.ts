@@ -2,12 +2,14 @@
 import type { StartSessionRequest } from '@radioguia/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from './config';
+import { createEngines } from './engines';
 import { type CallbackClient, createHttpCallback } from './http/callback';
 import { buildServer } from './http/server';
 import { createLogger, type Logger } from './log';
 import { createMetrics, type Metrics } from './metrics/registry';
+import { LiveKitIo } from './session/LiveKitIo';
 import { SessionManager } from './session/SessionManager';
-import { type SessionIo, TourSession } from './session/TourSession';
+import { NOOP_IO, type SessionIo, TourSession } from './session/TourSession';
 
 export const packageName = '@radioguia/translator' as const;
 
@@ -20,7 +22,7 @@ export interface WorkerOptions {
   config: Config;
   logger?: Logger;
   metrics?: Metrics;
-  /** E/S de cada sesión (LiveKit + motores, B02). Por defecto, sin E/S. */
+  /** E/S de cada sesión. Por defecto, LiveKit + los motores que tocan según la configuración. */
   createIo?: (req: StartSessionRequest, log: Logger) => SessionIo;
   createCallback?: (req: StartSessionRequest, log: Logger) => CallbackClient;
   drainTimeoutMs?: number;
@@ -37,13 +39,31 @@ export function createWorker(opts: WorkerOptions): Worker {
   const { config } = opts;
   const logger = opts.logger ?? createLogger(config);
   const metrics = opts.metrics ?? createMetrics();
+  const createIo =
+    opts.createIo ??
+    ((req: StartSessionRequest, log: Logger): SessionIo => {
+      try {
+        const engines = createEngines(req, config);
+        return new LiveKitIo({
+          req,
+          log,
+          metrics,
+          engines,
+          uplinkMs: config.uplinkMs,
+          defaultVoice: config.defaultTtsVoice,
+        });
+      } catch (err) {
+        // Sin motor disponible: la sesión pasa a `error` al arrancar (no un 500 en `start`).
+        return { ...NOOP_IO, connect: () => Promise.reject(err) };
+      }
+    });
   const manager = new SessionManager(
     (req, onStateChange) =>
       new TourSession({
         req,
         log: logger,
         callback: opts.createCallback?.(req, logger) ?? createHttpCallback(req.callback, logger),
-        ...(opts.createIo ? { io: opts.createIo(req, logger) } : {}),
+        io: createIo(req, logger),
         ...(opts.drainTimeoutMs !== undefined ? { drainTimeoutMs: opts.drainTimeoutMs } : {}),
         onStateChange,
       }),

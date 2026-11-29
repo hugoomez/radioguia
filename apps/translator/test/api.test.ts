@@ -146,6 +146,7 @@ describe('API interna del worker (BRIEFING §6.3)', () => {
     expect(res.statusCode).toBe(202);
     expect(res.json()).toEqual({ state: 'ending' });
     await vi.waitFor(() => expect(w.manager.get(sid)?.state).toBe('ended'));
+    await vi.waitFor(() => expect(w.summaries).toHaveLength(1));
     expect(drain).toHaveBeenCalledTimes(1);
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(w.summaries).toHaveLength(1);
@@ -198,7 +199,7 @@ describe('API interna del worker (BRIEFING §6.3)', () => {
     });
     await start(w);
     await vi.waitFor(() => expect(w.manager.get(sid)?.state).toBe('error'));
-    expect(w.summaries[0]?.endedReason).toBe('error');
+    await vi.waitFor(() => expect(w.summaries[0]?.endedReason).toBe('error'));
     fail = false;
     expect((await start(w)).json()).toEqual({ state: 'starting' });
     await vi.waitFor(() => expect(w.manager.get(sid)?.state).toBe('live'));

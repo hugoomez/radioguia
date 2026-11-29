@@ -12,11 +12,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts"
+    "start": "tsx src/main.ts",
+    "test:integration": "LIVEKIT_IT=1 vitest run test/integration",
+    "dev:start": "tsx scripts/dev-start.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*",
-    "@types/node": "^24.19.4"
+    "@types/node": "^24.19.4",
+    "livekit-server-sdk": "^2.20.1",
+    "tsx": "^4.23.15"
   },
   "dependencies": {
     "@livekit/rtc-node": "^1.2.3",

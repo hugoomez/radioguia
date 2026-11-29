@@ -1,0 +1,78 @@
+{
+  "$comment": "Guion del MockStt (plan B §B02.6): texto en español con tiempos (ms desde el inicio del audio) y traducciones. Derivado de fixtures/captions/demo-catedral.json. Sin it/pt: el mock usa el inglés con prefijo.",
+  "durationMs": 58000,
+  "segments": [
+    {
+      "startMs": 1500,
+      "endMs": 5100,
+      "es": "Bienvenidos a la Catedral de San Salvador de Oviedo.",
+      "en": "Welcome to the Cathedral of San Salvador in Oviedo.",
+      "fr": "Bienvenue à la cathédrale San Salvador d'Oviedo.",
+      "de": "Willkommen in der Kathedrale San Salvador in Oviedo."
+    },
+    {
+      "startMs": 5777,
+      "endMs": 12577,
+      "es": "Estamos en el corazón del casco antiguo, al final del Camino Primitivo, el primer Camino de Santiago,",
+      "en": "We're in the heart of the old town, at the end of the Camino Primitivo, the first Way of St James,",
+      "fr": "Nous sommes au cœur de la vieille ville, au bout du Camino Primitivo, le premier chemin de Saint-Jacques,",
+      "de": "Wir sind im Herzen der Altstadt, am Ende des Camino Primitivo, des ersten Jakobswegs,"
+    },
+    {
+      "startMs": 13169,
+      "endMs": 18369,
+      "es": "el que recorrió el rey Alfonso II el Casto en el siglo IX.",
+      "en": "the route that King Alfonso II the Chaste walked in the 9th century.",
+      "fr": "celui qu'a parcouru le roi Alphonse II le Chaste au IXe siècle.",
+      "de": "den König Alfons II. der Keusche im 9. Jahrhundert gegangen ist."
+    },
+    {
+      "startMs": 19067,
+      "endMs": 24267,
+      "es": "Dentro de la catedral se guarda la Cámara Santa, Patrimonio de la Humanidad,",
+      "en": "Inside the cathedral is the Holy Chamber, a World Heritage Site,",
+      "fr": "Dans la cathédrale se trouve la Chambre sainte, inscrite au patrimoine mondial,",
+      "de": "In der Kathedrale befindet sich die Heilige Kammer, ein Weltkulturerbe,"
+    },
+    {
+      "startMs": 24785,
+      "endMs": 31185,
+      "es": "con la Cruz de los Ángeles y la Cruz de la Victoria, el símbolo de Asturias.",
+      "en": "with the Cross of the Angels and the Victory Cross, the symbol of Asturias.",
+      "fr": "avec la Croix des Anges et la Croix de la Victoire, le symbole des Asturies.",
+      "de": "mit dem Engelskreuz und dem Siegeskreuz, dem Symbol Asturiens."
+    },
+    {
+      "startMs": 31667,
+      "endMs": 37667,
+      "es": "Y si os gusta el arte, a pocos minutos de aquí tenéis el prerrománico asturiano:",
+      "en": "And if you like art, just a few minutes from here you have Asturian pre-Romanesque:",
+      "fr": "Et si vous aimez l'art, à quelques minutes d'ici vous avez le préroman asturien :",
+      "de": "Und wenn Sie Kunst mögen: Nur wenige Minuten von hier finden Sie die asturische Vorromanik:"
+    },
+    {
+      "startMs": 38345,
+      "endMs": 42345,
+      "es": "Santa María del Naranco, San Miguel de Lillo y Santullano.",
+      "en": "Santa María del Naranco, San Miguel de Lillo and Santullano.",
+      "fr": "Santa María del Naranco, San Miguel de Lillo et Santullano.",
+      "de": "Santa María del Naranco, San Miguel de Lillo und Santullano."
+    },
+    {
+      "startMs": 42836,
+      "endMs": 46436,
+      "es": "Son iglesias de hace más de mil cien años,",
+      "en": "They are churches more than eleven hundred years old,",
+      "fr": "Ce sont des églises de plus de mille cent ans,",
+      "de": "Es sind Kirchen, die über elfhundert Jahre alt sind,"
+    },
+    {
+      "startMs": 46967,
+      "endMs": 48967,
+      "es": "un conjunto único en Europa.",
+      "en": "a unique ensemble in Europe.",
+      "fr": "un ensemble unique en Europe.",
+      "de": "ein einzigartiges Ensemble in Europa."
+    }
+  ]
+}
