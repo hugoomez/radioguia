@@ -5,15 +5,29 @@ import { useEffect, useState } from 'react';
 import { AgentAudioVisualizerAura } from '@/components/agents-ui/agent-audio-visualizer-aura';
 import { AgentAudioVisualizerBar } from '@/components/agents-ui/agent-audio-visualizer-bar';
 import { Button } from '@/components/ui/button';
+import {
+  CaptionSection,
+  FeedbackSection,
+  GuideControlsSection,
+  IdentitySection,
+  LangSection,
+  ShareSection,
+} from './design/brand-sections';
 import { ColorSection, ControlsSection, MotionSection, TypeSection } from './design/foundation-sections';
 import { BenchSection, Specimen } from './design/section';
 
-/** Secciones del banco, en orden. C02 añade los componentes de marca. */
+/** Secciones del banco, en orden. */
 const SECTIONS = [
   ['color', 'Color'],
   ['tipografia', 'Tipografía'],
   ['controles', 'Botones y campos'],
   ['movimiento', 'Movimiento'],
+  ['identidad', 'Logo y LiveDot'],
+  ['idiomas', 'Idiomas y oyentes'],
+  ['subtitulos', 'Subtítulos'],
+  ['guia', 'Micro, retraso y onda'],
+  ['qr', 'QR'],
+  ['avisos', 'Avisos y estados'],
   ['registros', 'Agents UI'],
 ] as const;
 
@@ -83,6 +97,12 @@ export function DesignBench() {
         <TypeSection />
         <ControlsSection />
         <MotionSection />
+        <IdentitySection />
+        <LangSection />
+        <CaptionSection />
+        <GuideControlsSection />
+        <ShareSection />
+        <FeedbackSection />
         <RegistrySection />
       </main>
     </div>

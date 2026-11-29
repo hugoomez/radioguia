@@ -1,0 +1,82 @@
+'use client';
+
+import type { CaptionLine as Line } from '@radioguia/realtime-client';
+import { cn } from 'cn';
+import { motion } from 'motion/react';
+import { memo } from 'react';
+import { EASE } from '@/components/motion/presets';
+import { CaptionLine } from './CaptionLine';
+
+/** Opacidades de la actual y las 3 anteriores (BRIEFING §9.4). */
+const OPACITY = [1, 0.6, 0.4, 0.25];
+
+/** Las 3 líneas anteriores a la actual, sin repetir la actual si ya es final. */
+export function previousLines(current: Line | null, history: Line[], n = 3): Line[] {
+  const prev = current ? history.filter((h) => h.seq !== current.seq) : history;
+  return prev.slice(-n);
+}
+
+/**
+ * Línea actual + 3 anteriores atenuadas; al llegar una línea nueva, las demás suben con `layout` de Motion.
+ * `size` en px (móvil 28 por defecto, A−/A+ de 22 a 40; proyector 40). `live` controla aria-live de la zona.
+ */
+export const CaptionStack = memo(function CaptionStack({
+  current,
+  history,
+  size = 28,
+  live = 'off',
+  dim = false,
+  previous = 3,
+  className,
+  placeholder,
+  currentTestId,
+}: {
+  current: Line | null;
+  history: Line[];
+  size?: number;
+  live?: 'off' | 'polite';
+  /** Atenuado un 20 % (reconectando). */
+  dim?: boolean;
+  previous?: number;
+  className?: string;
+  /** Qué mostrar si todavía no hay ninguna línea. */
+  placeholder?: React.ReactNode;
+  /** data-testid de la línea actual (el reproductor usa `caption-current`). */
+  currentTestId?: string;
+}) {
+  const prev = previousLines(current, history, previous);
+  const lines = current ? [...prev, current] : prev;
+  const empty = lines.length === 0;
+  return (
+    <div
+      aria-live={live}
+      aria-atomic={false}
+      className={cn('flex flex-col justify-end gap-[0.5em] transition-opacity duration-(--dur)', className)}
+      style={{
+        fontSize: size,
+        lineHeight: 1.28,
+        opacity: dim ? 0.8 : 1,
+        // La línea más antigua se desvanece por arriba en vez de cortarse en seco.
+        maskImage: 'linear-gradient(to bottom, transparent 0, #000 2.2em)',
+        WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 2.2em)',
+      }}
+    >
+      {empty && placeholder ? placeholder : null}
+      {lines.map((l, i) => {
+        const age = lines.length - 1 - i;
+        const isCurrent = current !== null && age === 0;
+        return (
+          <motion.div
+            key={l.seq}
+            layout="position"
+            transition={{ layout: { duration: 0.22, ease: EASE } }}
+            style={{ opacity: OPACITY[Math.min(age, OPACITY.length - 1)] }}
+            data-testid={isCurrent ? currentTestId : undefined}
+          >
+            <CaptionLine line={l} animate={isCurrent} />
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+});

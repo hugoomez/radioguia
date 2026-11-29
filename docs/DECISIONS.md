@@ -161,6 +161,14 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Proyector**: `?k=` obligatorio; sin clave o con clave errónea → 403; el token se da en cualquier estado de la sesión (el proyector muestra también el resumen).
 - **Feedback**: sin IP ni identificador; comentario vacío → `null`.
 
+### [2026-11-29] C · Componentes de marca (C02)
+- **`SpeakingWave` hecha a mano** con Motion (5 barras, solo `scaleY`/`opacity`): `agent-audio-visualizer-bar` de Agents UI pide un color hex y no acepta `var(--lang-xx)`, así que no seguiría el tema claro.
+- **Tilde del logo en `--stone`**, no en coral: el coral queda reservado para EN DIRECTO y la acción principal (DESIGN-SYSTEM §2).
+- **`CaptionStack`**: todas las líneas al mismo tamaño y solo cambia la opacidad (1 / 0,6 / 0,4 / 0,25); reducir el tamaño de las anteriores provocaba un salto al pasar de actual a historial. La más antigua se desvanece con una máscara en vez de cortarse.
+- **`SignalRings`**: radios separados ≥ 9 px (`ringRadii`); con el mismo número de oyentes dos idiomas tenían el mismo radio y uno tapaba al otro.
+- **`QrPanel`** dibuja el QR con `qrcode.create()` en un único `path` (rachas horizontales) en vez de `toString('svg')` + `innerHTML`.
+- **`NumberTicker`** (Magic UI) formatea en `es-ES` por defecto (coma decimal) y hereda el color del texto.
+
 ### [2026-11-29] A · Cliente HTTP de la API (A07)
 - **`getApiClient()`** devuelve `HttpApiClient` salvo con `NEXT_PUBLIC_MOCK_API=1` (Next lo sustituye en el build del navegador). `isMockApi()` dice lo mismo en `/api/v1/health`.
 - **Auth** con `createAuthClient` de `better-auth/client` (mismo origen). `signUp` registra con `name = displayName` y, si viene `city`, hace `PATCH /me`. Errores de Better Auth → `ApiError` (`401/403 → UNAUTHORIZED`, `400/422 → VALIDATION`, resto `INTERNAL`). `me()` devuelve `null` con 401.
