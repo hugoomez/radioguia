@@ -153,3 +153,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Rate limit** en memoria por instancia (ventana deslizante de 60 s, IP = primera de `x-forwarded-for`): 10/min token, 3/min feedback. Cuenta todas las peticiones, también las que acaban en error. En Vercel es aproximado (cada instancia tiene su contador); suficiente para el concurso.
 - **Proyector**: `?k=` obligatorio; sin clave o con clave errónea → 403; el token se da en cualquier estado de la sesión (el proyector muestra también el resumen).
 - **Feedback**: sin IP ni identificador; comentario vacío → `null`.
+
+### [2026-11-29] A · Cliente HTTP de la API (A07)
+- **`getApiClient()`** devuelve `HttpApiClient` salvo con `NEXT_PUBLIC_MOCK_API=1` (Next lo sustituye en el build del navegador). `isMockApi()` dice lo mismo en `/api/v1/health`.
+- **Auth** con `createAuthClient` de `better-auth/client` (mismo origen). `signUp` registra con `name = displayName` y, si viene `city`, hace `PATCH /me`. Errores de Better Auth → `ApiError` (`401/403 → UNAUTHORIZED`, `400/422 → VALIDATION`, resto `INTERNAL`). `me()` devuelve `null` con 401.
+- **Errores de red** → `ApiError('INTERNAL', …, status 0)`. Códigos de acceso normalizados (`trim().toUpperCase()`) antes de llamar.
+- **Tests** sin servidor: `src/server/testing/in-process-fetch.ts` despacha a los *route handlers* importados con un tarro de cookies.

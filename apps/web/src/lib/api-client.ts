@@ -1,16 +1,22 @@
 // Punto único de acceso a la API para la interfaz (dueño: A). Interfaz: ApiClient de @radioguia/contracts.
-// Fase común: siempre devuelve MockApiClient. A06/A07 añade la versión HTTP y la elige si NEXT_PUBLIC_MOCK_API !== '1'.
+// Por defecto la API real (HttpApiClient); con NEXT_PUBLIC_MOCK_API=1, la simulada en memoria (MockApiClient).
 import type { ApiClient } from '@radioguia/contracts';
+import { HttpApiClient } from './http-api-client';
 import { MockApiClient } from './mock-api-client';
 
 let client: ApiClient | null = null;
 
-/** De momento siempre true; A07 lo cambia por `process.env.NEXT_PUBLIC_MOCK_API === '1'`. */
-export const isMockApi = (): boolean => true;
+/** `NEXT_PUBLIC_MOCK_API=1` → API simulada (Next la sustituye en el build del navegador). */
+export const isMockApi = (): boolean => process.env.NEXT_PUBLIC_MOCK_API === '1';
 
 export function getApiClient(): ApiClient {
-  client ??= new MockApiClient();
+  client ??= isMockApi() ? new MockApiClient() : new HttpApiClient();
   return client;
 }
 
-export { MockApiClient };
+/** Solo para tests. */
+export function resetApiClientForTests(): void {
+  client = null;
+}
+
+export { HttpApiClient, MockApiClient };

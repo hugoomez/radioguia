@@ -6,7 +6,7 @@ describe('GET /api/v1/health', () => {
     const res = GET();
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ ok: true, mock: true });
+    expect(body).toMatchObject({ ok: true, mock: process.env.NEXT_PUBLIC_MOCK_API === '1' });
     expect(typeof body.version).toBe('string');
   });
 });
