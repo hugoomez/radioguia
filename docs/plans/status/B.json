@@ -1,14 +1,19 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-29T10:20:00+01:00",
+  "updatedAt": "2026-11-29T10:45:00+01:00",
   "currentTask": null,
   "done": [
-    "B01"
+    "B01",
+    "B02"
   ],
   "ready": {
     "worker.api": {
       "task": "B01",
       "pr": 18
+    },
+    "worker.livekit": {
+      "task": "B02",
+      "pr": 19
     }
   }
 }

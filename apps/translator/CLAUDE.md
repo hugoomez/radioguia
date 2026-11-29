@@ -8,3 +8,10 @@ Worker traductor (Agente B). Node 24, TypeScript, Fastify, `@livekit/rtc-node`, 
 - Sin clave de Soniox: `STT_ENGINE=mock`, `TTS_PROVIDER=mock`. Los tests con Soniox real solo a mano (`SONIOX_LIVE_TEST=1`).
 - Nunca escribas audio en disco ni registres el texto completo de los subtítulos en los logs de producción.
 - `tools/mock-translator` imita la API de este worker: si cambias el comportamiento observable, mantenlo alineado.
+
+## Cómo probar
+
+- Unitarias: `pnpm --filter @radioguia/translator test` (sin LiveKit).
+- Integración con LiveKit (B02): `pnpm infra:up` y `pnpm --filter @radioguia/translator test:integration`. No corre en el job `test` de la CI (no tiene LiveKit).
+- A mano: `pnpm --filter @radioguia/translator dev`, luego `pnpm --filter @radioguia/translator dev:start -- --langs en,fr,de` y `pnpm fake-guide -- --session <id>`.
+- Motores mock: el guion de `MockStt` está en `test/fixtures/catedral-script.json` (derivado de `fixtures/captions/demo-catedral.json`).
