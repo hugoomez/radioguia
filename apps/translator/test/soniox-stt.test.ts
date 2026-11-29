@@ -302,7 +302,7 @@ describe('createEngines', () => {
     ttsModel: 'tts-rt-v2',
   };
   const req = { engine: 'soniox-cascade', ttsProvider: 'soniox', sessionId: 'a1b2c3d4e5f6' } as const;
-  it('la configuración mock manda; con clave, Soniox STT; TTS Soniox aún no (B05)', () => {
+  it('la configuración mock manda; con clave, Soniox STT; y TTS Soniox con clave', () => {
     expect(createEngines(req, { sttEngine: 'mock', ttsProvider: 'mock', soniox, sonioxRecord: false }).stt.name).toBe(
       'mock',
     );
@@ -316,7 +316,7 @@ describe('createEngines', () => {
     ).toThrow(/SONIOX_API_KEY/);
     expect(() =>
       createEngines(req, { sttEngine: 'soniox-cascade', ttsProvider: 'soniox', soniox: withKey, sonioxRecord: false }),
-    ).toThrow(/B05/);
+    ).not.toThrow();
     expect(() =>
       createEngines(
         { ...req, engine: 'gemini-live' },
