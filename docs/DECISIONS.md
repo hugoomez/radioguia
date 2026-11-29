@@ -110,3 +110,11 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Grabación**: `SONIOX_RECORD=1` guarda cada mensaje del servidor (nunca audio) en `apps/translator/test/fixtures/soniox/recorded/<client_reference_id>.jsonl`.
 - **`rg_stt_token_latency_ms{stream}`**: recepción − (hora del primer audio enviado + `end_ms`) por token original final.
 - **Sin clave** (BLOCKERS B04, issue #21): se publica `engine.soniox.stt.parser`, no `engine.soniox.stt`. Con la clave, en local `STT_ENGINE=soniox-cascade TTS_PROVIDER=mock` ya usa Soniox para STT y el TTS mock hasta B05.
+
+### [2026-11-29] A · Base de datos (A01)
+- **Drizzle 0.45 + postgres.js 4** con `prepare: false` (vale para Postgres local y para la URL *pooled* de Neon). Migraciones con el *migrator* de `drizzle-orm` (`pnpm db:migrate` → `packages/db/scripts/migrate.ts`), no con `drizzle-kit migrate`: el mismo código lo usan los tests y la CI.
+- **better-auth 1.7.28** (no 1.7.29: tiene menos de un día y pnpm exige `minimumReleaseAge`). Tablas generadas con `pnpm --filter @radioguia/db auth:generate` desde `scripts/auth-gen.config.ts`; las de Better Auth usan `timestamp` sin zona (lo que genera su CLI), las nuestras `timestamptz`.
+- **Columna extra `glossary_term.position`** (no está en §7): conserva el orden en que el guía escribió los términos, porque `PUT glossary` los inserta todos a la vez.
+- **Índice extra** `broadcast_session (join_code, created_at desc)` para `GET /join/:code` (sesión activa más reciente o última terminada).
+- **Seed** con los mismos IDs que el modo simulado (`u1demo000000`, `tourdemo0001`, guía "Lucía"); el glosario se lee de `fixtures/glossary/oviedo.json` (ya existe, no hace falta `seed-glossary.ts`). La contraseña se guarda con `hashPassword` de `better-auth/crypto` en una cuenta `credential`, así que el usuario demo entra con el login normal.
+- **Tests con Postgres**: `packages/db/test/schema.test.ts` crea una BD vacía por ejecución, migra desde cero y la borra. Se salta sin `DATABASE_URL` salvo en CI, donde falla. `turbo.json` pasa `DATABASE_URL`, `LIVEKIT_*` y los secretos de CI a `test` con `passThroughEnv` (modo estricto de Turbo 2).
