@@ -211,6 +211,12 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Error de permiso**: además de `checks[mic_permission].state === 'fail'`, se trata como tal `state.error.code === 'MIC_PERMISSION'` (así lo da el mock `?mock=error`). Ayuda por navegador (Chrome, Safari en iPhone, Firefox).
 - **El QR de pantalla completa** usa `QrPanel hero` con el código a `clamp(48px, 11vw, 96px)` (a 96 px no cabía en un móvil).
 
+### [2026-11-29] C · Consola en directo (C11)
+- **Banner de retraso**: se muestra con `session.alert === 'lag_high'` y, de respaldo, si algún idioma pasa de `LAG.amberMaxMs` durante más de `LAG.guideAlertAfterMs` (3 s). Un solo banner a la vez, por prioridad: worker caído > reconexión > terminando > pausa > micro silenciado > retraso.
+- **Llegada directa a `/app/directo/[id]`** (recarga): se activa la sesión con el título de `sessionSummary` y, en modo simulado, el código `OVIEDO`. Con la API real el QR queda deshabilitado si no se pasó por "Preparar emisión" (la API no tiene `GET /sessions/:id`); si hace falta, `contract/*`.
+- **"Escuchar un idioma"** es un menú con los idiomas de la sesión (`actions.monitor`).
+- Con el estado `ready` (venir de la comprobación con el micro sin publicar) la consola llama a `goLive()` una vez.
+
 ### [2026-11-29] A · Despliegue (A08)
 - **Workflows con puerta:** `deploy-translator.yml` y `db-migrate.yml` comprueban si existe su secreto (`FLY_API_TOKEN`, `DATABASE_URL`); si falta, avisan y terminan en verde, para que `main` no se ponga en rojo antes de que los humanos configuren las cuentas.
 - **Imagen del worker** en `push`: variable de repositorio `TRANSLATOR_IMAGE` (`mock` por defecto; A16 la cambia a `real`). En `workflow_dispatch` se elige a mano. `--strategy immediate` (una sola máquina).
