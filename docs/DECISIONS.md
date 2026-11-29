@@ -207,6 +207,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Límite de Soniox de 3 streams TTS simultáneos por organización**: insuficiente para la demo (BLOCKERS B05, issue #27).
 - **Sin clave**: se publica `engine.soniox.tts.parser`; `engine.soniox.tts` y `worker.firstsound` se publicarán tras la prueba real.
 
+### [2026-11-29] C · Arreglo del tema por ruta (C01)
+- `RouteTheme` ya no cambia el estado de `Providers`: mantiene `data-theme` en `<html>` directamente (y lo repone con un `MutationObserver` si next-themes lo cambia). Cambiar el estado de la raíz durante la hidratación hacía que React pintara dos veces el segmento de `/p/[sessionId]`, que llega por *streaming*: el e2e de humo veía dos `projector-status` y `main` estaba en rojo desde C01. Reproducido y verificado con `next build` + `next start` (humo 8/8). `?theme=` funciona igual, también sin estado.
+
 ### [2026-11-29] B · Varios idiomas, TTS perezoso y precalentado (B06)
 - **Glosario**: `fixtures/glossary/oviedo.json` ya existía desde la fase común con los 23 términos de §8.3, y valida con `GlossaryTermInputSchema`. Va dentro de un sobre `{ v, name, source, terms }` en lugar del `GlossaryTermInput[]` suelto que dice el plan. Se deja así: el *seed* de A (`packages/db/src/seed.ts`) y `apps/web/src/lib/mock-data.test.ts` ya lo leen con ese formato.
 - **TTS perezoso** (`src/session/LazyTts`, lógica pura):
