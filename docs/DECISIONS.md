@@ -311,6 +311,9 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Copias sin zod** de `LANG_META`, `LAG` y el patrón del código en `components/brand/constants.ts` (test de igualdad con los contratos).
 - Accesibilidad 100 en `/`, `/l/OVIEDO` y `/l/OVIEDO/escuchar`; rendimiento por debajo del objetivo (DEBT, prioridad alta).
 
+### [2026-11-30] C · PWA (C17, extra)
+- `manifest.ts` (abre en `/app`, `standalone`, colores de la marca) e `icon.tsx` (512 px con `ImageResponse`: la "í" con los arcos de señal). No hay `apple-icon.tsx` (no está en las rutas de C en `ownership.json`; iOS usa `/icon`) ni *service worker*: la pantalla "sin conexión" de la consola queda fuera (la consola ya avisa con el banner de reconexión).
+
 ### [2026-11-29] B · Banco de pruebas de retraso (B08)
 - **`tools/latency`** (`pnpm latency -- --local …`; tubería mock con `pnpm --filter @radioguia/latency mock`):
   - crea la sala con `RoomServiceClient` y la sesión con `POST /v1/sessions/:id/start` (`lazyTts=false`);
