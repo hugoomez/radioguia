@@ -13,7 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "shots": "playwright test --project=shots"
+    "shots": "playwright test e2e/specs/ui/visual.spec.ts --project=projector"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

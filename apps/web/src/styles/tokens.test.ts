@@ -27,10 +27,10 @@ const BRIEFING_COLORS: [string, string, string][] = [
   ['--line', '#22344a', '#ddd4c6'],
   ['--text', '#eef2f6', '#0a1420'],
   ['--text-muted', '#93a4b6', '#52606e'],
-  ['--signal', '#ff6b3d', '#e04e1f'],
-  ['--stone', '#d9c3a0', '#8a6a3b'],
-  ['--ok', '#5fd39a', '#127a4a'],
-  ['--warn', '#f5b83d', '#9a6200'],
+  ['--signal', '#ff6b3d', '#c74116'], // claro ajustado a AA (C01, DESIGN-SYSTEM §2.1)
+  ['--stone', '#d9c3a0', '#80612f'], // ídem
+  ['--ok', '#5fd39a', '#107244'], // ídem
+  ['--warn', '#f5b83d', '#8f5b00'], // ídem
   ['--bad', '#ff5468', '#c21b33'],
   ['--lang-es', '#ff8a65', '#c2471e'],
   ['--lang-en', '#6cb4ff', '#1d63b8'],
@@ -44,7 +44,7 @@ describe('tokens de diseño', () => {
   const dark = block(tokensCss, '[data-theme="dark"]');
   const light = block(tokensCss, '[data-theme="light"] {');
 
-  it.each(BRIEFING_COLORS)('%s coincide con BRIEFING §9.2 en oscuro y claro', (token, d, l) => {
+  it.each(BRIEFING_COLORS)('%s coincide con BRIEFING §9.2 (con los ajustes AA de C01)', (token, d, l) => {
     expect(value(dark, token)).toBe(d);
     expect(value(light, token)).toBe(l);
   });
