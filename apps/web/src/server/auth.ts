@@ -38,6 +38,17 @@ function createAuth() {
         },
       },
     },
+    // Límite propio de Better Auth (por IP). AUTH_RATE_LIMIT=off solo en la web del job e2e de la CI, donde todos
+    // los tests registran guías desde la misma IP.
+    rateLimit: {
+      enabled: env.authRateLimit,
+      window: 60,
+      max: 100,
+      customRules: {
+        '/sign-in/email': { window: 60, max: 10 },
+        '/sign-up/email': { window: 60, max: 5 },
+      },
+    },
     telemetry: { enabled: false },
     // nextCookies debe ser el último plugin.
     plugins: [nextCookies()],

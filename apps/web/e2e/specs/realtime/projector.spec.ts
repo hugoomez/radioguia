@@ -38,7 +38,7 @@ test('replay sin red: abre el proyector, se corta la red y R reproduce la demo',
     await expect(visible(page, 'projector-status')).toHaveText(/^(waiting|live)$/, { timeout: 15_000 });
     await page.waitForTimeout(1500); // deja terminar la precarga del replay
     await context.setOffline(true);
-    await page.getByRole('button', { name: 'Replay' }).click();
+    await page.getByRole('button', { name: 'Replay' }).filter({ visible: true }).click();
     await expect(visible(page, 'projector-status')).toHaveText('replay');
     await expect
       .poll(async () => (await hookState<St>(page)).lanes.some((l) => l.history.length > 0), { timeout: 30_000 })

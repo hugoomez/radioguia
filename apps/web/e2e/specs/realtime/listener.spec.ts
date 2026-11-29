@@ -29,7 +29,7 @@ test('E2: entra en inglés, recibe un final en < 15 s y suena tr-en; E3: cambia 
     await expect.poll(async () => (await hookState<St>(page)).audio.playing, { timeout: 10_000 }).toBe(true);
 
     const url = page.url();
-    await page.getByRole('button', { name: 'de', exact: true }).click();
+    await page.getByRole('button', { name: 'de', exact: true }).filter({ visible: true }).click();
     await expect.poll(async () => (await hookState<St>(page)).lang).toBe('de');
     await expect
       .poll(async () => (await hookState<St>(page)).history.filter((l) => l.lang === 'de').length, { timeout: 15_000 })

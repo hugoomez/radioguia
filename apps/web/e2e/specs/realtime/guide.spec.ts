@@ -12,11 +12,11 @@ test('preflight en verde → ready → goLive → live; terminar → ended', asy
   try {
     await page.goto(`/app/directo/${s.sessionId}?rt=livekit`);
     await expect(visible(page, 'guide-status')).toHaveText('idle', { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Comprobación previa' }).click();
+    await page.getByRole('button', { name: 'Comprobación previa' }).filter({ visible: true }).click();
     await expect(visible(page, 'guide-status')).toHaveText('ready', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Empezar a emitir' }).click();
+    await page.getByRole('button', { name: 'Empezar a emitir' }).filter({ visible: true }).click();
     await expect(visible(page, 'guide-status')).toHaveText(/^(live|paused)$/, { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Terminar tour' }).click();
+    await page.getByRole('button', { name: 'Terminar tour' }).filter({ visible: true }).click();
     await expect(visible(page, 'guide-status')).toHaveText('ended', { timeout: 15_000 });
   } finally {
     await endSession(s, baseURL ?? '');
