@@ -1,7 +1,7 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-29T19:00:00+01:00",
-  "currentTask": "C07",
+  "updatedAt": "2026-11-29T19:40:00+01:00",
+  "currentTask": "C08",
   "done": [
     "C01",
     "C02",
@@ -9,7 +9,8 @@
     "C04",
     "C05",
     "C06",
-    "C07"
+    "C07",
+    "C08"
   ],
   "ready": {
     "ui.foundation": {
@@ -43,6 +44,10 @@
     "ui.projector": {
       "task": "C07",
       "pr": 48
+    },
+    "ui.auth": {
+      "task": "C08",
+      "pr": 0
     }
   }
 }

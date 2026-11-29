@@ -1,10 +1,13 @@
-import { Suspense } from 'react';
-import { ScreenPlaceholder } from '@/components/dev/screen-placeholder';
+import type { Metadata } from 'next';
+import { AuthForm } from '@/features/auth/AuthForm';
+import { AuthLayout } from '@/features/auth/AuthLayout';
+
+export const metadata: Metadata = { title: 'Crear cuenta' };
 
 export default function Page() {
   return (
-    <Suspense>
-      <ScreenPlaceholder screen="Crear cuenta" route="/registro" spec="§2.2 G1" />
-    </Suspense>
+    <AuthLayout>
+      <AuthForm mode="signup" />
+    </AuthLayout>
   );
 }
