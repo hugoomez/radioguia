@@ -14,7 +14,19 @@
     "lint": {},
     "test": {
       "dependsOn": ["^build"],
-      "outputs": []
+      "outputs": [],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "LIVEKIT_URL",
+        "LIVEKIT_API_KEY",
+        "LIVEKIT_API_SECRET",
+        "WORKER_URL",
+        "WORKER_SHARED_SECRET",
+        "INTERNAL_CALLBACK_SECRET",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "LIVEKIT_IT"
+      ]
     },
     "dev": {
       "cache": false,
