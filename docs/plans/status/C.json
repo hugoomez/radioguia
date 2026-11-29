@@ -1,7 +1,7 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-30T00:15:00+01:00",
-  "currentTask": "C12",
+  "updatedAt": "2026-11-30T01:00:00+01:00",
+  "currentTask": "C13",
   "done": [
     "C01",
     "C02",
@@ -14,7 +14,8 @@
     "C09",
     "C10",
     "C11",
-    "C12"
+    "C12",
+    "C13"
   ],
   "ready": {
     "ui.foundation": {
@@ -68,6 +69,10 @@
     "ui.guide.summary": {
       "task": "C12",
       "pr": 58
+    },
+    "ui.landing": {
+      "task": "C13",
+      "pr": 59
     }
   }
 }

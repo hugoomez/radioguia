@@ -122,4 +122,11 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** A: `locale: 'es-ES'` en los proyectos `guide` y `projector` de `playwright.config.ts`; o un humano (rama `integ/*`): `&lang=es` en la URL del humo. Issue #34.
 - **Mientras tanto:** C04 queda abierto con auto-merge; sigo con C05 encima.
 - **Estado:** abierto (issue #34)
+### [2026-11-30 01:00] C13 · Precios de la landing sin confirmar
+- **Qué falta / qué falla:** el plan de empresa (fuente de los precios) no está en el repo. La landing muestra Gratis, Guía 39 €/mes (5 h, 3 idiomas) y Empresa "Hablemos".
+- **Qué he intentado:** usar solo cifras del BRIEFING (§2.2 G3, §8.9).
+- **Qué necesito y de quién:** humano: confirmar precios y límites (`apps/web/src/features/marketing/Pricing.tsx`, constante `PLANS`).
+- **Mientras tanto:** no bloquea; prioridad baja.
+- **Estado:** abierto
+
 <!-- fin-C -->
