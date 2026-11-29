@@ -67,6 +67,18 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano: PR `integ/ownership-proxy` que añada `"apps/web/src/proxy.ts"` a la lista `A` de `docs/plans/ownership.json`.
 - **Mientras tanto:** lógica y tests en `apps/web/src/server/guide-proxy.ts`; la API ya responde 401 sin sesión. Cuando se mezcle, A crea `src/proxy.ts` (una línea de reexportación).
 - **Estado:** abierto (issue #25)
+### [2026-11-29 13:40] A08 · Despliegue: pasos pendientes de los humanos
+- **Qué falta / qué falla:** la configuración está en el repo (`infra/fly/`, `.github/workflows/deploy-translator.yml`, `db-migrate.yml`, `infra/scripts/check-staging.sh`, `infra/README.md`), pero crear cuentas, proyectos y secretos es cosa de humanos. Sin `FLY_API_TOKEN` / `DATABASE_URL` los workflows avisan y terminan en verde (no despliegan).
+- **Qué he intentado:** —
+- **Qué necesito y de quién (humano 1), en este orden:**
+  1. **Neon:** crear la BD y copiar la URL *pooled*. GitHub → Settings → Secrets → Actions: `DATABASE_URL`. Lanzar *Actions → DB migrate → Run workflow*. Seed una vez desde tu máquina: `DATABASE_URL=<url> SEED_DEMO_PASSWORD=<elige> pnpm db:seed`.
+  2. **LiveKit Cloud:** proyecto nuevo; anotar `wss://…livekit.cloud`, API key y secret.
+  3. **Fly.io:** `fly auth login`; `fly apps create radioguia-translator` (o el nombre que pongáis en la variable de repo `FLY_APP_TRANSLATOR`); `fly secrets set -a radioguia-translator WORKER_SHARED_SECRET=$(openssl rand -hex 32) INTERNAL_CALLBACK_SECRET=$(openssl rand -hex 32) LIVEKIT_URL=wss://… LIVEKIT_API_KEY=… LIVEKIT_API_SECRET=…` (+ `SONIOX_API_KEY=…` y `STT_ENGINE=soniox-cascade TTS_PROVIDER=soniox` cuando se pase al worker real, A16). Guardad los dos secretos generados para Vercel. `fly tokens create deploy -a radioguia-translator` → secreto de Actions `FLY_API_TOKEN`. Lanzar *Actions → Deploy translator → Run workflow (image: mock)*.
+  4. **Vercel:** importar el repo con *Root Directory* `apps/web` (framework Next.js; instalar desde la raíz del monorepo, que Vercel detecta con pnpm). *Settings → Functions → Region*: `fra1` (`apps/web/vercel.json` no tiene dueño en ownership.json, por eso no lo creo). Variables de *Production* según la tabla de `infra/README.md` (`NEXT_PUBLIC_MOCK_API=0`, `NEXT_PUBLIC_MOCK_REALTIME=0`, `WORKER_URL=https://radioguia-translator.fly.dev`, mismos `WORKER_SHARED_SECRET` e `INTERNAL_CALLBACK_SECRET` que en Fly, `BETTER_AUTH_SECRET=$(openssl rand -hex 32)`, `BETTER_AUTH_URL` y `NEXT_PUBLIC_APP_URL` = la URL de producción, `LIVEKIT_*`, `NEXT_PUBLIC_LIVEKIT_URL`, `DATABASE_URL`). *Preview*: solo `NEXT_PUBLIC_MOCK_API=1`, `NEXT_PUBLIC_MOCK_REALTIME=1`, `BETTER_AUTH_SECRET`.
+  5. **LiveKit Cloud → Settings → Webhooks:** `https://<web>/api/internal/livekit/webhook` (lo atiende A13).
+  6. Comprobar: `APP=<web> WORKER=radioguia-translator.fly.dev ALLOW_NO_DEMO=1 pnpm check:staging`; abrir `https://<web>/l/OVIEDO` en un iPhone y un Android con datos móviles y apuntarlo en `docs/reports/device-checks.md`.
+- **Mientras tanto:** desarrollo y CI con LiveKit de Docker y `mock-translator`; la clave `deploy.staging` no se marca hasta que el paso 6 esté en verde.
+- **Estado:** abierto
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
