@@ -1,6 +1,6 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T16:30:00+01:00",
+  "updatedAt": "2026-11-29T19:15:59Z",
   "currentTask": "A13",
   "done": [
     "A01",
@@ -19,27 +19,27 @@
   "ready": {
     "api.sessions": {
       "task": "A05",
-      "pr": 0
+      "pr": 32
     },
     "api.join": {
       "task": "A06",
-      "pr": 0
+      "pr": 33
     },
     "client.http": {
       "task": "A07",
-      "pr": 0
+      "pr": 36
     },
     "realtime.listener": {
       "task": "A09",
-      "pr": 0
+      "pr": 44
     },
     "realtime.guide": {
       "task": "A10",
-      "pr": 0
+      "pr": 45
     },
     "realtime.projector": {
       "task": "A11",
-      "pr": 0
+      "pr": 74
     },
     "realtime.reconnect": {
       "task": "A12",
