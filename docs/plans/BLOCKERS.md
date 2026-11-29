@@ -113,6 +113,15 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   - humanos: que el texto de la demo (§10.5) use frases cortas o con comas.
 - **Mientras tanto:** la regresión vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4). El objetivo queda como `it.fails` en `packages/pipeline/test/lag-controller.test.ts`.
 - **Estado:** abierto (issue #55)
+
+### [2026-11-29 20:30] B13 · Grabación real de la demo pendiente
+- **Qué falta / qué falla:** `fixtures/captions/demo-catedral.json` y `fixtures/demo-replay/*` tienen que salir de una sesión **real** (Soniox y la voz del guía), con revisión humana de las traducciones. Sin eso no se publican `fixtures.captions.real` ni `replay.assets`.
+- **Qué he intentado:** la herramienta está hecha (`pnpm --filter @radioguia/demo-replay record`) y probada de extremo a extremo con motores mock (70 s, 490 eventos, 4 pistas alineadas). No sustituyo los ficheros con esa grabación: se tomaría por real.
+- **Qué necesito y de quién:**
+  - humanos: la clave de Soniox (issues #21 y #27), `fixtures/audio/catedral-es-60s.wav` y revisar las traducciones en el PR;
+  - A: regenerar `packages/realtime-client/src/mock/demo-timeline.ts` (`gen:timeline`) cuando cambie `demo-catedral.json`, o dar permiso para hacerlo en ese PR.
+- **Mientras tanto:** se mantiene la línea de tiempo escrita a mano. Sigo con B14.
+- **Estado:** abierto (issue #84)
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
