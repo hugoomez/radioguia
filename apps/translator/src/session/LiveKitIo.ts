@@ -1,5 +1,6 @@
 // E/S real de una sesión: sala LiveKit + flujos de STT (1 `es` + N destinos) + segmentador (packages/pipeline)
-// + TTS + pistas tr-{lang}. El control de retraso (B07) llega después: de momento todo suena a velocidad 1.
+// + carril de TTS por idioma (src/audio/tts-lane.ts) + pistas tr-{lang}. El control de retraso (B07) llega después:
+// de momento todo suena a velocidad 1.
 import type { Room } from '@livekit/rtc-node';
 import {
   type CaptionEvent,
@@ -10,6 +11,7 @@ import {
   type TargetLang,
 } from '@radioguia/contracts';
 import { createSegmenter, type PartialCaption, type Segment, type Segmenter } from '@radioguia/pipeline';
+import { type LaneResult, TtsLane } from '../audio/tts-lane';
 import type { Engines } from '../engines';
 import type { SttTranslateStream } from '../engines/types';
 import { GuideAudioInput } from '../livekit/audio-in';
@@ -25,6 +27,10 @@ export const STATUS_INTERVAL_MS = 1000;
 /** Temporizador del segmentador (regla de silencio y parciales pendientes), BRIEFING §8.4. */
 export const SEGMENTER_TICK_MS = 100;
 const LAG_WINDOW_MS = 60_000;
+/** Voz si ni el tour ni DEFAULT_TTS_VOICE dicen otra (B14 elige la definitiva). */
+export const FALLBACK_TTS_VOICE = 'Adrian';
+
+type LaneSeg = Segment<TargetLang> & { speed: number };
 
 export interface LiveKitIoOptions {
   req: StartSessionRequest;
@@ -42,9 +48,8 @@ interface LangPipe {
   streamStartWallMs: number | null;
   segmenter: Segmenter;
   publisher: LangPublisher;
-  /** Síntesis en serie: cada segmento espera al anterior. */
-  ttsChain: Promise<void>;
-  ttsAbort: AbortController;
+  /** null si la sesión es solo subtítulos (`captionsOnly`). */
+  lane: TtsLane<LaneSeg> | null;
   lags: { atMs: number; lagMs: number }[];
   lastLagMs: number;
   lagMaxMs: number;
@@ -109,14 +114,28 @@ export class LiveKitIo implements SessionIo {
           onSegment: (s) => this.onTargetSegment(pipe, s),
         }),
         publisher,
-        ttsChain: Promise.resolve(),
-        ttsAbort: new AbortController(),
+        lane: null,
         lags: [],
         lastLagMs: 0,
         lagMaxMs: 0,
         segments: 0,
         ttsMs: 0,
       };
+      if (this.ttsEnabled) {
+        pipe.lane = new TtsLane<LaneSeg>({
+          lang,
+          tts: this.opts.engines.tts,
+          sink: publisher,
+          voice: req.voices[lang] ?? this.opts.defaultVoice ?? FALLBACK_TTS_VOICE,
+          now: this.now,
+          onTtfb: (ms) => this.opts.metrics.ttsTtfbMs.observe({ lang, provider: this.opts.engines.tts.name }, ms),
+          onResult: (r) => this.onLaneResult(pipe, r),
+          onModeChange: (mode) => {
+            this.log.warn({ lang, mode }, 'modo de voz del idioma');
+            this.publishStatusNow();
+          },
+        });
+      }
       this.pipes.set(lang, pipe);
     }
     // Subtítulos en español: mismas reglas, texto del original, sin TTS.
@@ -192,7 +211,7 @@ export class LiveKitIo implements SessionIo {
     this.flushSegments();
     await Promise.all(
       [...this.pipes.values()].map(async (p) => {
-        await Promise.race([p.ttsChain, new Promise((r) => signal.addEventListener('abort', r, { once: true }))]);
+        await p.lane?.idle(signal);
         await p.publisher.drained(signal);
       }),
     );
@@ -206,13 +225,14 @@ export class LiveKitIo implements SessionIo {
     await this.lastStatus.catch(() => undefined);
     await this.guide?.close();
     for (const p of this.pipes.values()) {
-      p.ttsAbort.abort();
+      p.lane?.close();
       await p.stream?.close().catch(() => undefined);
       await p.publisher.close(this.room);
     }
     await this.esStream?.close().catch(() => undefined);
     this.listeners?.close();
     this.data?.close();
+    (this.opts.engines.tts as { close?: () => void }).close?.();
     if (this.room) await leaveRoom(this.room);
     this.room = null;
     this.log.info({ framesIn: this.guide?.framesIn ?? 0, published: this.data?.published }, 'fuera de la sala');
@@ -224,11 +244,12 @@ export class LiveKitIo implements SessionIo {
     for (const p of this.pipes.values()) {
       p.lags = p.lags.filter((l) => now - l.atMs <= LAG_WINDOW_MS);
       const sorted = p.lags.map((l) => l.lagMs).sort((a, b) => a - b);
-      const queueMs = p.publisher.queuedMs();
+      const queueMs = p.lane ? p.lane.queuedMs() : p.publisher.queuedMs();
+      const degraded = p.lane?.degraded === true;
       langs[p.lang] = {
         listeners: this.listeners?.get(p.lang) ?? 0,
-        ttsActive: this.ttsEnabled,
-        mode: this.ttsEnabled ? 'normal' : 'captions_only',
+        ttsActive: this.ttsEnabled && !degraded,
+        mode: !this.ttsEnabled ? 'captions_only' : degraded ? 'degraded' : 'normal',
         lagMs: Math.round(p.lastLagMs),
         lagP50Ms: Math.round(percentile(sorted, 50)),
         lagP95Ms: Math.round(percentile(sorted, 95)),
@@ -242,6 +263,7 @@ export class LiveKitIo implements SessionIo {
       sourceListeners: this.listeners?.get('es') ?? 0,
       langs,
       speakingSec: Math.round(this.speakingMs / 1000),
+      ...([...this.pipes.values()].some((p) => p.lane?.degraded) ? { alert: 'engine_error' as const } : {}),
     };
   }
 
@@ -338,58 +360,37 @@ export class LiveKitIo implements SessionIo {
   private onTargetSegment(pipe: LangPipe, s: Segment<TargetLang>): void {
     pipe.segments += 1;
     this.opts.metrics.segmentsTotal.inc({ lang: pipe.lang, flush_reason: s.flushReason });
-    if (!this.ttsEnabled) {
+    if (!pipe.lane) {
       void this.publishCaption(this.caption(s, 'final'));
       return;
     }
-    pipe.ttsChain = pipe.ttsChain.then(() => this.speak(pipe, s));
+    pipe.lane.push({ ...s, speed: 1 });
   }
 
   // ---------------------------------------------------------------- voz
 
-  private async speak(pipe: LangPipe, seg: Segment<TargetLang>): Promise<void> {
-    const { tts } = this.opts.engines;
-    const voice = this.opts.req.voices[pipe.lang] ?? this.opts.defaultVoice ?? 'default';
-    const speed = 1;
-    const enqueuedAt = this.now();
-    let plannedStartMs: number | null = null;
-    let samples = 0;
-    try {
-      for await (const chunk of tts.synthesize(seg.text, {
-        lang: pipe.lang,
-        voice,
-        speed,
-        signal: pipe.ttsAbort.signal,
-      })) {
-        if (plannedStartMs === null) {
-          const t = this.now();
-          this.opts.metrics.ttsTtfbMs.observe({ lang: pipe.lang, provider: tts.name }, t - enqueuedAt);
-          plannedStartMs = t + pipe.publisher.queuedMs();
-        }
-        pipe.publisher.enqueue(chunk, tts.sampleRate);
-        samples += chunk.length;
+  /** Resultado del carril de TTS: el subtítulo final sale con `audio` si sonó, o solo con el texto si no. */
+  private onLaneResult(pipe: LangPipe, r: LaneResult<LaneSeg>): void {
+    const seg = r.segment;
+    if (!r.ok) {
+      if (r.reason === 'tts_failed') {
+        this.onEngineError(pipe.lang, this.opts.engines.tts.name, 'tts_failed', r.error ?? '');
       }
-      pipe.publisher.endSegment();
-    } catch (err) {
-      this.onEngineError(pipe.lang, tts.name, 'tts_failed', (err as Error).message);
-    }
-    if (plannedStartMs === null || samples === 0) {
-      await this.publishCaption(this.caption(seg, 'final'));
+      void this.publishCaption(this.caption(seg, 'final'));
       return;
     }
-    const durationMs = Math.round((samples * 1000) / tts.sampleRate);
-    pipe.ttsMs += durationMs;
+    pipe.ttsMs += r.durationMs;
     // lag = playStartWall − srcEndWall (BRIEFING §8.5)
-    const lag = Math.max(0, plannedStartMs - seg.srcEndWallMs);
+    const lag = Math.max(0, r.plannedStartMs - seg.srcEndWallMs);
     pipe.lastLagMs = lag;
     pipe.lagMaxMs = Math.max(pipe.lagMaxMs, lag);
     pipe.lags.push({ atMs: this.now(), lagMs: lag });
     this.opts.metrics.lagMs.observe({ lang: pipe.lang }, lag);
-    await this.publishCaption(
+    void this.publishCaption(
       this.caption(seg, 'final', {
-        plannedStartMs: Math.round(plannedStartMs),
-        durationMs,
-        speed,
+        plannedStartMs: r.plannedStartMs,
+        durationMs: r.durationMs,
+        speed: seg.speed,
         skipped: false,
       }),
     );
