@@ -33,7 +33,8 @@ export const CaptionStack = memo(function CaptionStack({
 }: {
   current: Line | null;
   history: Line[];
-  size?: number;
+  /** px o cualquier longitud CSS (p. ej. `clamp(28px, 3.7vh, 40px)` en el proyector). */
+  size?: number | string;
   live?: 'off' | 'polite';
   /** Atenuado un 20 % (reconectando). */
   dim?: boolean;

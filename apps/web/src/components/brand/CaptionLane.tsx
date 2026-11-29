@@ -26,7 +26,7 @@ export const CaptionLane = memo(function CaptionLane({
   aside?: ReactNode;
   originalLabel?: string;
   listenersLabel?: (n: number) => string;
-  captionSize?: number;
+  captionSize?: number | string;
   className?: string;
   testId?: string;
 }) {
@@ -61,7 +61,7 @@ export const CaptionLane = memo(function CaptionLane({
           current={lane.current}
           history={lane.history}
           size={captionSize}
-          className="absolute inset-x-6 bottom-6"
+          className="absolute inset-x-6 top-0 bottom-6"
         />
       </div>
     </section>
