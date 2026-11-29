@@ -1,7 +1,7 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T18:00:00+01:00",
-  "currentTask": "A15",
+  "updatedAt": "2026-11-29T18:40:00+01:00",
+  "currentTask": "A18",
   "done": [
     "A01",
     "A02",
@@ -16,7 +16,8 @@
     "A11",
     "A12",
     "A13",
-    "A14"
+    "A14",
+    "A17"
   ],
   "ready": {
     "api.sessions": {
@@ -49,6 +50,10 @@
     },
     "api.metrics": {
       "task": "A13",
+      "pr": 0
+    },
+    "demo.tooling": {
+      "task": "A17",
       "pr": 0
     }
   }

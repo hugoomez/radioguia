@@ -26,9 +26,15 @@ importers:
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       livekit-server-sdk:
         specifier: ^2.20.1
         version: 2.20.1
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       secretlint:
         specifier: ^14.1.0
         version: 14.1.0
