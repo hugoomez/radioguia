@@ -1,7 +1,14 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-28T19:30:00+01:00",
+  "updatedAt": "2026-11-29T10:20:00+01:00",
   "currentTask": null,
-  "done": [],
-  "ready": {}
+  "done": [
+    "B01"
+  ],
+  "ready": {
+    "worker.api": {
+      "task": "B01",
+      "pr": 18
+    }
+  }
 }
