@@ -4,7 +4,7 @@
 // - El audio llega en JSON (`audio` en base64) hasta `audio_end`, y luego `terminated`. Salida pcm_s16le 24 kHz mono.
 // - Cancelar: `{ stream_id, cancel: true }`. Entre streams, `{ keep_alive: true }` cada 20 s (la conexión se cierra
 //   a los ~40 s sin mensajes). Máximo 5 streams por conexión.
-import type { TargetLang } from '@radioguia/contracts';
+import type { Lang } from '@radioguia/contracts';
 import WebSocket from 'ws';
 import { S16leDecoder } from '../../audio/resample';
 import type { TtsEngine, TtsOptions } from '../types';
@@ -140,13 +140,13 @@ export function clampSpeed(speed: number): number {
 export class SonioxTtsEngine implements TtsEngine {
   readonly name = 'soniox';
   readonly sampleRate = SONIOX_TTS_SAMPLE_RATE;
-  private readonly conns = new Map<TargetLang, Promise<TtsConnection>>();
+  private readonly conns = new Map<Lang, Promise<TtsConnection>>();
   private counter = 0;
 
   constructor(private readonly opts: SonioxTtsOptions) {}
 
   /** Abre (o reutiliza) la conexión del idioma. Usado por `prewarm` en modo demo y por la sonda de recuperación. */
-  async warm(lang: TargetLang): Promise<void> {
+  async warm(lang: Lang): Promise<void> {
     await this.connection(lang);
   }
 
@@ -155,7 +155,7 @@ export class SonioxTtsEngine implements TtsEngine {
     this.conns.clear();
   }
 
-  private connection(lang: TargetLang): Promise<TtsConnection> {
+  private connection(lang: Lang): Promise<TtsConnection> {
     const existing = this.conns.get(lang);
     if (existing) return existing;
     const p = this.connect(lang);
@@ -164,7 +164,7 @@ export class SonioxTtsEngine implements TtsEngine {
     return p;
   }
 
-  private async connect(lang: TargetLang): Promise<TtsConnection> {
+  private async connect(lang: Lang): Promise<TtsConnection> {
     const Impl = this.opts.WebSocketImpl ?? WebSocket;
     const ws = new Impl(this.opts.wsUrl, { headers: { Authorization: `Bearer ${this.opts.apiKey}` } });
     await new Promise<void>((resolve, reject) => {

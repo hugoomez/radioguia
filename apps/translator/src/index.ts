@@ -15,6 +15,8 @@ export const packageName = '@radioguia/translator' as const;
 
 export type { Config } from './config';
 export { ConfigError, loadConfig } from './config';
+export { MockTtsEngine } from './engines/mock/tts';
+export { SONIOX_TTS_SAMPLE_RATE, SonioxTtsEngine } from './engines/soniox/tts';
 export { SessionManager } from './session/SessionManager';
 export { canTransition, isTerminal, type SessionIo, type SessionState, TourSession } from './session/TourSession';
 
