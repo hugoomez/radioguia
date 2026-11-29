@@ -1,7 +1,7 @@
 {
   "agent": "C",
-  "updatedAt": "2026-11-29T22:30:00+01:00",
-  "currentTask": "C10",
+  "updatedAt": "2026-11-29T23:30:00+01:00",
+  "currentTask": "C11",
   "done": [
     "C01",
     "C02",
@@ -12,7 +12,8 @@
     "C07",
     "C08",
     "C09",
-    "C10"
+    "C10",
+    "C11"
   ],
   "ready": {
     "ui.foundation": {
@@ -58,6 +59,10 @@
     "ui.guide.preflight": {
       "task": "C10",
       "pr": 54
+    },
+    "ui.guide.console": {
+      "task": "C11",
+      "pr": 0
     }
   }
 }
