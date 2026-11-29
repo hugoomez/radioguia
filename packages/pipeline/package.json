@@ -10,9 +10,14 @@
   "scripts": {
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --coverage"
   },
   "devDependencies": {
-    "@radioguia/config": "workspace:*"
+    "@radioguia/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "5.1.2"
+  },
+  "dependencies": {
+    "@radioguia/contracts": "workspace:*"
   }
 }
