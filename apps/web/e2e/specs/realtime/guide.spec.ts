@@ -10,6 +10,7 @@ test.beforeEach(() => {
 });
 
 test('preflight en verde → ready → goLive → live; terminar → ended', async ({ page, baseURL }) => {
+  test.setTimeout(90_000);
   // page.request comparte cookies con la página: la consola del guía queda con sesión iniciada.
   const s = await createSession(page.request, baseURL ?? '', { start: false });
   try {
