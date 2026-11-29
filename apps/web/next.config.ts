@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { securityHeaders } from './src/server/csp';
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -15,6 +16,18 @@ const nextConfig: NextConfig = {
         as: '*.css',
       },
     },
+  },
+  // Cabeceras de seguridad (A18): CSP, Permissions-Policy (micrófono y wake lock), Referrer-Policy, nosniff.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: securityHeaders({
+          livekitUrl: process.env.NEXT_PUBLIC_LIVEKIT_URL ?? process.env.LIVEKIT_URL,
+          dev: process.env.NODE_ENV !== 'production',
+        }),
+      },
+    ];
   },
 };
 
