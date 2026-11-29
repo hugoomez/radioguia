@@ -1,5 +1,6 @@
 // Formatos de cifras de la marca: coma decimal en español, cifras para JetBrains Mono tabular.
-import { LAG, LANG_META, type Lang } from '@radioguia/contracts';
+import type { Lang } from '@radioguia/contracts';
+import { LAG, LANG_META } from './constants';
 
 const one = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const zero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });

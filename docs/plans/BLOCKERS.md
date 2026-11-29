@@ -122,6 +122,7 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** A: `locale: 'es-ES'` en los proyectos `guide` y `projector` de `playwright.config.ts`; o un humano (rama `integ/*`): `&lang=es` en la URL del humo. Issue #34.
 - **Mientras tanto:** C04–C16 abiertos y apilados con auto-merge (#43 … #61), al día con `main`. **Para grabar el vídeo antes del merge**: `git switch feat/C-16-pulido` y modo simulado (instrucciones en el PR #61).
 
+
 - **Mientras tanto:** C04 queda abierto con auto-merge; sigo con C05 encima.
 - **Estado:** abierto (issue #34)
 ### [2026-11-30 01:00] C13 · Precios de la landing sin confirmar
@@ -130,6 +131,7 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Qué necesito y de quién:** humano: confirmar precios y límites (`apps/web/src/features/marketing/Pricing.tsx`, constante `PLANS`).
 - **Mientras tanto:** no bloquea; prioridad baja.
 - **Estado:** abierto
+
 
 
 

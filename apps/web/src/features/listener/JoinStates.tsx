@@ -1,11 +1,11 @@
 'use client';
 
-import { JoinCodeSchema } from '@radioguia/contracts';
 import { Copy, Users } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { CathedralMark, StatusBanner } from '@/components/brand';
+import { JOIN_CODE_RE } from '@/components/brand/constants';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -94,7 +94,7 @@ export function NotFoundState() {
   const [code, setCode] = useState('');
   const [touched, setTouched] = useState(false);
   const normalized = code.trim().toUpperCase();
-  const valid = JoinCodeSchema.safeParse(normalized).success;
+  const valid = JOIN_CODE_RE.test(normalized);
   const showError = touched && normalized.length > 0 && !valid;
   const submit = (e: FormEvent) => {
     e.preventDefault();
