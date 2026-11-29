@@ -1,6 +1,6 @@
 {
   "agent": "A",
-  "updatedAt": "2026-11-29T14:30:00+01:00",
+  "updatedAt": "2026-11-29T11:36:58Z",
   "currentTask": "A10",
   "done": [
     "A01",
@@ -16,15 +16,15 @@
   "ready": {
     "api.sessions": {
       "task": "A05",
-      "pr": 0
+      "pr": 32
     },
     "api.join": {
       "task": "A06",
-      "pr": 0
+      "pr": 33
     },
     "client.http": {
       "task": "A07",
-      "pr": 0
+      "pr": 36
     },
     "realtime.listener": {
       "task": "A09",
