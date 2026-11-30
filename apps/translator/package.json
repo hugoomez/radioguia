@@ -15,7 +15,8 @@
     "start": "tsx src/main.ts",
     "test:integration": "LIVEKIT_IT=1 vitest run test/integration",
     "dev:start": "tsx scripts/dev-start.ts",
-    "docker:build": "docker build -f Dockerfile -t radioguia-translator:local ../.."
+    "docker:build": "docker build -f Dockerfile -t radioguia-translator:local ../..",
+    "voice-samples": "tsx scripts/voice-samples.ts"
   },
   "devDependencies": {
     "@radioguia/config": "workspace:*",
