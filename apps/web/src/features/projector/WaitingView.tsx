@@ -88,7 +88,7 @@ export function WaitingView({
 }) {
   const noise = useSoftNoise();
   return (
-    <div className="relative grid flex-1 grid-cols-[auto_1fr] items-center gap-[6vw] px-[5vw]">
+    <div className="relative grid flex-1 grid-cols-1 content-center items-center gap-[6vw] px-[5vw] lg:grid-cols-[auto_1fr] lg:content-normal">
       <div className="relative flex items-center justify-center">
         <div aria-hidden className="absolute top-[30vh] left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-70">
           <AgentAudioVisualizerAura state="speaking" size="xl" color="#FF6B3D" themeMode="dark" volume={noise} />

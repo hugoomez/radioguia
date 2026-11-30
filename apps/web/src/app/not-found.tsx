@@ -13,9 +13,10 @@ export default function NotFound() {
         <CathedralMark className="h-28 w-auto" />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-display-m">Esta página no existe</h1>
-          <p className="text-body text-text-muted">
-            Si buscabas un tour, escribe el código que te ha dado tu guía. If you were looking for a tour, enter the
-            code your guide gave you.
+          <p className="text-body text-text-muted">Si buscabas un tour, escribe el código que te ha dado tu guía.</p>
+          {/* El turista que llega aquí puede no leer español: la misma frase en inglés, separada y marcada. */}
+          <p lang="en" className="text-small text-text-muted italic">
+            Looking for a tour? Enter the code your guide gave you.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3">

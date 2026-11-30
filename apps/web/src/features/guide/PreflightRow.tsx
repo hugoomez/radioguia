@@ -80,16 +80,17 @@ export function PreflightRow({
         check.state === 'fail' && 'rounded-md border border-bad bg-surface-2 px-4',
       )}
     >
-      <div className="flex items-center gap-4">
+      {/* En el móvil la acción (Reintentar…) baja a su propia línea: el nombre y el detalle no se estrujan. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <StateIcon state={check.state} />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 basis-40 flex-col">
           <span className="text-body font-semibold">{PF.checks[check.id]}</span>
           <span className={cn('text-small', check.state === 'pending' ? 'text-text-muted' : 'text-text-muted')}>
             {detail ?? check.detail ?? STATE_TEXT[check.state]}
           </span>
         </div>
         <span className="sr-only">{STATE_TEXT[check.state]}</span>
-        {action}
+        {action ? <div className="shrink-0 max-sm:basis-full max-sm:pl-14">{action}</div> : null}
       </div>
       {children}
       {help ? <div className="pl-14 text-small text-text">{help}</div> : null}

@@ -147,7 +147,8 @@ export function ProjectorShell({ sessionId, projectorKey }: { sessionId: string;
             </motion.div>
           ) : view === 'live' ? (
             <motion.div key="live" className="relative z-10 flex min-h-0 flex-1 flex-col" exit={{ opacity: 0 }}>
-              <div className="grid min-h-0 flex-1 grid-cols-[0.82fr_1fr_1fr_1fr]">
+              {/* Pensado para 1280–1920; en una tableta vertical, 2 × 2 en vez de salirse por la derecha (C20). */}
+              <div className="grid min-h-0 flex-1 grid-cols-2 lg:grid-cols-[0.82fr_1fr_1fr_1fr]">
                 {state.lanes.map((lane, i) => (
                   <ProjectorLane key={lane.lang} lane={lane} index={i} tick={state.session?.atMs} />
                 ))}
