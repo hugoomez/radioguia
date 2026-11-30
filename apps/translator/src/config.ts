@@ -1,7 +1,10 @@
 // Configuración del worker (BRIEFING §13.2), validada con Zod al arrancar.
 // Sin SONIOX_API_KEY, STT_ENGINE y TTS_PROVIDER pasan a `mock` por defecto.
+
 import { EngineSchema, TtsProviderSchema } from '@radioguia/contracts';
+import { SEGMENTER } from '@radioguia/pipeline';
 import { z } from 'zod';
+import { MAX_ENDPOINT_DELAY_MS } from './engines/soniox/protocol';
 
 /** Secreto de desarrollo, igual que el del mock-translator. Prohibido en producción. */
 export const DEV_WORKER_SECRET = 'dev-worker-secret-not-real';
@@ -34,7 +37,17 @@ const EnvSchema = z.object({
   CONDENSE_LLM: opt(z.enum(['on', 'off'])),
   SENTRY_DSN: opt(z.string()),
   SONIOX_RECORD: opt(z.enum(['0', '1'])),
+  // Ajuste del retraso (B15, BRIEFING §8.5): sin ellas, los valores de §8.4.
+  STT_MAX_ENDPOINT_DELAY_MS: opt(z.coerce.number().int().min(500).max(3000)),
+  SEGMENTER_CLAUSE_MIN_CHARS: opt(z.coerce.number().int().min(10).max(120)),
+  SEGMENTER_MAX_CHARS: opt(z.coerce.number().int().min(40).max(300)),
+  SEGMENTER_SILENCE_MS: opt(z.coerce.number().int().min(200).max(3000)),
 });
+
+export interface Tuning {
+  maxEndpointDelayMs: number;
+  segmenter: { clauseMinChars: number; maxChars: number; silenceMs: number };
+}
 
 export interface Config {
   env: 'development' | 'test' | 'production';
@@ -64,6 +77,8 @@ export interface Config {
   sentryDsn: string | undefined;
   /** `SONIOX_RECORD=1`: graba las respuestas de Soniox en test/fixtures/soniox/recorded (solo en local). */
   sonioxRecord: boolean;
+  /** Ajuste del retraso (B15). Lo que no se fija usa los valores por defecto de §8.4. */
+  tuning: Tuning;
 }
 
 export class ConfigError extends Error {
@@ -131,5 +146,13 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     condenseLlm: e.CONDENSE_LLM === 'on',
     sentryDsn: e.SENTRY_DSN,
     sonioxRecord: e.SONIOX_RECORD === '1',
+    tuning: {
+      maxEndpointDelayMs: e.STT_MAX_ENDPOINT_DELAY_MS ?? MAX_ENDPOINT_DELAY_MS,
+      segmenter: {
+        clauseMinChars: e.SEGMENTER_CLAUSE_MIN_CHARS ?? SEGMENTER.clauseMinChars,
+        maxChars: e.SEGMENTER_MAX_CHARS ?? SEGMENTER.maxChars,
+        silenceMs: e.SEGMENTER_SILENCE_MS ?? SEGMENTER.silenceMs,
+      },
+    },
   };
 }

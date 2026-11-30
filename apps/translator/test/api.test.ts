@@ -64,6 +64,10 @@ describe('API interna del worker (BRIEFING §6.3)', () => {
     const res = await app.inject({ method: 'GET', url: '/healthz' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ ok: true, version: 'test', sessions: 0 });
+    expect(res.json().tuning).toEqual({
+      maxEndpointDelayMs: 1000,
+      segmenter: { clauseMinChars: 40, maxChars: 120, silenceMs: 700 },
+    });
   });
 
   it('401 sin Bearer o con Bearer incorrecto', async () => {

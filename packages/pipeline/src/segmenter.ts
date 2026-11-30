@@ -56,7 +56,7 @@ export interface SegmenterOptions<L extends Lang = Lang> {
   onPartial?: (p: PartialCaption<L>) => void;
   onSegment: (s: Segment<L>) => void;
   /** Umbrales distintos de los de §8.4 (para el ajuste de B15). Por defecto, `SEGMENTER`. */
-  thresholds?: Partial<Pick<typeof SEGMENTER, 'clauseMinChars' | 'maxChars' | 'silenceMs' | 'partialThrottleMs'>>;
+  thresholds?: Partial<Record<'clauseMinChars' | 'maxChars' | 'silenceMs' | 'partialThrottleMs', number>>;
   /** Primer `seq` (0 por defecto). El worker lo saca del reloj para que siga creciendo tras un reinicio. */
   firstSeq?: number;
 }

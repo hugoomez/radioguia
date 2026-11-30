@@ -25,7 +25,7 @@ const RECORD_DIR = fileURLToPath(new URL('../../test/fixtures/soniox/recorded/',
  */
 export function createEngines(
   req: Pick<StartSessionRequest, 'engine' | 'ttsProvider' | 'sessionId'>,
-  config: Pick<Config, 'sttEngine' | 'ttsProvider' | 'soniox' | 'sonioxRecord'>,
+  config: Pick<Config, 'sttEngine' | 'ttsProvider' | 'soniox' | 'sonioxRecord'> & Partial<Pick<Config, 'tuning'>>,
   hooks: EngineHooks = {},
 ): Engines {
   const sttName = config.sttEngine === 'mock' ? 'mock' : req.engine;
@@ -42,6 +42,7 @@ export function createEngines(
       model: config.soniox.sttModel,
       sessionId: req.sessionId,
       recordDir: config.sonioxRecord ? RECORD_DIR : undefined,
+      ...(config.tuning ? { maxEndpointDelayMs: config.tuning.maxEndpointDelayMs } : {}),
       ...(hooks.onSttTokenLatency ? { onTokenLatency: hooks.onSttTokenLatency } : {}),
     });
   } else {

@@ -51,6 +51,22 @@ async function healthy(url: string): Promise<boolean> {
   }
 }
 
+interface WorkerTuning {
+  maxEndpointDelayMs: number;
+  segmenter: { clauseMinChars: number; maxChars: number; silenceMs: number };
+}
+
+/** Ajuste efectivo del worker (B15), tal como lo publica en /healthz; null si no lo publica. */
+async function workerTuning(url: string): Promise<WorkerTuning | null> {
+  try {
+    const r = await fetch(`${url}/healthz`, { signal: AbortSignal.timeout(2000) });
+    const h = (await r.json()) as { tuning?: WorkerTuning };
+    return h.tuning ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Arranca apps/translator (src/main.ts) en local. Con `--engine mock`, con los motores mock. */
 function spawnWorker(o: RunOptions): ChildProcess {
   const port = new URL(o.workerUrl).port || '8787';
@@ -195,6 +211,7 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
 
     const sentDb = envelopeDb(wav.samples.subarray(0, Math.round(seconds * wav.sampleRate)), wav.sampleRate);
     const originalDelay = publishAt === null ? null : correlateDelay(sentDb, original.envelope, publishAt);
+    const tuning = await workerTuning(o.workerUrl);
     const meta: RunMeta = {
       startedAt: startedAt.toISOString(),
       sha: gitSha(),
@@ -209,8 +226,10 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
       engine: o.engine,
       clock,
       config: {
-        max_endpoint_delay_ms: 1000,
-        'segmentador (cláusula / máx. / silencio)': `${SEGMENTER.clauseMinChars} car. / ${SEGMENTER.maxChars} car. / ${SEGMENTER.silenceMs} ms`,
+        max_endpoint_delay_ms: tuning?.maxEndpointDelayMs ?? '¿? (el worker no lo publica)',
+        'segmentador (cláusula / máx. / silencio)': tuning
+          ? `${tuning.segmenter.clauseMinChars} car. / ${tuning.segmenter.maxChars} car. / ${tuning.segmenter.silenceMs} ms`
+          : `¿? (el worker no lo publica; por defecto ${SEGMENTER.clauseMinChars} / ${SEGMENTER.maxChars} / ${SEGMENTER.silenceMs})`,
         uplink_ms: Number(process.env.UPLINK_MS ?? 120),
         tts: o.engine === 'mock' ? 'mock' : `soniox ${process.env.SONIOX_TTS_MODEL ?? 'tts-rt-v2'}`,
         voz: process.env.DEFAULT_TTS_VOICE || 'Adrian',

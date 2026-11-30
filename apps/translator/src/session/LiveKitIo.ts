@@ -1,6 +1,7 @@
 // E/S real de una sesión: sala LiveKit + flujos de STT (1 `es` + N destinos) + segmentador (packages/pipeline)
 // + controlador de retraso y condensación (packages/pipeline, B07) + carril de TTS por idioma (src/audio/tts-lane.ts)
 // + pistas tr-{lang}. El `status` sale por StatusPublisher (1 Hz y al cambiar state/alert).
+
 import type { Room } from '@livekit/rtc-node';
 import {
   type CaptionEvent,
@@ -22,6 +23,7 @@ import {
   TRIM_KEEP_MS,
 } from '@radioguia/pipeline';
 import { type LaneResult, TtsLane } from '../audio/tts-lane';
+import type { Tuning } from '../config';
 import type { Engines } from '../engines';
 import type { SttTokens } from '../engines/types';
 import { GuideAudioInput } from '../livekit/audio-in';
@@ -68,6 +70,8 @@ export interface LiveKitIoOptions {
   engines: Engines;
   uplinkMs: number;
   defaultVoice?: string | undefined;
+  /** Umbrales del segmentador (B15); por defecto, los de §8.4. */
+  segmenter?: Partial<Tuning['segmenter']>;
   now?: () => number;
 }
 
@@ -152,6 +156,7 @@ export class LiveKitIo implements SessionIo {
         segmenter: createSegmenter({
           firstSeq,
           lang,
+          ...(this.opts.segmenter ? { thresholds: this.opts.segmenter } : {}),
           now: this.now,
           uplinkMs: this.opts.uplinkMs,
           streamStartWallMs: () => pipe.streamStartWallMs,
@@ -186,6 +191,7 @@ export class LiveKitIo implements SessionIo {
       firstSeq,
       lang: 'es',
       textFrom: 'original',
+      ...(this.opts.segmenter ? { thresholds: this.opts.segmenter } : {}),
       now: this.now,
       uplinkMs: this.opts.uplinkMs,
       streamStartWallMs: () => this.esStreamStartWallMs,
