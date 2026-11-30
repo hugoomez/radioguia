@@ -35,13 +35,19 @@ const normal: Behaviour = (ws, cfg) => {
   const v = cfg.language === 'fr' ? 7 : 3;
   const all = pcmBytes(2400, v); // 100 ms a 24 kHz
   const parts = [all.subarray(0, 1601), all.subarray(1601, 3201), all.subarray(3201)];
-  parts.forEach((p, i) => {
-    setTimeout(() => ws.send(JSON.stringify({ stream_id: id, audio: p.toString('base64'), audio_end: false })), 5 * i);
-  });
-  setTimeout(() => {
-    ws.send(JSON.stringify({ stream_id: id, audio: '', audio_end: true }));
-    ws.send(JSON.stringify({ stream_id: id, terminated: true }));
-  }, 20);
+  // Envíos encadenados (cada uno programa el siguiente): con temporizadores independientes, un runner cargado puede
+  // dispararlos desordenados y, como el 1.er trozo tiene un número impar de bytes, el PCM saldría desalineado (#66).
+  const step = (i: number) => {
+    const p = parts[i];
+    if (!p) {
+      ws.send(JSON.stringify({ stream_id: id, audio: '', audio_end: true }));
+      ws.send(JSON.stringify({ stream_id: id, terminated: true }));
+      return;
+    }
+    ws.send(JSON.stringify({ stream_id: id, audio: p.toString('base64'), audio_end: false }));
+    setTimeout(() => step(i + 1), 5);
+  };
+  setTimeout(() => step(0), 0);
 };
 
 describe('SonioxTtsEngine contra un servidor WebSocket falso', () => {
