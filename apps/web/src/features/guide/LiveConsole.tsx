@@ -14,7 +14,6 @@ import {
   type LiveDotState,
   MicButton,
   type MicButtonState,
-  StatusBanner,
 } from '@/components/brand';
 import { screenEnter } from '@/components/motion/presets';
 import { Button } from '@/components/ui/button';
@@ -50,16 +49,63 @@ const DOT: Partial<Record<GuideStatus, LiveDotState>> = {
   ending: 'paused',
 };
 
-/** El banner más importante del momento (uno solo). */
-function useBanner(status: GuideStatus | undefined, alert: string | undefined, lagHighFor3s: boolean) {
-  if (status === 'worker_down') return { tone: 'error' as const, text: LC.workerDown };
-  if (status === 'reconnecting') return { tone: 'warn' as const, text: LC.reconnectingBanner };
-  if (status === 'ending') return { tone: 'info' as const, text: LC.ending };
-  if (status === 'paused') return { tone: 'info' as const, text: LC.pausedBanner };
-  if (status === 'mic_muted') return { tone: 'warn' as const, text: LC.micMuted };
-  if (alert === 'lag_high' || lagHighFor3s) return { tone: 'warn' as const, text: LC.lagHigh };
-  return null;
+const LANG_ES: Record<TargetLang, string> = {
+  en: 'el inglés',
+  fr: 'el francés',
+  de: 'el alemán',
+  it: 'el italiano',
+  pt: 'el portugués',
+};
+
+export type StatusTone = 'go' | 'wait' | 'bad' | 'quiet';
+export interface ConsoleStatus {
+  tone: StatusTone;
+  title: string;
+  sub: string;
 }
+
+/** "a, b y c" en castellano. */
+const listEs = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+
+/**
+ * La frase que responde a "¿puedo seguir hablando?" (una sola, por prioridad). Si el guía calla y alguna
+ * traducción aún suena, le pide esperar a que se apague; si va con retraso, una pausa breve; si no, que siga.
+ */
+export function consoleStatus(o: {
+  status: GuideStatus | undefined;
+  alert: string | undefined;
+  lagHigh: boolean;
+  speaking: boolean;
+  playing: TargetLang[];
+}): ConsoleStatus {
+  const { status } = o;
+  if (status === 'worker_down')
+    return { tone: 'bad', title: 'La traducción no está disponible.', sub: 'Los oyentes oyen tu voz original.' };
+  if (status === 'reconnecting') return { tone: 'wait', title: 'Reconectando…', sub: 'Tu voz no se está enviando.' };
+  if (status === 'ending' || status === 'ended')
+    return { tone: 'quiet', title: 'Terminando.', sub: 'Los oyentes acaban de oír la traducción.' };
+  if (status === 'paused') return { tone: 'quiet', title: 'En pausa.', sub: 'Los oyentes oyen tu voz original.' };
+  if (status === 'mic_muted') return { tone: 'wait', title: 'Micro silenciado.', sub: 'Los oyentes no te oyen.' };
+  if (status !== 'live') return { tone: 'quiet', title: 'Conectando…', sub: 'En un momento estás en directo.' };
+  if (o.alert === 'lag_high' || o.lagHigh)
+    return { tone: 'wait', title: 'Haz una pausa breve.', sub: 'La traducción va con retraso.' };
+  if (!o.speaking && o.playing.length) {
+    const who = listEs(o.playing.map((l) => LANG_ES[l]));
+    return {
+      tone: 'wait',
+      title: `Espera un momento: ${who} aún ${o.playing.length > 1 ? 'suenan' : 'suena'}.`,
+      sub: 'Cuando se apague su onda, sigue.',
+    };
+  }
+  return { tone: 'go', title: 'Sigue hablando.', sub: 'Todos los idiomas van al día.' };
+}
+
+const TONE: Record<StatusTone, string> = {
+  go: 'text-text',
+  wait: 'text-warn',
+  bad: 'text-bad',
+  quiet: 'text-text-muted',
+};
 
 /**
  * Consola en directo (/app/directo/[id], BRIEFING §2.2 G5 y §9.5): una pantalla sin scroll en 390×844, para usar
@@ -100,7 +146,13 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
     (a, b) => ['en', 'fr', 'de', 'it', 'pt'].indexOf(a) - ['en', 'fr', 'de', 'it', 'pt'].indexOf(b),
   );
   const lagHigh = useLagHighFor3s(targets.some((l) => (session?.langs[l]?.lagMs ?? 0) > 4500));
-  const banner = useBanner(state?.status, session?.alert, lagHigh);
+  const status = consoleStatus({
+    status: state?.status,
+    alert: session?.alert,
+    lagHigh,
+    speaking: !!state?.speaking,
+    playing: targets.filter((l) => session?.langs[l]?.speaking),
+  });
   const listeners =
     (session?.sourceListeners ?? 0) + targets.reduce((s, l) => s + (session?.langs[l]?.listeners ?? 0), 0);
   const s = state?.status;
@@ -142,25 +194,29 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
         </Button>
       </header>
 
-      <div className="min-h-[56px] shrink-0 pt-1">
+      <div
+        className="min-h-[104px] shrink-0 pt-4"
+        aria-live="polite"
+        data-testid="guide-banner"
+        data-tone={status.tone}
+      >
         <AnimatePresence initial={false} mode="wait">
-          {banner ? (
-            <motion.div
-              key={banner.text}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={screenEnter()}
-            >
-              <StatusBanner tone={banner.tone} testId="guide-banner" className="py-2.5">
-                <span className="text-small font-semibold">{banner.text}</span>
-              </StatusBanner>
-            </motion.div>
-          ) : null}
+          <motion.div
+            key={status.title}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={screenEnter()}
+          >
+            <p className={`font-display text-[32px] leading-[36px] text-balance ${TONE[status.tone]}`}>
+              {status.title}
+            </p>
+            <p className="mt-1 text-small text-text-muted">{status.sub}</p>
+          </motion.div>
         </AnimatePresence>
       </div>
 
-      <section className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-2 py-3">
+      <section className="flex min-h-[170px] flex-1 items-center justify-center gap-6 py-2">
         {state ? (
           <MicButton
             level={state.micLevel}
@@ -172,8 +228,9 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
         ) : (
           <Skeleton className="size-[120px] rounded-full" />
         )}
-        <p className="font-mono text-title tabular" aria-live="polite" data-testid="guide-mic">
-          {LC.listeners(listeners)}
+        <p className="flex flex-col" data-testid="guide-mic">
+          <span className="font-mono text-[44px] leading-none text-text tabular">{listeners}</span>
+          <span className="font-display text-[20px] text-stone italic">{listeners === 1 ? 'oyente' : 'oyentes'}</span>
         </p>
       </section>
 
@@ -205,10 +262,10 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
         </div>
       </section>
 
-      <div className="grid shrink-0 grid-cols-[1fr_1fr] gap-2">
+      <div className="grid shrink-0 grid-cols-[1fr_1fr] gap-x-2 border-t border-line pt-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" disabled={ending || !targets.length}>
+            <Button variant="ghost" className="justify-start px-2" disabled={ending || !targets.length}>
               <Headphones /> {state?.monitoringLang ? endonym(state.monitoringLang) : LC.monitor}
             </Button>
           </DropdownMenuTrigger>
@@ -226,15 +283,16 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
-          variant="secondary"
+          variant="ghost"
+          className="justify-start px-2"
           onClick={() => (paused ? actions?.resume() : actions?.pause())}
           disabled={ending || !state}
         >
           {paused ? <Play /> : <Pause />} {paused ? LC.resume : LC.pause}
         </Button>
         <Button
-          variant="destructive"
-          className="col-span-2"
+          variant="ghost"
+          className="col-span-2 justify-start px-2 text-bad hover:bg-bad/10 hover:text-bad"
           onClick={() => setConfirm(true)}
           disabled={ending || !state}
           data-testid="guide-end"

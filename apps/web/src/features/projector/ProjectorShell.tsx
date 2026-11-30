@@ -97,7 +97,7 @@ export function ProjectorShell({ sessionId, projectorKey }: { sessionId: string;
         <div className="flex min-w-0 items-baseline gap-6">
           <Logo className="text-[clamp(30px,3.6vh,40px)]" />
           {view === 'live' && state.tourTitle ? (
-            <span className="truncate font-display text-[clamp(26px,3.2vh,36px)] text-text-muted">
+            <span className="truncate font-display text-[clamp(30px,3.7vh,40px)] text-stone italic">
               {state.tourTitle}
             </span>
           ) : null}
@@ -147,7 +147,7 @@ export function ProjectorShell({ sessionId, projectorKey }: { sessionId: string;
             </motion.div>
           ) : view === 'live' ? (
             <motion.div key="live" className="relative z-10 flex min-h-0 flex-1 flex-col" exit={{ opacity: 0 }}>
-              <div className="grid min-h-0 flex-1 grid-cols-4 gap-(--projector-gap)">
+              <div className="grid min-h-0 flex-1 grid-cols-[0.82fr_1fr_1fr_1fr]">
                 {state.lanes.map((lane, i) => (
                   <ProjectorLane key={lane.lang} lane={lane} index={i} tick={state.session?.atMs} />
                 ))}

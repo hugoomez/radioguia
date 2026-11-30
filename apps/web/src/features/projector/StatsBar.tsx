@@ -13,7 +13,11 @@ export function globalP95(session: StatusEvent | null): number | null {
   return vals.length ? Math.max(...vals) : null;
 }
 
-/** Barra inferior del directo: oyentes, idiomas, p95 global, coste acumulado y QR en la esquina. */
+/**
+ * Pie del directo: un filete de lado a lado y, debajo, los datos escritos como una frase en Instrument Serif con
+ * numerales mono ("11 oyentes en 3 idiomas; la traducción llega con 2,4 s de retraso"). El coste es el
+ * protagonista a la derecha, junto al QR.
+ */
 export function StatsBar({
   lanes,
   listenersTotal,
@@ -31,28 +35,23 @@ export function StatsBar({
 }) {
   const targets = lanes.filter((l) => l.lang !== 'es').length;
   const p95 = globalP95(session);
+  const n = 'font-sans font-mono not-italic text-text tabular';
   return (
-    <footer className="flex items-end justify-between gap-8 pt-6">
-      <dl className="flex items-baseline gap-12 text-[clamp(22px,2.6vh,28px)]">
-        <div className="flex items-baseline gap-3">
-          <dt className="sr-only">Oyentes</dt>
-          <dd className="font-mono text-text tabular">{listenersTotal}</dd>
-          <span className="text-text-muted">{P.listeners(listenersTotal)}</span>
-        </div>
-        <div className="flex items-baseline gap-3">
-          <dt className="sr-only">Idiomas</dt>
-          <dd className="font-mono text-text tabular">{targets}</dd>
-          <span className="text-text-muted">{P.languages(targets)}</span>
-        </div>
-        <div className="flex items-baseline gap-3">
-          <dt className="text-text-muted">p95</dt>
-          <dd className="font-mono text-text tabular">{formatLag(p95)}</dd>
-        </div>
-      </dl>
+    <footer className="mt-6 flex items-end justify-between gap-10 border-t border-line pt-6">
+      <p className="max-w-[60ch] font-display text-[clamp(26px,3vh,34px)] leading-[1.2] text-text-muted">
+        <span className={n}>{listenersTotal}</span> {P.listeners(listenersTotal)} en{' '}
+        <span className={n}>{targets}</span> {P.languages(targets)}
+        {p95 != null ? (
+          <>
+            ; la traducción llega con <span className={n}>{formatLag(p95)}</span> de retraso
+          </>
+        ) : null}
+        .
+      </p>
       <div className="flex items-end gap-10">
-        <div className="flex flex-col items-end gap-1" data-testid="projector-cost">
-          <span className="text-[clamp(18px,2vh,22px)] text-text-muted">{P.costLabel}</span>
-          <CostTicker usd={session?.costUsd ?? 0} className="text-[clamp(36px,4.4vh,48px)] leading-none text-text" />
+        <div className="flex flex-col items-end gap-2" data-testid="projector-cost">
+          <CostTicker usd={session?.costUsd ?? 0} className="text-[clamp(56px,6.6vh,72px)] leading-none text-text" />
+          <span className="font-display text-[clamp(20px,2.4vh,26px)] text-stone italic">{P.costLabel}</span>
         </div>
         {showQr && joinUrl ? (
           <QrPanel

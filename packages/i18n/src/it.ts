@@ -82,6 +82,8 @@ export const it = {
   'player.readAloud': 'Leggi i sottotitoli ad alta voce',
   'player.sunMode': 'Modalità sole',
   'player.leave': 'Esci',
+  'player.more': 'Altro',
+  'player.textSize': 'Dimensione del testo',
   'player.original': 'Originale',
 
   'end.title': 'Grazie di essere venuto',

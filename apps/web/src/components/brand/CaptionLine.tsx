@@ -10,8 +10,8 @@ import { wordEnter } from '@/components/motion/presets';
 /**
  * Una línea de subtítulo palabra a palabra. Cada palabra es un <span> con clave (seq, posición): cuando llega un
  * parcial más largo, las palabras ya pintadas conservan su nodo y no se reaniman; solo entran las nuevas
- * (opacidad + 2 px, 120 ms, escalonadas 20 ms). Parcial en --text-muted, final en --text (el color se asienta en
- * 220 ms). `skipped`: cursiva con icono de avance rápido (el audio se saltó por retraso).
+ * (opacidad + 2 px, 120 ms, escalonadas 20 ms). La actual se lee siempre: parcial en --text al 78 %, final en --text
+ * (se asienta en 220 ms); las anteriores en --text-muted. `skipped`: cursiva con icono de avance rápido (el audio se saltó por retraso).
  * `animate={false}` pinta sin animación (backfill, historial, modo bolsillo).
  */
 export const CaptionLine = memo(function CaptionLine({
@@ -41,7 +41,7 @@ export const CaptionLine = memo(function CaptionLine({
       data-seq={line.seq}
       className={cn(
         'transition-colors duration-(--dur) ease-signal',
-        final && !history ? 'text-text' : 'text-text-muted',
+        history ? 'text-text-muted' : final ? 'text-text' : 'text-text/78',
         line.skipped && 'italic',
         className,
       )}

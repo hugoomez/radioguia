@@ -321,6 +321,13 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 ### [2026-11-30] C · PWA (C17, extra)
 - `manifest.ts` (abre en `/app`, `standalone`, colores de la marca) e `icon.tsx` (512 px con `ImageResponse`: la "í" con los arcos de señal). No hay `apple-icon.tsx` (no está en las rutas de C en `ownership.json`; iOS usa `/icon`) ni *service worker*: la pantalla "sin conexión" de la consola queda fuera (la consola ya avisa con el banner de reconexión).
 
+### [2026-11-30] C · Revisión visual con Superdesign, dataviz y UI/UX Pro Max (C19)
+- **Superdesign**: reproducción fiel + 2 variantes de proyector, reproductor y consola (proyecto "Radioguía — proyector, reproductor y consola", modelo Gemini 3.1 Pro). Elegidas: proyector A, reproductor A con rótulos, consola A. La iteración de refinado se quedó sin créditos (no se pagan); el refinado se hizo directamente en código con la misma dirección.
+- **Dirección "nada de plantilla"**: menos cajas y más tipografía. Proyector como programa de mano (columnas separadas por filetes, idioma en Instrument Serif 64 px, pie escrito como una frase, el coste como protagonista); consola con una frase en serifa que responde a "¿puedo seguir hablando?" (`consoleStatus`: "Sigue hablando." / "Espera un momento: el francés aún suena." / "Haz una pausa breve."…) en lugar de banners; reproductor como subtítulos de cine (regla del color del idioma junto a la línea actual, idioma en serifa cursiva, una fila de cuatro controles con rótulo; volumen, voz original y bolsillo en "Más"; tamaño de letra en "Lectura").
+- **Línea actual siempre legible**: parcial en `--text` al 78 % (antes `--text-muted`), final en `--text`; las anteriores en `--text-muted`.
+- **dataviz**: el validador da ΔE 2 (deuteranopía) y 12 (visión normal) entre `--lang-en` y `--lang-fr`. En chips, carriles y anillos van siempre con el endónimo; en el gráfico de retraso se añade segunda codificación (trazo por idioma), nombres al final de cada línea y *tooltip* con cruz.
+- **UI/UX Pro Max** (nextlevelbuilder/ui-ux-pro-max-skill) usado solo como lista de comprobación (sin instalarlo ni usar su generador de sistemas de diseño, que sustituiría la identidad). **taste-skill** descartado para estas pantallas: está pensado para webs de empresa y se instala con un *hook* de parada global.
+
 ### [2026-11-29] B · Banco de pruebas de retraso (B08)
 - **`tools/latency`** (`pnpm latency -- --local …`; tubería mock con `pnpm --filter @radioguia/latency mock`):
   - crea la sala con `RoomServiceClient` y la sesión con `POST /v1/sessions/:id/start` (`lazyTts=false`);

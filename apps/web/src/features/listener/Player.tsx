@@ -2,14 +2,14 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { type CSSProperties, useState } from 'react';
-import { CaptionStack, PocketMode, SpeakingWave } from '@/components/brand';
+import { CaptionStack, langColor, PocketMode, SpeakingWave } from '@/components/brand';
 import { crossFade } from '@/components/motion/presets';
 import { RouteTheme } from '@/components/providers';
 import { EndScreen } from './EndScreen';
 import { LanguageSheet } from './LanguageSheet';
 import { useListener } from './ListenerSession';
 import { PlayerBanners } from './PlayerBanners';
-import { PlayerControls } from './PlayerControls';
+import { MoreSheet, PlayerControls } from './PlayerControls';
 import { PlayerHeader } from './PlayerHeader';
 import { ReadingSheet } from './ReadingSheet';
 import { ResumeOverlay } from './ResumeOverlay';
@@ -29,6 +29,7 @@ export function Player() {
   const { prefs, update, bigger, smaller } = usePlayerPrefs();
   const [langOpen, setLangOpen] = useState(false);
   const [readingOpen, setReadingOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [pocket, setPocket] = useState(false);
 
   if (state.status === 'ended') return <EndScreen />;
@@ -72,6 +73,7 @@ export function Player() {
                 size={prefs.size}
                 dim={dim}
                 currentTestId="caption-current"
+                accent={langColor(state.lang)}
                 className="h-full"
               />
             ) : (
@@ -89,16 +91,18 @@ export function Player() {
         </div>
       </section>
 
-      <PlayerControls
-        size={prefs.size}
-        onSmaller={smaller}
-        onBigger={bigger}
-        onPocket={() => setPocket(true)}
-        onReading={() => setReadingOpen(true)}
-      />
+      <PlayerControls onReading={() => setReadingOpen(true)} onMore={() => setMoreOpen(true)} />
 
       <LanguageSheet open={langOpen} onOpenChange={setLangOpen} />
-      <ReadingSheet open={readingOpen} onOpenChange={setReadingOpen} prefs={prefs} onChange={update} />
+      <ReadingSheet
+        open={readingOpen}
+        onOpenChange={setReadingOpen}
+        prefs={prefs}
+        onChange={update}
+        onSmaller={smaller}
+        onBigger={bigger}
+      />
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} onPocket={() => setPocket(true)} />
       <ResumeOverlay />
       {pocket ? (
         <PocketMode

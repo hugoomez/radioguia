@@ -73,7 +73,7 @@ export const ProjectorLane = memo(function ProjectorLane({
   return (
     <motion.div
       data-testid={`lane-${lane.lang}`}
-      className="flex min-h-0 min-w-0"
+      className={`flex min-h-0 min-w-0 ${index > 0 ? 'border-l border-line pl-8' : ''} ${index < 3 ? 'pr-8' : ''}`}
       initial={{ opacity: 0, y: 48 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE, delay: 0.25 + index * 0.08 }}
@@ -83,7 +83,7 @@ export const ProjectorLane = memo(function ProjectorLane({
         testId={`projector-lane-${lane.lang}`}
         captionSize="clamp(28px, 3.7vh, 40px)"
         originalLabel={P.original}
-        listenersLabel={(n) => `${n} ${P.listeners(n)}`}
+        listenersLabel={(n) => P.listeners(n)}
         aside={
           lane.lang === 'es' ? null : (
             <span className="hidden min-[1600px]:block">

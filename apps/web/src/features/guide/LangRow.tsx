@@ -2,7 +2,7 @@
 
 import type { LangStatus, TargetLang } from '@radioguia/contracts';
 import { memo } from 'react';
-import { endonym, LagMeter, langColor, SpeakingWave } from '@/components/brand';
+import { endonym, LagMeter, SpeakingWave } from '@/components/brand';
 import { LC } from './copy';
 
 /**
@@ -15,22 +15,21 @@ export const LangRow = memo(function LangRow({ lang, status }: { lang: TargetLan
   return (
     <li
       data-testid={`guide-lang-row-${lang}`}
-      className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 py-2.5"
+      className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 py-2"
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: langColor(lang) }} />
-        <span lang={lang} className="truncate text-body font-semibold">
-          {endonym(lang)}
-        </span>
-        <span className="font-mono text-small text-text-muted tabular">{status?.listeners ?? 0}</span>
-        {mode ? <span className="truncate text-small text-warn">· {mode}</span> : null}
-      </span>
       <SpeakingWave
         active={!!status?.speaking}
         lang={lang}
         label={`${endonym(lang)}: ${status?.speaking ? LC.translating : LC.silent}`}
-        className="h-5"
+        className="h-7"
       />
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span lang={lang} className="truncate font-display text-[24px] leading-7">
+          {endonym(lang)}
+        </span>
+        <span className="font-mono text-small text-text-muted tabular">{status?.listeners ?? 0}</span>
+        {mode ? <span className="truncate text-small text-warn italic">{mode}</span> : null}
+      </span>
       <span data-testid={`guide-lag-${lang}`}>
         <LagMeter lagMs={status?.lagMs ?? null} size="sm" label={`Retraso ${endonym(lang)}`} />
       </span>

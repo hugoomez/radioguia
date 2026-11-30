@@ -6,7 +6,7 @@ export const P = {
   listeners: (n: number) => (n === 1 ? 'oyente' : 'oyentes'),
   languages: (n: number) => (n === 1 ? 'idioma' : 'idiomas'),
   original: 'voz original',
-  costLabel: 'Coste del tour',
+  costLabel: 'coste de la traducción',
   live: 'EN DIRECTO',
   reconnecting: 'Reconectando…',
   connecting: 'Conectando con la sesión…',

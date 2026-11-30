@@ -67,7 +67,9 @@ export function PlayerHeader({ onChangeLang }: { onChangeLang: () => void }) {
             animate={{ scale: 1, opacity: 1 }}
             transition={listenerSpring}
           />
-          <span lang={state.lang}>{endonym(state.lang)}</span>
+          <span lang={state.lang} className="font-display text-[22px] italic">
+            {endonym(state.lang)}
+          </span>
           <ChevronDown aria-hidden className="size-4 text-text-muted" />
         </button>
         <Tooltip>
