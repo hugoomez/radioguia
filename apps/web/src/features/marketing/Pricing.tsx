@@ -55,7 +55,7 @@ export function Pricing() {
         {PLANS.map((p) => (
           <li
             key={p.name}
-            className={`flex flex-col gap-6 rounded-lg border p-6 ${p.primary ? 'border-2 border-text bg-surface' : 'border-line'}`}
+            className={`raised flex flex-col gap-6 rounded-lg border p-6 ${p.primary ? 'border-2 border-text bg-surface' : 'border-line'}`}
           >
             <div className="flex flex-col gap-1">
               <h3 className="text-title">{p.name}</h3>

@@ -43,7 +43,7 @@ export function ResumeOverlay() {
         <Volume2 aria-hidden className="size-12" strokeWidth={1.75} />
       </span>
       <span className="flex max-w-[30ch] flex-col gap-2">
-        <span className="font-display text-[36px] leading-[40px] text-text">{title}</span>
+        <span className="font-display text-[36px] leading-[40px] text-balance text-text">{title}</span>
         {body ? <span className="text-body text-text-muted">{body}</span> : null}
       </span>
     </motion.button>

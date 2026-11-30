@@ -26,6 +26,9 @@
   --lang-pt: #f78fb3;
   --on-signal: #0a1420;
   --shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+  /* Material (C20): borde al pasar el ratón y canto de luz en el borde superior de las superficies. */
+  --line-strong: #30465f;
+  --highlight: rgb(255 255 255 / 0.05);
 }
 
 [data-theme="light"] {
@@ -49,6 +52,8 @@
   --lang-pt: #a62d5c;
   --on-signal: #ffffff;
   --shadow: 0 6px 24px rgb(10 20 32 / 0.08);
+  --line-strong: #c8bba6;
+  --highlight: rgb(255 255 255 / 0.9);
 }
 
 :root {
@@ -74,6 +79,7 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-signal: var(--signal);
@@ -118,4 +124,13 @@
 
   --shadow-card: var(--shadow);
   --ease-signal: var(--ease);
+}
+
+/*
+ * Material de las superficies (C20): un canto de luz de 1 px arriba, como el bisel de una pieza de piedra
+ * pulida. No es una sombra (la única sigue siendo --shadow): da volumen a las tarjetas sobre el fondo oscuro
+ * sin oscurecer nada alrededor. Uso: `raised` en tarjetas, paneles y botones secundarios.
+ */
+@utility raised {
+  box-shadow: inset 0 1px 0 0 var(--highlight);
 }

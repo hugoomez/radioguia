@@ -161,7 +161,7 @@ export function JoinScreen() {
 
       <Block i={2} className="flex flex-1 flex-col justify-end gap-5 pt-10">
         {scheduled ? (
-          <div className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4" role="status">
+          <div className="raised flex items-center gap-4 rounded-lg border border-line bg-surface p-4" role="status">
             <BreathingRings />
             <div className="flex flex-col gap-1">
               <p className="text-title">

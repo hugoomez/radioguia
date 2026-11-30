@@ -8,7 +8,8 @@ import { EASE } from '@/components/motion/presets';
 import { CaptionLine } from './CaptionLine';
 
 /** Opacidades de la actual y las 3 anteriores (BRIEFING §9.4). */
-const OPACITY = [1, 0.6, 0.4, 0.25];
+// C20: la penúltima se lee de verdad (≈ 5,4:1 sobre --bg en oscuro, ≈ 4,2:1 en claro); antes 0,6 / 0,4 / 0,25.
+const OPACITY = [1, 0.85, 0.55, 0.3];
 
 /** Las 3 líneas anteriores a la actual, sin repetir la actual si ya es final. */
 export function previousLines(current: Line | null, history: Line[], n = 3): Line[] {

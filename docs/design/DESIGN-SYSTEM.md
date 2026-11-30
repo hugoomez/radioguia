@@ -65,6 +65,8 @@ Otros tokens:
 | `--radius` | 14px | `rounded-md` (y la base de shadcn) |
 | `--radius-lg` | 22px | `rounded-lg` |
 | `--radius-full` | 999px | `rounded-full` |
+| `--line-strong` | oscuro `#30465F`; claro `#C8BBA6` | `border-line-strong`: borde al pasar el ratón (no es texto) |
+| `--highlight` | oscuro `rgb(255 255 255 / .05)`; claro `rgb(255 255 255 / .9)` | utilidad `raised`: canto de luz de 1 px arriba en tarjetas, paneles y botones secundarios (C20). No es una sombra |
 | `--shadow` | oscuro `0 8px 30px rgb(0 0 0 / .25)`; claro `0 6px 24px rgb(10 20 32 / .08)` | `shadow-card` (la **única** sombra) |
 | `--dur-fast` | 120ms | `duration-(--dur-fast)` |
 | `--dur` | 220ms | `duration-(--dur)` |
@@ -152,7 +154,7 @@ Todos en `apps/web/src/components/brand/` (importar de `@/components/brand`), co
 | `LagMeter` | `lagMs: number \| null`, `size?`, `showValue?`, `label?` | idle, ok, warn, bad | 10 tramos de 600 ms + cifra mono "1,8 s"; `role="meter"`. `lagMs ≤ 0` = sin datos ("—"), no "0,0 s" en verde |
 | `SpeakingWave` | `active`, `lang`, `label?` | on (oscila), off (se apaga en 600 ms) | Hecha con Motion: el visualizador de Agents UI no acepta variables CSS |
 | `CaptionLine` | `line`, `animate?`, `history?` | partial (`--text-muted`), final (`--text`, 220 ms), skipped (cursiva + icono) | Clave por (seq, posición): las palabras pintadas no se reaniman. Las anteriores (`history`) siempre en `--text-muted`, para que la actual destaque aunque sea parcial |
-| `CaptionStack` | `current`, `history`, `size` (px), `live?`, `dim?`, `currentTestId?`, `placeholder?` | actual + 3 anteriores (1 / 0,6 / 0,4 / 0,25), atenuado 20 % | `layout` de Motion; la más antigua se desvanece por arriba (máscara) |
+| `CaptionStack` | `current`, `history`, `size` (px), `live?`, `dim?`, `currentTestId?`, `placeholder?` | actual + 3 anteriores (1 / 0,85 / 0,55 / 0,3; C20: la penúltima legible), atenuado 20 % | `layout` de Motion; la más antigua se desvanece por arriba (máscara) |
 | `CaptionLane` | `lane: LaneState`, `aside?`, `captionSize?`, textos | cabecera (línea de 4 px del idioma, endónimo, oyentes, `LagMeter` o "voz original") + `CaptionStack` | Memorizado por carril |
 | `QrPanel` | `joinCode`, `joinUrl`, `variant: 'hero' \| 'sheet' \| 'corner'`, `layoutId?`, `qrSize?` | hero, sheet, corner | QR propio desde `qrcode` (rachas en un `path`), siempre negro sobre blanco; `layoutId` para el FLIP del proyector |
 | `StatusBanner` | `tone: 'info' \| 'warn' \| 'error'`, `title?`, `children`, `action?` | info, warn, error | El color va en el borde y el icono; el texto en `--text`. Error = `role="alert"` |
