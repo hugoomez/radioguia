@@ -7,7 +7,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-bg/90 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-        <Link href="/" aria-label="Radioguía, inicio">
+        <Link href="/" aria-label="Radioguía, inicio" className="inline-flex min-h-11 items-center">
           <Logo animated className="text-[28px]" />
         </Link>
         <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-4">

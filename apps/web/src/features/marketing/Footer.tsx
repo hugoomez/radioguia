@@ -10,13 +10,13 @@ export function Footer() {
           <p className="text-small text-text-muted">Hecho en Oviedo.</p>
         </div>
         <nav aria-label="Pie" className="flex flex-wrap gap-x-6 gap-y-2 text-small">
-          <Link href="/privacidad" className="text-text-muted hover:text-text">
+          <Link href="/privacidad" className="-my-3 inline-block py-3 text-text-muted hover:text-text">
             Privacidad
           </Link>
-          <Link href="/entrar" className="text-text-muted hover:text-text">
+          <Link href="/entrar" className="-my-3 inline-block py-3 text-text-muted hover:text-text">
             Entrar
           </Link>
-          <Link href="/registro" className="text-text-muted hover:text-text">
+          <Link href="/registro" className="-my-3 inline-block py-3 text-text-muted hover:text-text">
             Crear cuenta
           </Link>
         </nav>

@@ -160,7 +160,10 @@ function Wizard({ tour, me }: { tour: TourDetail; me: Me | null }) {
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <Link href="/app" className="inline-flex items-center gap-1 text-small text-text-muted hover:text-text">
+          <Link
+            href="/app"
+            className="-my-3 inline-flex items-center gap-1 py-3 text-small text-text-muted hover:text-text"
+          >
             <ArrowLeft className="size-4" /> {G.backToDashboard}
           </Link>
           <h1 className="font-display text-display-m text-balance">{details.title || tour.title}</h1>

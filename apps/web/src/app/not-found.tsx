@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 py-8">
-      <Link href="/" aria-label="Radioguía, inicio">
+      <Link href="/" aria-label="Radioguía, inicio" className="inline-flex min-h-11 items-center">
         <Logo className="text-[28px]" />
       </Link>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
