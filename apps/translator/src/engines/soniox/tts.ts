@@ -188,8 +188,10 @@ export class SonioxTtsEngine implements TtsEngine {
   }
 
   async *synthesize(text: string, opts: TtsOptions): AsyncIterable<Int16Array> {
-    if (!text.trim()) return;
+    if (!text.trim() || opts.signal?.aborted) return;
     const conn = await this.connection(opts.lang);
+    // Si se abortó mientras se abría la conexión, el evento `abort` ya pasó y no llegaría nunca: no se abre stream.
+    if (opts.signal?.aborted) return;
     if (!conn.open) {
       this.conns.delete(opts.lang);
       throw new SonioxTtsError('closed', 'Conexión TTS cerrada', true);
