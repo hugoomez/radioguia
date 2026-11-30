@@ -7,10 +7,9 @@ export type RealtimeArea = 'listener' | 'guide' | 'projector';
 
 /**
  * Driver de tiempo real por zona. `NEXT_PUBLIC_MOCK_REALTIME=1` → siempre 'mock'. Si no, 'livekit' en las zonas
- * cuyo driver real ya entregó A (status/A.json: realtime.listener; guía y proyector cuando marque
- * realtime.guide / realtime.projector) y 'mock' en el resto (issue #35).
+ * cuyo driver real ya entregó A (status/A.json: realtime.listener, realtime.guide y realtime.projector; ya todas).
  */
-const LIVEKIT_READY: Record<RealtimeArea, boolean> = { listener: true, guide: false, projector: false };
+const LIVEKIT_READY: Record<RealtimeArea, boolean> = { listener: true, guide: true, projector: true };
 
 export function realtimeDriver(area: RealtimeArea): DriverKind {
   if (process.env.NEXT_PUBLIC_MOCK_REALTIME === '1') return 'mock';
