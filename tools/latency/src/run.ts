@@ -232,7 +232,7 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
           : `¿? (el worker no lo publica; por defecto ${SEGMENTER.clauseMinChars} / ${SEGMENTER.maxChars} / ${SEGMENTER.silenceMs})`,
         uplink_ms: Number(process.env.UPLINK_MS ?? 120),
         tts: o.engine === 'mock' ? 'mock' : `soniox ${process.env.SONIOX_TTS_MODEL ?? 'tts-rt-v2'}`,
-        voz: process.env.DEFAULT_TTS_VOICE || 'Adrian',
+        voz: process.env.DEFAULT_TTS_VOICE || 'Bryce',
         stt: o.engine === 'mock' ? 'mock' : `soniox ${process.env.SONIOX_STT_MODEL ?? 'stt-rt-v6'}`,
       },
     };
