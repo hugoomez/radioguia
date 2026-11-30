@@ -122,6 +122,10 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   - A: regenerar `packages/realtime-client/src/mock/demo-timeline.ts` (`gen:timeline`) cuando cambie `demo-catedral.json`, o dar permiso para hacerlo en ese PR.
 - **Mientras tanto:** se mantiene la línea de tiempo escrita a mano. Sigo con B14.
 - **Estado:** abierto (issue #84)
+### [2026-11-30 11:45] B14 · Muestras de voz sin generar: falta `SONIOX_API_KEY` y la elección es humana
+- **Qué:** el script está listo (`SONIOX_API_KEY=… pnpm --filter @radioguia/translator voice-samples`): sintetiza el texto de la demo en en/fr/de con Adrian, Daniel, Emma, Grace, Nina y Bryce y escribe `fixtures/audio/voices/*.wav` + `index.md`.
+- **Pendiente humano:** 1) ejecutarlo con la clave (issue #21); 2) escuchar y elegir voz; 3) poner `DEFAULT_TTS_VOICE` en Fly. Mientras, el worker usa `Adrian`.
+- **Estado:** abierto
 <!-- fin-B -->
 
 ## C · PRODUCT-UI
