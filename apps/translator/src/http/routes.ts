@@ -1,8 +1,10 @@
 // API interna del worker (BRIEFING §6.3). Misma superficie y validaciones que tools/mock-translator.
+
 import { SessionIdSchema, StartSessionRequestSchema } from '@radioguia/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import type { Tuning } from '../config';
 import type { Metrics } from '../metrics/registry';
 import type { SessionManager } from '../session/SessionManager';
 
@@ -11,6 +13,7 @@ export interface RouteDeps {
   metrics: Metrics;
   version: string;
   startedAtMs: number;
+  tuning?: Tuning;
 }
 
 export const StopSessionRequestSchema = z.object({ reason: z.enum(['guide_ended', 'admin', 'timeout']) });
@@ -29,6 +32,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
     version: deps.version,
     sessions: manager.activeCount(),
     uptimeSec: Math.round((Date.now() - deps.startedAtMs) / 1000),
+    ...(deps.tuning ? { tuning: deps.tuning } : {}),
   }));
 
   r.get('/metrics', async (_req, reply) => {

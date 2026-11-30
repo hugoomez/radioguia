@@ -502,3 +502,7 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - **Destino**: por defecto `tools/demo-replay/tmp/` (ignorado por git). Para sustituir los recursos del plan B2: `--out fixtures/demo-replay --captions fixtures/captions/demo-catedral.json`, **solo con una sesión real y revisión humana** (BLOCKERS B13, issue #84).
 - **Probado con motores mock**: 70 s, 490 eventos (58 finales) y 4 pistas. La voz de `en.wav` empieza a 114 ms de su `plannedStartMs` (el retraso de red). En `es`, `srcStartMs` no cuadra con el audio porque el MockStt saca los tiempos de su guion; con Soniox salen del audio de verdad.
 - **No se publican** `fixtures.captions.real` ni `replay.assets` hasta la grabación real. Al sustituir `demo-catedral.json`, A tiene que regenerar `packages/realtime-client/src/mock/demo-timeline.ts`: su prueba de sincronía falla si no coinciden.
+
+### [2026-11-30] B · Ajuste del retraso por variables de entorno (preparación de B15)
+- `STT_MAX_ENDPOINT_DELAY_MS` (500–3000), `SEGMENTER_CLAUSE_MIN_CHARS`, `SEGMENTER_MAX_CHARS` y `SEGMENTER_SILENCE_MS` en el worker; sin ellas, los valores de §8.4 (1000 ms, 40, 120, 700 ms). Así cada intento del plan de ajuste de §8.5 (issue #55) es cambiar una variable y repetir `pnpm latency`, sin PR de código por intento.
+- El worker publica el ajuste efectivo en `/healthz` (`tuning`) y el banco de retraso lo copia en la sección "Configuración" del informe (antes estaba escrito a fuego y habría mentido tras un ajuste).

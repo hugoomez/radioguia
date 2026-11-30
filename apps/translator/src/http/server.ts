@@ -1,7 +1,9 @@
 // Construcción del servidor Fastify: validación con Zod, Bearer obligatorio salvo /healthz y errores con ApiErrorSchema.
+
 import Fastify, { type FastifyInstance, LogController } from 'fastify';
 import { hasZodFastifySchemaValidationErrors, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { isAuthorized, isPublicPath } from '../auth';
+import type { Tuning } from '../config';
 import type { Logger } from '../log';
 import type { Metrics } from '../metrics/registry';
 import type { SessionManager } from '../session/SessionManager';
@@ -13,6 +15,8 @@ export interface ServerDeps {
   manager: SessionManager;
   metrics: Metrics;
   logger?: Logger;
+  /** Ajuste efectivo (B15), visible en /healthz para que el banco de retraso lo apunte en el informe. */
+  tuning?: Tuning;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -58,6 +62,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     metrics: deps.metrics,
     version: deps.version,
     startedAtMs: Date.now(),
+    ...(deps.tuning ? { tuning: deps.tuning } : {}),
   });
   return app;
 }

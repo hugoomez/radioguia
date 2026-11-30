@@ -64,6 +64,7 @@ export function createWorker(opts: WorkerOptions): Worker {
           engines,
           uplinkMs: config.uplinkMs,
           defaultVoice: config.defaultTtsVoice,
+          segmenter: config.tuning.segmenter,
         });
       } catch (err) {
         // Sin motor disponible: la sesión pasa a `error` al arrancar (no un 500 en `start`).
@@ -97,6 +98,13 @@ export function createWorker(opts: WorkerOptions): Worker {
     logger,
     metrics,
   );
-  const app = buildServer({ secret: config.workerSecret, version: config.version, manager, metrics, logger });
+  const app = buildServer({
+    secret: config.workerSecret,
+    version: config.version,
+    manager,
+    metrics,
+    logger,
+    tuning: config.tuning,
+  });
   return { app, manager, metrics, logger, budget };
 }
