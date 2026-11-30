@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "startedAt": "2026-11-30T18:28:17.465Z",
+    "sha": "5979c76df5",
+    "label": "r-ep500-cl20-sil400-max70",
+    "environment": "local (localhost:8787)",
+    "audio": {
+      "file": "fixtures/audio/monologo-es-3min-sintetico.wav",
+      "synthetic": true,
+      "seconds": 161
+    },
+    "listeners": {
+      "requested": 10,
+      "connected": 10,
+      "note": "oyentes de carga del propio tools/latency (el loadtest de A, A15, aún no existe)"
+    },
+    "engine": "real",
+    "clock": {
+      "offsetMs": 6,
+      "method": "rg.ping"
+    },
+    "config": {
+      "max_endpoint_delay_ms": 500,
+      "segmentador (cláusula / máx. / silencio)": "20 car. / 70 car. / 400 ms",
+      "uplink_ms": 120,
+      "tts": "soniox tts-rt-v2",
+      "voz": "Bryce",
+      "stt": "soniox stt-rt-v6"
+    }
+  },
+  "langs": [
+    {
+      "lang": "en",
+      "segments": 50,
+      "measured": 50,
+      "methods": {
+        "onset": 49,
+        "contiguous": 1,
+        "planned": 0
+      },
+      "p50": 1883,
+      "p95": 2679,
+      "max": 2882,
+      "skippedPct": 0,
+      "speedAvg": 1.09,
+      "partialP50": 1080,
+      "durationRatio": 1.09,
+      "ttfbP50": 500,
+      "ttfbP95": 750,
+      "lagHighAlerts": 1,
+      "ttsSeconds": 93.5,
+      "ok": true,
+      "failures": []
+    },
+    {
+      "lang": "fr",
+      "segments": 58,
+      "measured": 58,
+      "methods": {
+        "onset": 57,
+        "contiguous": 1,
+        "planned": 0
+      },
+      "p50": 1905,
+      "p95": 3524,
+      "max": 4164,
+      "skippedPct": 0,
+      "speedAvg": 1.07,
+      "partialP50": 1078,
+      "durationRatio": 1.05,
+      "ttfbP50": 400,
+      "ttfbP95": 500,
+      "lagHighAlerts": 1,
+      "ttsSeconds": 99.2,
+      "ok": false,
+      "failures": [
+        "p95 3524 ≥ 3000"
+      ]
+    },
+    {
+      "lang": "de",
+      "segments": 41,
+      "measured": 41,
+      "methods": {
+        "onset": 36,
+        "contiguous": 5,
+        "planned": 0
+      },
+      "p50": 2095,
+      "p95": 4483,
+      "max": 4704,
+      "skippedPct": 0,
+      "speedAvg": 1.11,
+      "partialP50": 1181,
+      "durationRatio": 1.15,
+      "ttfbP50": 400,
+      "ttfbP95": 500,
+      "lagHighAlerts": 1,
+      "ttsSeconds": 89.9,
+      "ok": false,
+      "failures": [
+        "p50 2095 ≥ 2000",
+        "p95 4483 ≥ 3000"
+      ]
+    }
+  ],
+  "original": {
+    "delayMs": 130,
+    "ok": true
+  },
+  "ok": false,
+  "failures": [
+    "fr: p95 3524 ≥ 3000",
+    "de: p50 2095 ≥ 2000",
+    "de: p95 4483 ≥ 3000"
+  ],
+  "costInput": {
+    "sessionSeconds": 178.979,
+    "spokenSeconds": 160.9400625,
+    "langs": [
+      {
+        "lang": "en",
+        "ttsSeconds": 93.5
+      },
+      {
+        "lang": "fr",
+        "ttsSeconds": 99.2
+      },
+      {
+        "lang": "de",
+        "ttsSeconds": 89.9
+      }
+    ],
+    "listeners": 10,
+    "ttsProvider": "soniox",
+    "workerCostUsd": 0.0776
+  },
+  "cost": {
+    "measured": {
+      "sttStreams": 4,
+      "sttHoursPerStream": 0.04971638888888889,
+      "sttUsd": 0.023863866666666667,
+      "tts": [
+        {
+          "lang": "en",
+          "hours": 0.025972222222222223,
+          "usd": 0.018180555555555554
+        },
+        {
+          "lang": "fr",
+          "hours": 0.027555555555555555,
+          "usd": 0.019288888888888887
+        },
+        {
+          "lang": "de",
+          "hours": 0.024972222222222226,
+          "usd": 0.017480555555555558
+        }
+      ],
+      "ttsUsd": 0.05495,
+      "totalUsd": 0.07881386666666666,
+      "workerCostUsd": 0.0776
+    },
+    "ttsPerSpoken": 0.5853110688334672,
+    "tour": {
+      "sessionMin": 90,
+      "spokenMin": 60,
+      "langs": 3,
+      "measuredUsd": 1.9491532445502808,
+      "briefingUsd": 2.8199999999999994,
+      "perListenerUsd": {
+        "10": 0.19491532445502807,
+        "30": 0.0649717748183427,
+        "60": 0.03248588740917135
+      }
+    },
+    "perSpokenHourPerLangUsd": 0.529717748183427,
+    "planGuia": {
+      "hours": 5,
+      "langs": 2,
+      "feeEur": 39,
+      "aiUsd": 5.89717748183427
+    }
+  }
+}

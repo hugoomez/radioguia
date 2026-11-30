@@ -120,6 +120,7 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   - B15: medir con Soniox real y aplicar el orden de ajuste de §8.5 (endpoint 800/600 → regla 3 a 30 → regla 5 a 500 ms → Cartesia);
   - humanos: que el texto de la demo (§10.5) use frases cortas o con comas.
 - **Mientras tanto:** la regresión vigila la línea base (p95 < 5 s, máx. < 6 s, sin N4). El objetivo queda como `it.fails` en `packages/pipeline/test/lag-controller.test.ts`.
+- **Medido con Soniox real (30/11):** p95 base 4,1–4,6 s → 2,7–3,2 s con 600 ms / 25 car. / 500 ms y voz Bryce (DECISIONS, B15). Falta < 3 s en en/de.
 - **Estado:** abierto (issue #55)
 
 ### [2026-11-29 20:30] B13 · Grabación real de la demo pendiente
