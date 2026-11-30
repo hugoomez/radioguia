@@ -80,10 +80,11 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
 - **Mientras tanto:** desarrollo y CI con LiveKit de Docker y `mock-translator`; la clave `deploy.staging` no se marca hasta que el paso 6 esté en verde.
 - **Estado:** abierto
 
-### [2026-11-30 17:05] A16 · Worker real desplegado; falta la web de producción y confirmar Soniox
+### [2026-11-30 17:05] A16 · Worker real desplegado; faltan el móvil real y confirmar Soniox
 - **Qué falta / qué falla:** `deploy-translator.yml` con `image=real` (run 46457042357) desplegó `apps/translator/Dockerfile` en Fly: `https://radioguia-translator.fly.dev/healthz` → `{"ok":true,"version":"01M8PK50N1TKTAJP7SDWZ5TS9G",…}`. Para la aceptación de A16 ("un oyente en producción oye voz sintética real") faltan: (1) la web de producción (no hay URL conocida: `radioguia.vercel.app` da 404; ver pasos 4–6 de A08); (2) confirmar que `SONIOX_API_KEY` está en `fly secrets` (B aún no marca `engine.soniox.tts`, BLOCKERS B05).
 - **Qué he intentado:** despliegue real y `/healthz` en verde; búsqueda de la URL de la web en los despliegues del repo.
 - **Qué necesito de un humano:** la URL de la web de producción (o completar Vercel) y confirmar la clave de Soniox en Fly. Con eso: `APP=<web> WORKER=radioguia-translator.fly.dev pnpm check:staging`, `/l/OVIEDO` en un móvil, y marco `deploy.translator`.
+- **Actualización [2026-11-30 18:10]:** la web está en Vercel (`hugoomezs-projects/radioguia`, raíz `apps/web`), producción en `https://radioguia-hugoomezs-projects.vercel.app`; ya sin Vercel Authentication. `APP=radioguia-hugoomezs-projects.vercel.app WORKER=radioguia-translator.fly.dev pnpm check:staging` → todo ✅ (health web `694e271` `mock:false`, worker real, TLS, `/l/OVIEDO` 200, JoinInfo válido). Siguen pendientes: (a) un humano abre `/l/OVIEDO` en un móvil con una sesión en directo y oye voz sintética, y lo anota en `docs/reports/device-checks.md`; (b) `pnpm e2e:staging` con `E2E_BASE_URL` y `SEED_DEMO_PASSWORD` en el entorno local (no versionado); (c) confirmar `SONIOX_API_KEY` en `fly secrets list -a radioguia-translator`.
 - **Mientras tanto:** el worker real queda desplegado (variable `TRANSLATOR_IMAGE=real`). Si da problemas: `gh workflow run deploy-translator.yml -f image=mock` (≈ 2 min).
 - **Estado:** abierto
 <!-- fin-A -->
