@@ -127,7 +127,7 @@ export function Preflight({ tourId }: { tourId: string }) {
         <div className="flex flex-col gap-1">
           <Link
             href={`/app/tours/${tourId}`}
-            className="inline-flex items-center gap-1 text-small text-text-muted hover:text-text"
+            className="-my-3 inline-flex items-center gap-1 py-3 text-small text-text-muted hover:text-text"
           >
             <ArrowLeft className="size-4" /> {title || G.backToDashboard}
           </Link>

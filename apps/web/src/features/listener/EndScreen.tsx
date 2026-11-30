@@ -118,7 +118,7 @@ export function EndScreen() {
         initial="hidden"
         animate="shown"
         custom={1}
-        className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-5"
+        className="raised flex flex-col gap-5 rounded-lg border border-line bg-surface p-5"
       >
         <AnimatePresence mode="wait" initial={false}>
           {send === 'sent' ? (

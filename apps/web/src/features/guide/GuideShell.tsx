@@ -25,7 +25,7 @@ export function GuideShell({ me, children, wide }: { me?: Me | null; children: R
         <div
           className={`mx-auto flex h-16 items-center justify-between gap-4 px-5 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}
         >
-          <Link href="/app" aria-label="Radioguía: tus tours">
+          <Link href="/app" aria-label="Radioguía: tus tours" className="-my-1 inline-flex min-h-11 items-center">
             <Logo className="text-[26px]" />
           </Link>
           {me ? (

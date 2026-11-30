@@ -47,7 +47,7 @@ export function LangChip({
     </>
   );
   const cls = cn(
-    'inline-flex shrink-0 items-center rounded-md border bg-surface text-text transition-[border-color,background-color,opacity] duration-(--dur-fast) ease-signal',
+    'raised inline-flex shrink-0 items-center rounded-md border bg-surface text-text transition-[border-color,background-color,opacity] duration-(--dur-fast) ease-signal',
     SIZES[size],
     selected ? 'border-2 border-signal' : 'border-line',
     disabled && 'opacity-50',

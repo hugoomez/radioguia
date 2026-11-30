@@ -11,7 +11,7 @@ import { ProjectorLane } from './Lane';
 import { StatsBar } from './StatsBar';
 import { SummaryView } from './SummaryView';
 import { useHotkeys } from './useHotkeys';
-import { RingField, WaitingView } from './WaitingView';
+import { WaitingView } from './WaitingView';
 
 type View = 'waiting' | 'live' | 'summary';
 
@@ -92,7 +92,6 @@ export function ProjectorShell({ sessionId, projectorKey }: { sessionId: string;
       data-view={view}
       className="relative flex h-dvh w-full flex-col overflow-hidden bg-bg px-[3vw] pt-[3vh] pb-[3vh] text-text"
     >
-      {view === 'waiting' ? <RingField /> : null}
       <header className="relative z-10 flex items-center justify-between gap-8 pb-[2.5vh]">
         <div className="flex min-w-0 items-baseline gap-6">
           <Logo className="text-[clamp(30px,3.6vh,40px)]" />
@@ -147,7 +146,8 @@ export function ProjectorShell({ sessionId, projectorKey }: { sessionId: string;
             </motion.div>
           ) : view === 'live' ? (
             <motion.div key="live" className="relative z-10 flex min-h-0 flex-1 flex-col" exit={{ opacity: 0 }}>
-              <div className="grid min-h-0 flex-1 grid-cols-[0.82fr_1fr_1fr_1fr]">
+              {/* Pensado para 1280–1920; en una tableta vertical, 2 × 2 en vez de salirse por la derecha (C20). */}
+              <div className="grid min-h-0 flex-1 grid-cols-2 lg:grid-cols-[0.82fr_1fr_1fr_1fr]">
                 {state.lanes.map((lane, i) => (
                   <ProjectorLane key={lane.lang} lane={lane} index={i} tick={state.session?.atMs} />
                 ))}

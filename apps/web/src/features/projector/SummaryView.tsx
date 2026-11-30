@@ -24,7 +24,7 @@ function Card({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={summaryCard(i)}
-      className={`flex flex-col gap-4 rounded-lg bg-surface p-[clamp(20px,2.6vh,32px)] ${className ?? ''}`}
+      className={`raised flex flex-col gap-4 rounded-lg bg-surface p-[clamp(20px,2.6vh,32px)] ${className ?? ''}`}
     >
       <h2 className="text-[clamp(20px,2.4vh,26px)] text-text-muted">{label}</h2>
       {children}

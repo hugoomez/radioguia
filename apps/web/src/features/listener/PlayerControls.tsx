@@ -32,7 +32,7 @@ function Tool({
       disabled={disabled}
       aria-pressed={pressed}
       data-testid={testId}
-      className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 text-text transition-[background-color,opacity] duration-(--dur-fast) hover:bg-surface-2 active:bg-surface-2 disabled:opacity-40 [&_svg]:size-6"
+      className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 text-text transition-[background-color,opacity,transform] duration-(--dur-fast) ease-signal hover:bg-surface-2 active:scale-[0.97] active:bg-surface-2 disabled:opacity-40 [&_svg]:size-6"
     >
       {icon}
       <span className="line-clamp-2 text-center text-[12px] leading-[14px] text-text-muted">{label}</span>

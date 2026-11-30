@@ -15,7 +15,7 @@ import {
   MicButton,
   type MicButtonState,
 } from '@/components/brand';
-import { screenEnter } from '@/components/motion/presets';
+import { DUR, EASE } from '@/components/motion/presets';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -200,13 +200,14 @@ export function LiveConsole({ sessionId }: { sessionId: string }) {
         data-testid="guide-banner"
         data-tone={status.tone}
       >
-        <AnimatePresence initial={false} mode="wait">
+        {/* Cambia en cada frase (cientos de veces por visita): sin salida ni espera, para que "Sigue hablando"
+            llegue al instante. Solo un fundido corto cuando cambia el tono, no el texto (C20). */}
+        <AnimatePresence initial={false}>
           <motion.div
-            key={status.title}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={screenEnter()}
+            key={status.tone}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: DUR.fast, ease: EASE }}
           >
             <p className={`font-display text-[32px] leading-[36px] text-balance ${TONE[status.tone]}`}>
               {status.title}

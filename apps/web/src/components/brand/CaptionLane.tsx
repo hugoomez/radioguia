@@ -41,11 +41,12 @@ export const CaptionLane = memo(function CaptionLane({
     >
       <div className="h-1 w-full" style={{ background: langColor(lane.lang) }} />
       <header className="flex flex-col gap-3 pt-5 pb-5">
-        <div className="flex items-baseline justify-between gap-4">
+        {/* El endónimo nunca se trunca ("Espa…"): con 3 cifras de oyentes, la cifra baja a la línea siguiente (C20). */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <h2
             lang={lane.lang}
             className={cn(
-              'truncate font-display text-[clamp(40px,5.6vh,64px)] leading-none text-text',
+              'min-w-0 font-display text-[clamp(40px,5.6vh,64px)] leading-none text-text',
               source && 'italic',
             )}
           >

@@ -21,7 +21,7 @@ function Stat({ i, label, value, sub }: { i: number; label: string; value: React
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={summaryCard(i)}
-      className="flex flex-col gap-2 rounded-lg bg-surface p-5"
+      className="raised flex flex-col gap-2 rounded-lg bg-surface p-5"
     >
       <dt className="text-small text-text-muted">{label}</dt>
       <dd className="font-mono text-[clamp(28px,3vw,40px)] leading-none whitespace-nowrap tabular">{value}</dd>

@@ -33,19 +33,37 @@ export function MicButton({
   const target = useRef(0);
   target.current = state === 'on' ? Math.max(0, Math.min(1, level)) : 0;
 
+  // El bucle se duerme cuando el anillo llega a su objetivo (micro silenciado, silencio largo) y se despierta con
+  // el siguiente nivel: no gasta 60–120 fotogramas por segundo durante toda la visita sin mover nada (C20).
+  const wake = useRef<() => void>(() => {});
   useEffect(() => {
     let raf = 0;
     let shown = 0;
+    let painted = -1;
     const tick = () => {
       // Sube rápido, baja despacio (como un VU de verdad).
       const t = target.current;
       shown += (t - shown) * (t > shown ? 0.5 : 0.12);
-      if (ring.current) ring.current.style.strokeDashoffset = String(C * (1 - shown));
-      raf = requestAnimationFrame(tick);
+      const settled = Math.abs(t - shown) < 0.002;
+      if (settled) shown = t;
+      const offset = Math.round(C * (1 - shown) * 10) / 10;
+      if (ring.current && offset !== painted) {
+        ring.current.style.strokeDashoffset = String(offset);
+        painted = offset;
+      }
+      raf = settled ? 0 : requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    wake.current = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    wake.current();
+    return () => {
+      cancelAnimationFrame(raf);
+      wake.current = () => {};
+    };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: level y state solo despiertan el bucle, que lee target.
+  useEffect(() => wake.current(), [level, state]);
 
   const muted = state === 'muted';
   const Icon = state === 'error' ? TriangleAlert : muted ? MicOff : Mic;

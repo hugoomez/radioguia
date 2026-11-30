@@ -17,7 +17,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <main className="flex flex-col px-5 py-8 sm:px-10 lg:px-16">
-        <div className="lg:hidden">
+        {/* Mismo eje que el formulario: en tableta el logo no se queda suelto en la esquina. */}
+        <div className="mx-auto w-full max-w-[420px] lg:hidden">
           <Logo animated className="text-[28px]" />
         </div>
         <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">{children}</div>

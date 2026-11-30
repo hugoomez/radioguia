@@ -51,26 +51,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-heading: var(--font-display);
-
-  /* Magic UI: marquee */
-  --animate-marquee: marquee var(--duration) infinite linear;
-  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(calc(-100% - var(--gap)));
-    }
-  }
-  @keyframes marquee-vertical {
-    from {
-      transform: translateY(0);
-    }
-    to {
-      transform: translateY(calc(-100% - var(--gap)));
-    }
-  }
 }
 
 @layer base {
@@ -79,9 +59,40 @@
   }
   html {
     @apply font-sans;
+    /* Móvil nativo: sin destello gris al tocar ni texto inflado al girar el iPhone. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: var(--line) transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-kerning: normal;
+  }
+  /* Titulares sin viudas ("Toca para activar el / sonido") y párrafos sin huérfanas. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  /* Sin el zoom por doble toque en los controles: la respuesta al toque es inmediata. */
+  button,
+  a,
+  [role="button"],
+  input,
+  label,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--signal) 32%, transparent);
+    color: var(--text);
   }
   /* Foco visible: anillo coral de 2 px con 2 px de separación (§9.7) */
   :focus-visible {

@@ -50,7 +50,7 @@ export function TourCard({ tour, i, primary }: { tour: Tour; i: number; primary:
       animate="shown"
       custom={i}
       data-testid="tour-card"
-      className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-5"
+      className="raised flex flex-col gap-5 rounded-lg border border-line bg-surface p-5"
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-3">

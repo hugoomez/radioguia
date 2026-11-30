@@ -6,16 +6,17 @@ import { Button } from '@/components/ui/button';
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 py-8">
-      <Link href="/" aria-label="Radioguía, inicio">
+      <Link href="/" aria-label="Radioguía, inicio" className="inline-flex min-h-11 items-center">
         <Logo className="text-[28px]" />
       </Link>
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
         <CathedralMark className="h-28 w-auto" />
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-display-m">Esta página no existe</h1>
-          <p className="text-body text-text-muted">
-            Si buscabas un tour, escribe el código que te ha dado tu guía. If you were looking for a tour, enter the
-            code your guide gave you.
+          <p className="text-body text-text-muted">Si buscabas un tour, escribe el código que te ha dado tu guía.</p>
+          {/* El turista que llega aquí puede no leer español: la misma frase en inglés, separada y marcada. */}
+          <p lang="en" className="text-small text-text-muted italic">
+            Looking for a tour? Enter the code your guide gave you.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3">

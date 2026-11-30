@@ -2,46 +2,12 @@
 
 import type { Lang } from '@radioguia/contracts';
 import type { LaneState } from '@radioguia/realtime-client';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { AgentAudioVisualizerAura } from '@/components/agents-ui/agent-audio-visualizer-aura';
 import { endonym, langColor, QrPanel, SignalRings } from '@/components/brand';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { P } from './copy';
-
-/** Campo de anillos de señal muy sutiles que laten desde el centro (0,04 de opacidad, 8 s por ciclo). */
-export function RingField() {
-  const reduced = useReducedMotion();
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <svg
-        aria-hidden
-        className="absolute top-1/2 left-1/2 size-[200vmax] -translate-x-1/2 -translate-y-1/2"
-        viewBox="0 0 100 100"
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <motion.circle
-            key={i}
-            cx="50"
-            cy="50"
-            r="50"
-            fill="none"
-            stroke="var(--text)"
-            strokeWidth={0.12}
-            style={{ transformOrigin: '50px 50px' }}
-            initial={{ scale: 0.05 + i * 0.25, opacity: 0.04 }}
-            animate={reduced ? { opacity: 0.04 } : { scale: [0.05, 1], opacity: [0.06, 0] }}
-            transition={
-              reduced
-                ? { duration: 0 }
-                : { duration: 8, repeat: Number.POSITIVE_INFINITY, ease: 'linear', delay: i * 2 }
-            }
-          />
-        ))}
-      </svg>
-    </div>
-  );
-}
 
 /** Ruido suave para el aura (sin audio real): un valor que deriva lentamente entre 0,15 y 0,45. */
 function useSoftNoise(): number {
@@ -54,6 +20,15 @@ function useSoftNoise(): number {
     return () => clearInterval(id);
   }, []);
   return v;
+}
+
+/**
+ * Aura del QR en su propio componente: el ruido cambia cada 120 ms y solo vuelve a pintar el aura, no el QR (con
+ * su layoutId), los anillos ni los contadores (C20). Con reduced-motion no se monta: el shader no lo respeta.
+ */
+function Aura() {
+  const noise = useSoftNoise();
+  return <AgentAudioVisualizerAura state="speaking" size="xl" color="#FF6B3D" themeMode="dark" volume={noise} />;
 }
 
 /** Contador por idioma: punto del color, endónimo y número que sube con NumberTicker. */
@@ -86,12 +61,12 @@ export function WaitingView({
   lanes: LaneState[];
   listenersTotal: number;
 }) {
-  const noise = useSoftNoise();
+  const reduced = useReducedMotion();
   return (
-    <div className="relative grid flex-1 grid-cols-[auto_1fr] items-center gap-[6vw] px-[5vw]">
+    <div className="relative grid flex-1 grid-cols-1 content-center items-center gap-[6vw] px-[5vw] lg:grid-cols-[auto_1fr] lg:content-normal">
       <div className="relative flex items-center justify-center">
         <div aria-hidden className="absolute top-[30vh] left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-70">
-          <AgentAudioVisualizerAura state="speaking" size="xl" color="#FF6B3D" themeMode="dark" volume={noise} />
+          {reduced ? null : <Aura />}
         </div>
         {joinUrl ? (
           <QrPanel

@@ -47,7 +47,7 @@ export function ShareQr({
   };
 
   return (
-    <section className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-5">
+    <section className="raised flex flex-col gap-5 rounded-lg border border-line bg-surface p-5">
       {!compact ? (
         <div className="flex flex-col gap-1">
           <h2 className="text-title">{PF.share.title}</h2>
