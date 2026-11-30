@@ -118,8 +118,6 @@ export async function createSession(
   }
   if (!row) throw apiError('INTERNAL', 'No se pudo reservar un código de acceso');
 
-  if (row.isDemo) void workerClient.prewarm(row.id).catch(() => undefined);
-
   const urls = sessionUrls(row.id, row.joinCode);
   return {
     sessionId: row.id,
@@ -178,6 +176,8 @@ export async function startSession(guide: GuideIdentity, sessionId: string): Pro
     const message = err instanceof WorkerError ? err.message : String(err);
     throw apiError('WORKER_UNAVAILABLE', 'El servicio de traducción no responde', { reason: message });
   }
+  // El worker solo conoce la sesión tras /start (antes respondía 404): en demo se precalienta justo después.
+  if (s.isDemo) void workerClient.prewarm(s.id).catch(() => undefined);
   const state: SessionState = s.state === 'paused' ? 'paused' : 'live';
   await setState(s.id, state, { startedAt: s.startedAt ?? new Date() });
   return { state, guide: await mintToken({ role: 'guide', sessionId: s.id, userId: guide.userId }) };

@@ -506,3 +506,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 ### [2026-11-30] B · Ajuste del retraso por variables de entorno (preparación de B15)
 - `STT_MAX_ENDPOINT_DELAY_MS` (500–3000), `SEGMENTER_CLAUSE_MIN_CHARS`, `SEGMENTER_MAX_CHARS` y `SEGMENTER_SILENCE_MS` en el worker; sin ellas, los valores de §8.4 (1000 ms, 40, 120, 700 ms). Así cada intento del plan de ajuste de §8.5 (issue #55) es cambiar una variable y repetir `pnpm latency`, sin PR de código por intento.
 - El worker publica el ajuste efectivo en `/healthz` (`tuning`) y el banco de retraso lo copia en la sección "Configuración" del informe (antes estaba escrito a fuego y habría mentido tras un ajuste).
+
+## 2026-11-30 · A16 · El precalentado del worker se pide tras `/start`, no al crear la sesión
+
+BRIEFING §6.3/§13 decía que la web llama a `POST /v1/sessions/:id/prewarm` al crear una sesión de demo, pero el worker
+solo crea la sesión al recibir `/start` (necesita el `StartSessionRequest` con el token de LiveKit), así que respondía
+404 y el precalentado no servía. Ahora `startSession` lo llama, en segundo plano, justo después de que el worker acepte
+el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía hable.
