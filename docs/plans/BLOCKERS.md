@@ -79,6 +79,13 @@ Cada nueva entrada se inserta **justo encima** de su marcador `<!-- fin-X -->`. 
   6. Comprobar: `APP=<web> WORKER=radioguia-translator.fly.dev ALLOW_NO_DEMO=1 pnpm check:staging`; abrir `https://<web>/l/OVIEDO` en un iPhone y un Android con datos móviles y apuntarlo en `docs/reports/device-checks.md`.
 - **Mientras tanto:** desarrollo y CI con LiveKit de Docker y `mock-translator`; la clave `deploy.staging` no se marca hasta que el paso 6 esté en verde.
 - **Estado:** abierto
+
+### [2026-11-30 17:05] A16 · Worker real desplegado; falta la web de producción y confirmar Soniox
+- **Qué falta / qué falla:** `deploy-translator.yml` con `image=real` (run 46457042357) desplegó `apps/translator/Dockerfile` en Fly: `https://radioguia-translator.fly.dev/healthz` → `{"ok":true,"version":"01M8PK50N1TKTAJP7SDWZ5TS9G",…}`. Para la aceptación de A16 ("un oyente en producción oye voz sintética real") faltan: (1) la web de producción (no hay URL conocida: `radioguia.vercel.app` da 404; ver pasos 4–6 de A08); (2) confirmar que `SONIOX_API_KEY` está en `fly secrets` (B aún no marca `engine.soniox.tts`, BLOCKERS B05).
+- **Qué he intentado:** despliegue real y `/healthz` en verde; búsqueda de la URL de la web en los despliegues del repo.
+- **Qué necesito de un humano:** la URL de la web de producción (o completar Vercel) y confirmar la clave de Soniox en Fly. Con eso: `APP=<web> WORKER=radioguia-translator.fly.dev pnpm check:staging`, `/l/OVIEDO` en un móvil, y marco `deploy.translator`.
+- **Mientras tanto:** el worker real queda desplegado (variable `TRANSLATOR_IMAGE=real`). Si da problemas: `gh workflow run deploy-translator.yml -f image=mock` (≈ 2 min).
+- **Estado:** abierto
 <!-- fin-A -->
 
 ## B · AI-PIPELINE
