@@ -25,7 +25,7 @@ export function PlayerBanners() {
               ? { tone: 'info' as const, title: t('state.paused.title'), body: t('state.paused.body') }
               : null;
   return (
-    <AnimatePresence initial={false}>
+    <AnimatePresence initial={false} mode="popLayout">
       {banner ? (
         <motion.div
           key={s}

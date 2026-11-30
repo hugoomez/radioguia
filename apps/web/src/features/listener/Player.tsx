@@ -52,46 +52,50 @@ export function Player() {
       style={hc as CSSProperties | undefined}
     >
       {prefs.sun ? <RouteTheme theme="light" /> : null}
-      <PlayerHeader onChangeLang={() => setLangOpen(true)} />
-      <PlayerBanners />
+      {/* Modo bolsillo: el reproductor queda montado (no se reanima al despertar) pero fuera del render, así no
+          pinta pulsos, palabras ni medidas de layout bajo la capa negra durante la hora de visita (C20). */}
+      <div className={pocket ? 'hidden' : 'contents'} inert={pocket || undefined}>
+        <PlayerHeader onChangeLang={() => setLangOpen(true)} />
+        <PlayerBanners />
 
-      <section className="relative min-h-0 flex-1 overflow-hidden">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={state.lang}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={crossFade}
-            className="absolute inset-0 flex flex-col justify-end pb-6"
-            data-testid="caption-history"
-          >
-            {state.current || state.history.length ? (
-              <CaptionStack
-                current={state.current}
-                history={state.history}
-                size={prefs.size}
-                dim={dim}
-                currentTestId="caption-current"
-                accent={langColor(state.lang)}
-                className="h-full"
-              />
-            ) : (
-              <div className="flex flex-col items-start gap-4 pb-4 text-text-muted">
-                <SpeakingWave active={waiting} lang={state.lang} label={emptyTitle} className="h-8" />
-                <p className="text-title text-text">{emptyTitle}</p>
-                {s === 'waiting_guide' ? <p className="text-body">{t('state.waiting_guide.body')}</p> : null}
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-        {/* Lectores de pantalla: solo los finales, y solo si el oyente lo pide (BRIEFING §9.7). */}
-        <div aria-live={prefs.readAloud ? 'polite' : 'off'} className="sr-only" lang={state.lang}>
-          {prefs.readAloud ? lastFinal?.text : null}
-        </div>
-      </section>
+        <section className="relative min-h-0 flex-1 overflow-hidden">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={state.lang}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={crossFade}
+              className="absolute inset-0 flex flex-col justify-end pb-6"
+              data-testid="caption-history"
+            >
+              {state.current || state.history.length ? (
+                <CaptionStack
+                  current={state.current}
+                  history={state.history}
+                  size={prefs.size}
+                  dim={dim}
+                  currentTestId="caption-current"
+                  accent={langColor(state.lang)}
+                  className="h-full"
+                />
+              ) : (
+                <div className="flex flex-col items-start gap-4 pb-4 text-text-muted">
+                  <SpeakingWave active={waiting} lang={state.lang} label={emptyTitle} className="h-8" />
+                  <p className="text-title text-text">{emptyTitle}</p>
+                  {s === 'waiting_guide' ? <p className="text-body">{t('state.waiting_guide.body')}</p> : null}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+          {/* Lectores de pantalla: solo los finales, y solo si el oyente lo pide (BRIEFING §9.7). */}
+          <div aria-live={prefs.readAloud ? 'polite' : 'off'} className="sr-only" lang={state.lang}>
+            {prefs.readAloud ? lastFinal?.text : null}
+          </div>
+        </section>
 
-      <PlayerControls onReading={() => setReadingOpen(true)} onMore={() => setMoreOpen(true)} />
+        <PlayerControls onReading={() => setReadingOpen(true)} onMore={() => setMoreOpen(true)} />
+      </div>
 
       <LanguageSheet open={langOpen} onOpenChange={setLangOpen} />
       <ReadingSheet
