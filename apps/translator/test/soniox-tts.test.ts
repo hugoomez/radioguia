@@ -149,6 +149,24 @@ describe('SonioxTtsEngine contra un servidor WebSocket falso', () => {
     tts.close();
   });
 
+  it('abortado antes de tener conexión: termina enseguida sin abrir stream', async () => {
+    const srv = await fake(() => undefined);
+    const tts = engine(srv.url);
+    const ctrl = new AbortController();
+    ctrl.abort();
+    const out = await collect(tts.synthesize('hola', { lang: 'de', voice: 'v', speed: 1, signal: ctrl.signal }));
+    expect(out).toHaveLength(0);
+    const late = new AbortController();
+    const it = tts.synthesize('hola', { lang: 'fr', voice: 'v', speed: 1, signal: late.signal });
+    const pending = collect(it);
+    late.abort(); // durante la apertura de la conexión de fr
+    const t0 = Date.now();
+    expect(await pending).toHaveLength(0);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(srv.received.some((m) => m.model)).toBe(false);
+    tts.close();
+  });
+
   it('error de stream → SonioxTtsError; la conexión sigue sirviendo para el siguiente', async () => {
     let first = true;
     const srv = await fake((ws, cfg, text) => {
