@@ -40,7 +40,8 @@ export const CaptionLine = memo(function CaptionLine({
       data-kind={line.kind}
       data-seq={line.seq}
       className={cn(
-        'transition-colors duration-(--dur) ease-signal',
+        // C20: compuestos alemanes y URLs dictadas no se salen de la columna; con `lang` puesto se parten con guion.
+        'hyphens-auto wrap-break-word transition-colors duration-(--dur) ease-signal',
         history ? 'text-text-muted' : final ? 'text-text' : 'text-text/78',
         line.skipped && 'italic',
         className,
@@ -53,7 +54,7 @@ export const CaptionLine = memo(function CaptionLine({
         <motion.span
           // biome-ignore lint/suspicious/noArrayIndexKey: la posición de la palabra en la línea ES su identidad
           key={`${line.seq}-${i}`}
-          className="inline-block whitespace-pre"
+          className="inline-block max-w-full whitespace-pre-wrap"
           initial={animate ? { opacity: 0, y: 2 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={wordEnter(Math.max(0, i - firstNew))}
