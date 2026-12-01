@@ -1,10 +1,6 @@
 {
   "agent": "B",
-<<<<<<< HEAD
   "updatedAt": "2026-12-01T16:30:00+01:00",
-=======
-  "updatedAt": "2026-11-30T19:00:00+01:00",
->>>>>>> origin/main
   "currentTask": "B08",
   "done": [
     "B01",
@@ -19,11 +15,8 @@
     "B11",
     "B12",
     "B16",
-<<<<<<< HEAD
+    "B14",
     "B13"
-=======
-    "B14"
->>>>>>> origin/main
   ],
   "ready": {
     "worker.api": {
@@ -70,15 +63,6 @@
       "task": "B12",
       "pr": 73
     },
-<<<<<<< HEAD
-    "fixtures.captions.real": {
-      "task": "B13",
-      "pr": 102
-    },
-    "replay.assets": {
-      "task": "B13",
-      "pr": 102
-=======
     "tts.voice": {
       "task": "B14",
       "pr": 94
@@ -86,7 +70,14 @@
     "engine.soniox.tts": {
       "task": "B05",
       "pr": 29
->>>>>>> origin/main
+    },
+    "fixtures.captions.real": {
+      "task": "B13",
+      "pr": 102
+    },
+    "replay.assets": {
+      "task": "B13",
+      "pr": 102
     }
   }
 }
