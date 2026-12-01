@@ -526,3 +526,7 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 
 - **Elegida para producción:** 600 ms / 25 car. / 500 ms (máx. 120). Más agresivo empeora: frases más cortas dan más segmentos y más arranques de TTS. Entre ejecuciones con la misma configuración hay ±0,5 s de variación: hacen falta repeticiones y el monólogo humano para el veredicto.
 - **Aún no cumple p95 < 3 s** en en/de (≈ 3,2 s). Siguiente paso de §8.5: TTS de respaldo (Cartesia, B17, necesita cuenta) y, para la demo, el guion con frases cortas o con comas (issue #55). Las ejecuciones cortadas a medias (cambios de rama durante la medición) se han descartado.
+
+### [2026-12-01] B · Replay del plan B2 grabado con Soniox real y voz sintética (B13)
+- `fixtures/demo-replay/` estaba vacío: con `R` en el proyector no había nada que reproducir. Grabado con el worker real (Soniox STT + traducción + TTS, voz Bryce, ajuste 600 ms / 25 car. / 500 ms) en LiveKit local: el guía es `fixtures/audio/catedral-es-60s-sintetico.wav` (guion de §10.5 con Soniox TTS, `make:monologue -- --script catedral`), grabado con `demo-replay record`. 55 s, 335 eventos, 50 finales; `fixtures/captions/demo-catedral.json` pasa a `source: "recorded"`.
+- **Provisional**: la voz del guía es sintética. Con `catedral-es-60s.wav` humano se repite con el mismo comando (RUNBOOK-DEMO, "Regrabar el replay") y una persona revisa las traducciones.
