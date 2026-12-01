@@ -64,11 +64,11 @@
     },
     "tts.voice": {
       "task": "B14",
-      "pr": null
+      "pr": 94
     },
     "engine.soniox.tts": {
       "task": "B05",
-      "pr": null
+      "pr": 29
     }
   }
 }

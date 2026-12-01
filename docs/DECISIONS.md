@@ -510,3 +510,23 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 ### [2026-11-30] B · Voz del TTS: Bryce (B14)
 - Muestras de Adrian, Daniel, Emma, Grace, Nina y Bryce (`tts-rt-v2`, texto de §10.5 en en/fr/de; `fixtures/audio/voices/index.md`). El usuario delegó la elección. **Bryce**: es la más rápida con el mismo texto (19,5–22,7 s frente a 22,4–25,8 s), y el primer pase real del banco da voz traducida 13–17 % más larga que el original, que es lo que hace crecer la cola (issue #55).
 - `DEFAULT_TTS_VOICE=Bryce` en Fly (puesto por el humano) y en `apps/translator/.env.example`; respaldo en código `FALLBACK_TTS_VOICE = 'Bryce'`.
+
+## 2026-11-30 · A16 · El precalentado del worker se pide tras `/start`, no al crear la sesión
+
+BRIEFING §6.3/§13 decía que la web llama a `POST /v1/sessions/:id/prewarm` al crear una sesión de demo, pero el worker
+solo crea la sesión al recibir `/start` (necesita el `StartSessionRequest` con el token de LiveKit), así que respondía
+404 y el precalentado no servía. Ahora `startSession` lo llama, en segundo plano, justo después de que el worker acepte
+el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía hable.
+
+### [2026-11-30] B · Ajuste del retraso con Soniox real (B15, primera ronda)
+- Banco local (`pnpm latency -- --local --engine real`), monólogo **sintético** de 161 s (`make:monologue`, voz Adrian), 3 idiomas, 10 oyentes; informes en `docs/reports/latency/20261130-*`. Pasos de §8.5 en orden, por variables de entorno (sin cambiar código):
+
+  | configuración | en p95 | fr p95 | de p95 |
+  | --- | --- | --- | --- |
+  | base (§8.4, voz Adrian) | 4,1 s | 4,6 s | 4,4 s |
+  | `STT_MAX_ENDPOINT_DELAY_MS=600`, `SEGMENTER_CLAUSE_MIN_CHARS=25`, `SEGMENTER_SILENCE_MS=500`, voz Bryce | 3,2 s | 2,7 s | 3,2 s |
+  | lo anterior + `SEGMENTER_MAX_CHARS=80` | 3,7 s | 2,8 s | 3,5 s |
+  | 500 ms / 20 car. / 400 ms / 70 car. | 2,7 s | 3,5 s | 4,5 s |
+
+- **Elegida para producción:** 600 ms / 25 car. / 500 ms (máx. 120). Más agresivo empeora: frases más cortas dan más segmentos y más arranques de TTS. Entre ejecuciones con la misma configuración hay ±0,5 s de variación: hacen falta repeticiones y el monólogo humano para el veredicto.
+- **Aún no cumple p95 < 3 s** en en/de (≈ 3,2 s). Siguiente paso de §8.5: TTS de respaldo (Cartesia, B17, necesita cuenta) y, para la demo, el guion con frases cortas o con comas (issue #55). Las ejecuciones cortadas a medias (cambios de rama durante la medición) se han descartado.

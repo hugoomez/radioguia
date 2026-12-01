@@ -22,6 +22,11 @@ RUN pnpm --filter @radioguia/translator deploy --prod --legacy /out \
 # ---------- 2. Imagen final ----------
 FROM node:24-bookworm-slim
 ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
+# Certificados raíz del sistema: rtc-node (Rust) los busca en el SO para el TLS con LiveKit Cloud. Sin ellos, cada
+# sesión falla al conectar con "no native root CA certificates found" (la imagen slim no los trae).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 # Usuario sin privilegios (el de la imagen oficial de Node).

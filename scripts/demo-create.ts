@@ -1,6 +1,6 @@
 // pnpm demo:create -- --code OVIEDO [--api https://…]  (plan A17)
 // Entra como el usuario demo, crea la sesión de demo (isDemo + código fijo; si ya había una activa con ese código,
-// la API la termina), la precalienta (la API llama a prewarm) e imprime los enlaces y el QR en la terminal.
+// la API la termina), la API la precalienta al arrancarla (prewarm tras /start) e imprime los enlaces y el QR en la terminal.
 import QRCode from 'qrcode';
 import { DemoApi, demoEnv } from './demo/client';
 
