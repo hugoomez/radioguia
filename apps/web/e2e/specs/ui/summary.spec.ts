@@ -1,5 +1,8 @@
 // C12 · Resumen de la sesión del guía en modo simulado.
 import { expect, test } from '@playwright/test';
+import { onlyIn } from './only';
+
+onlyIn('guide', 'projector');
 
 test('resumen con cifras, idiomas, gráfico y valoraciones', async ({ page }) => {
   await page.goto('/app/sesiones/oviedo000001?mock=summary');

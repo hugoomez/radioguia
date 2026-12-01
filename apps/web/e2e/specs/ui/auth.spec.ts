@@ -1,5 +1,8 @@
 // C08 · Registro e inicio de sesión del guía en modo simulado (NEXT_PUBLIC_MOCK_API=1).
 import { expect, test } from '@playwright/test';
+import { onlyIn } from './only';
+
+onlyIn('guide');
 
 test('registro con validación en línea y paso al panel', async ({ page }) => {
   await page.goto('/registro');

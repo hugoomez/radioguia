@@ -2,6 +2,9 @@
 // reproductor sin errores de consola.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('listener-ios', 'listener-android');
 
 test('elige francés, ve los textos en francés y pasa al reproductor', async ({ page }) => {
   const errors = collectErrors(page);

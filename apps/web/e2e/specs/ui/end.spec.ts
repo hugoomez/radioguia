@@ -1,6 +1,9 @@
 // C06 · Cierre del oyente en modo simulado: 5 estrellas, comentario y envío.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('listener-ios', 'listener-android');
 
 test('envía una valoración de 5 estrellas', async ({ page }) => {
   const errors = collectErrors(page);

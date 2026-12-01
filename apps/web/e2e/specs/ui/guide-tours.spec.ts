@@ -1,6 +1,9 @@
 // C09 · Panel y asistente del guía en modo simulado: clonar el tour de ejemplo y añadir un término al glosario.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('guide');
 
 test('clona el tour de ejemplo y añade un término', async ({ page }) => {
   const errors = collectErrors(page);
