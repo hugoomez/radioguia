@@ -79,7 +79,14 @@ describe('export de una grabación (B13)', () => {
       [1000, 'status'],
       [6010, 'caption'],
       [6020, 'caption'],
-    ]); // el control del guía no va a la línea de tiempo
+      [58_000, 'status'],
+    ]); // el control del guía no va a la línea de tiempo; al final, el status `ended` de normalizeTimeline
+    expect(tl.entries.at(-1)?.message).toMatchObject({ type: 'status', state: 'ended' });
+    const seqs = tl.entries
+      .map((e) => e.message)
+      .filter((m) => m.type === 'caption')
+      .map((m) => m.seq);
+    expect(seqs).toEqual([0, 0]); // seq de cada idioma desde 0 (el worker los saca del reloj)
     expect(tl.entries.every((e) => !('sessionId' in e.message) || e.message.sessionId === REPLAY_SESSION_ID)).toBe(
       true,
     );
