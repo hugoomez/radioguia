@@ -1,6 +1,6 @@
 {
   "agent": "B",
-  "updatedAt": "2026-11-30T11:30:00+01:00",
+  "updatedAt": "2026-11-30T19:00:00+01:00",
   "currentTask": "B08",
   "done": [
     "B01",
@@ -14,7 +14,8 @@
     "B10",
     "B11",
     "B12",
-    "B16"
+    "B16",
+    "B14"
   ],
   "ready": {
     "worker.api": {
@@ -60,6 +61,14 @@
     "worker.docker": {
       "task": "B12",
       "pr": 73
+    },
+    "tts.voice": {
+      "task": "B14",
+      "pr": 94
+    },
+    "engine.soniox.tts": {
+      "task": "B05",
+      "pr": 29
     }
   }
 }
