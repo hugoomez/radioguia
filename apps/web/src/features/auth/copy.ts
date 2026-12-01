@@ -24,6 +24,8 @@ export const AUTH = {
   errPassword: 'La contraseña necesita al menos 8 caracteres',
   errName: 'Escribe tu nombre',
   errCredentials: 'Email o contraseña incorrectos',
+  errOrigin: 'Esta dirección no es la de Radioguía y no permite entrar. Abre la web desde su enlace oficial.',
+  errRate: 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.',
   errNetwork: 'No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.',
   errGeneric: 'No hemos podido completar el registro. Inténtalo de nuevo.',
   panelQuote: 'Un guía, todos los idiomas, cero aparatos.',

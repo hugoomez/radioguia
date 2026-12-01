@@ -14,7 +14,14 @@ import { getApiClient } from '@/lib/api-client';
 import { AUTH } from './copy';
 
 type Mode = 'signin' | 'signup';
-type Status = 'idle' | 'submitting' | 'error_credentials' | 'error_network' | 'error_other';
+type Status =
+  | 'idle'
+  | 'submitting'
+  | 'error_credentials'
+  | 'error_origin'
+  | 'error_rate'
+  | 'error_network'
+  | 'error_other';
 type Field = 'email' | 'password' | 'displayName' | 'city';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,9 +39,28 @@ export function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/app';
 }
 
-/** Error de red: lo que no es una respuesta de la API (fetch caído) o un 5xx. */
-function isNetwork(err: unknown): boolean {
-  return !(err instanceof ApiError) || err.status >= 500 || err.status === 0;
+/**
+ * Qué decir ante un fallo al entrar o registrarse. Solo un 400/401 al entrar es "email o contraseña incorrectos":
+ * un 403 es un origen no permitido (la web abierta desde otra dirección de Vercel) y un 429, demasiados intentos.
+ * Antes todo 4xx se mostraba como credenciales incorrectas y escondía la causa real.
+ */
+export function classifyAuthError(err: unknown, mode: Mode): Exclude<Status, 'idle' | 'submitting'> {
+  if (!(err instanceof ApiError) || err.status >= 500 || err.status === 0) return 'error_network';
+  if (err.status === 403) return 'error_origin';
+  if (err.status === 429) return 'error_rate';
+  return mode === 'signin' && (err.status === 400 || err.status === 401) ? 'error_credentials' : 'error_other';
+}
+
+/**
+ * Dirección oficial de la web (`NEXT_PUBLIC_APP_URL`, solo en producción). La sesión solo vale ahí: Vercel publica
+ * también `<proyecto>-<equipo>.vercel.app` y desde esa dirección el servidor rechaza el inicio de sesión.
+ */
+export function canonicalRedirect(current: string, canonical: string | undefined): string | null {
+  if (!canonical) return null;
+  const here = new URL(current);
+  const target = new URL(canonical);
+  if (here.origin === target.origin || !here.hostname.endsWith('.vercel.app')) return null;
+  return `${target.origin}${here.pathname}${here.search}`;
 }
 
 function TextField({
@@ -83,7 +109,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [status, setStatus] = useState<Status>('idle');
   const [show, setShow] = useState(false);
   const [next, setNext] = useState('/app');
-  useEffect(() => setNext(safeNext(new URLSearchParams(window.location.search).get('next'))), []);
+  useEffect(() => {
+    const to = canonicalRedirect(window.location.href, process.env.NEXT_PUBLIC_APP_URL);
+    if (to) window.location.replace(to);
+    else setNext(safeNext(new URLSearchParams(window.location.search).get('next')));
+  }, []);
 
   const errors = validate(mode, values);
   const set = (f: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -114,9 +144,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         });
       router.push(next);
     } catch (error) {
-      if (isNetwork(error)) setStatus('error_network');
-      else if (mode === 'signin') setStatus('error_credentials');
-      else setStatus('error_other');
+      setStatus(classifyAuthError(error, mode));
     }
   };
 
@@ -132,6 +160,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {status === 'error_credentials' ? (
         <StatusBanner tone="error" testId="auth-error">
           {AUTH.errCredentials}
+        </StatusBanner>
+      ) : status === 'error_origin' ? (
+        <StatusBanner tone="error" testId="auth-error">
+          {AUTH.errOrigin}
+        </StatusBanner>
+      ) : status === 'error_rate' ? (
+        <StatusBanner tone="warn" testId="auth-error">
+          {AUTH.errRate}
         </StatusBanner>
       ) : status === 'error_network' ? (
         <StatusBanner tone="warn" testId="auth-error">
