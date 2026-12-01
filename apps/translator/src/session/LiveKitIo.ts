@@ -47,7 +47,7 @@ export const STATUS_INTERVAL_MS = 1000;
 /** Temporizador del segmentador (regla de silencio y parciales pendientes), BRIEFING §8.4. */
 export const SEGMENTER_TICK_MS = 100;
 /** Voz si ni el tour ni DEFAULT_TTS_VOICE dicen otra (B14 elige la definitiva). */
-export const FALLBACK_TTS_VOICE = 'Adrian';
+export const FALLBACK_TTS_VOICE = 'Bryce';
 const SEQ_EPOCH_MS = Date.UTC(2026, 0, 1);
 
 /**

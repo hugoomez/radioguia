@@ -1,6 +1,9 @@
 // C07 · Proyector en modo simulado: waiting → (Q) live → (C) coste → (S) resumen, y (R) grabación del ensayo.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('projector');
 
 test('waiting → live → coste → resumen con las teclas', async ({ page }) => {
   const errors = collectErrors(page);

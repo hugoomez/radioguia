@@ -1,6 +1,9 @@
 // C10 · Preparar emisión en modo simulado: las comprobaciones pasan a verde y se habilita "Empezar a emitir".
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('guide');
 
 test('las cinco comprobaciones pasan a verde y se puede emitir', async ({ page }) => {
   const errors = collectErrors(page);

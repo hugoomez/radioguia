@@ -1,6 +1,9 @@
 // C05 · Reproductor del oyente con el mock `demo`: subtítulos que avanzan, cambio de idioma, modo bolsillo y A+.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('listener-ios', 'listener-android');
 
 test('subtítulos, cambio de idioma, modo bolsillo y tamaño de letra', async ({ page }) => {
   const errors = collectErrors(page);

@@ -1,6 +1,9 @@
 // C11 · Consola en directo del guía en modo simulado.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from '../../harness/console';
+import { onlyIn } from './only';
+
+onlyIn('guide');
 
 test('en directo: micro, idiomas y terminar con confirmación', async ({ page }) => {
   const errors = collectErrors(page);

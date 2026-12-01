@@ -507,6 +507,10 @@ Solo se añade al final. Formato: `### [AAAA-MM-DD] <autor> · <título>` + cont
 - `STT_MAX_ENDPOINT_DELAY_MS` (500–3000), `SEGMENTER_CLAUSE_MIN_CHARS`, `SEGMENTER_MAX_CHARS` y `SEGMENTER_SILENCE_MS` en el worker; sin ellas, los valores de §8.4 (1000 ms, 40, 120, 700 ms). Así cada intento del plan de ajuste de §8.5 (issue #55) es cambiar una variable y repetir `pnpm latency`, sin PR de código por intento.
 - El worker publica el ajuste efectivo en `/healthz` (`tuning`) y el banco de retraso lo copia en la sección "Configuración" del informe (antes estaba escrito a fuego y habría mentido tras un ajuste).
 
+### [2026-11-30] B · Voz del TTS: Bryce (B14)
+- Muestras de Adrian, Daniel, Emma, Grace, Nina y Bryce (`tts-rt-v2`, texto de §10.5 en en/fr/de; `fixtures/audio/voices/index.md`). El usuario delegó la elección. **Bryce**: es la más rápida con el mismo texto (19,5–22,7 s frente a 22,4–25,8 s), y el primer pase real del banco da voz traducida 13–17 % más larga que el original, que es lo que hace crecer la cola (issue #55).
+- `DEFAULT_TTS_VOICE=Bryce` en Fly (puesto por el humano) y en `apps/translator/.env.example`; respaldo en código `FALLBACK_TTS_VOICE = 'Bryce'`.
+
 ## 2026-11-30 · A16 · El precalentado del worker se pide tras `/start`, no al crear la sesión
 
 BRIEFING §6.3/§13 decía que la web llama a `POST /v1/sessions/:id/prewarm` al crear una sesión de demo, pero el worker
