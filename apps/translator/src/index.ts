@@ -73,7 +73,7 @@ export function createWorker(opts: WorkerOptions): Worker {
     });
   const budget = opts.budget ?? new DailyBudget(config.aiDailyBudgetUsd);
   const manager = new SessionManager(
-    (incoming, onStateChange) => {
+    (incoming, onStateChange, onRejoin) => {
       let req = incoming;
       // Freno global (§8.9): con el presupuesto del día agotado, las sesiones nuevas solo llevan subtítulos.
       if (budget.exhausted() && !req.limits.captionsOnly) {
@@ -91,6 +91,7 @@ export function createWorker(opts: WorkerOptions): Worker {
         io: createIo(req, logger),
         ...(opts.drainTimeoutMs !== undefined ? { drainTimeoutMs: opts.drainTimeoutMs } : {}),
         onStateChange,
+        onRejoin,
       });
       budget.track(req.sessionId, { costUsd: () => session.summary().costUsd });
       return session;

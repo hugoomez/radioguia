@@ -43,7 +43,16 @@ export interface SessionIoContext {
   flag(): void;
   /** La E/S pide terminar la sesión (p. ej. `guide_timeout`). */
   end(reason: StopReason): void;
+  /**
+   * LiveKit nos ha sacado de la sala sin pedirlo: `closed` (la sala ya no existe), `replaced` (otro worker ha entrado
+   * como traductor) o `dropped` (expulsión, reinicio del servidor o red): hay que volver a entrar.
+   */
+  lost(why: LostReason): void;
 }
+
+export type LostReason = 'closed' | 'replaced' | 'dropped';
+/** Intentos de volver a la sala; agotados, la sesión termina con su resumen. */
+export const MAX_REJOINS = 6;
 
 /** Datos en vivo que la E/S añade al `status` y al resumen. */
 export interface IoSnapshot {
@@ -97,6 +106,8 @@ export interface TourSessionDeps {
   /** Plazo máximo para vaciar colas al parar (plan B01: ≤ 4 s). */
   drainTimeoutMs?: number;
   onStateChange?: (session: TourSession, from: SessionState, to: SessionState) => void;
+  /** La sesión se ha quedado sin sala y hay que arrancar otra igual. */
+  onRejoin?: (session: TourSession) => void;
 }
 
 export const DRAIN_TIMEOUT_MS = 4000;
@@ -114,6 +125,11 @@ export class TourSession {
   private maxDurationTimer: NodeJS.Timeout | null = null;
   private stopping: Promise<void> | null = null;
   private flags = 0;
+  private summarySent = false;
+  /** Cuántas veces se ha vuelto a entrar ya (lo fija el gestor). */
+  rejoins = 0;
+  /** Estaba en pausa al perder la sala: la sesión nueva tiene que seguir en pausa. */
+  wasPaused = false;
 
   constructor(private readonly deps: TourSessionDeps) {
     this.req = deps.req;
@@ -166,6 +182,7 @@ export class TourSession {
         end: (reason) => {
           void this.stop(reason);
         },
+        lost: (why) => void this.lost(why),
       });
     } catch (err) {
       this.log.error({ err }, 'no se pudo arrancar la sesión');
@@ -173,7 +190,9 @@ export class TourSession {
       return;
     }
     // Si llegó un stop mientras conectaba, stop() se encarga de desconectar.
-    if (this._state === 'starting') this.transition('live');
+    if (this._state !== 'starting') return;
+    this.transition('live');
+    if (this.wasPaused) this.pause();
   }
 
   async prewarm(): Promise<void> {
@@ -196,7 +215,13 @@ export class TourSession {
   /** Idempotente: llamadas repetidas devuelven la misma promesa. */
   stop(reason: StopReason): Promise<void> {
     if (this.stopping) return this.stopping;
-    if (isTerminal(this._state)) return Promise.resolve();
+    if (isTerminal(this._state)) {
+      // Perdió la sala y aún no había vuelto: la visita termina ahora y la web espera el resumen.
+      if (this.summarySent) return Promise.resolve();
+      this.endedReason = reason;
+      this.stopping = this.sendSummary();
+      return this.stopping;
+    }
     this.stopping = this.doStop(reason);
     return this.stopping;
   }
@@ -231,7 +256,30 @@ export class TourSession {
     this.endedAtMs = this.now();
     this.transition('error');
     await this.safeDisconnect();
-    await this.sendSummary();
+    // Si era un intento de volver a la sala y quedan más, sin resumen: el resumen da la visita por terminada.
+    if (this.rejoins > 0 && this.rejoins < MAX_REJOINS && this.deps.onRejoin) this.deps.onRejoin(this);
+    else await this.sendSummary();
+  }
+
+  private async lost(why: LostReason): Promise<void> {
+    if (isTerminal(this._state) || this._state === 'ending') return;
+    this.log.error({ why, state: this._state, rejoins: this.rejoins }, 'sala perdida');
+    if (why === 'closed') {
+      await this.stop('admin');
+      return;
+    }
+    this.wasPaused = this._state === 'paused' || this.wasPaused;
+    this.clearTimers();
+    this.endedReason = 'error';
+    this.endedAtMs = this.now();
+    this.transition('error');
+    await this.safeDisconnect();
+    // Sin resumen (la visita sigue). `replaced`: ya hay otro worker traduciendo; volver lo echaría a él.
+    if (why === 'replaced') return;
+    // Un minuto seguido en la sala cuenta como recuperada: los intentos empiezan de nuevo.
+    if (this.elapsedSec() >= 60) this.rejoins = 0;
+    if (this.rejoins < MAX_REJOINS && this.deps.onRejoin) this.deps.onRejoin(this);
+    else await this.sendSummary();
   }
 
   private clearTimers(): void {
@@ -328,6 +376,7 @@ export class TourSession {
   }
 
   private async sendSummary(): Promise<void> {
+    this.summarySent = true;
     const summary = WorkerSummarySchema.parse(this.summary());
     await this.deps.callback.summary(summary).catch(() => false);
   }
