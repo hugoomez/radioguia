@@ -69,14 +69,19 @@ export function relativize(m: RealtimeMessage, t0: number): RealtimeMessage {
  * `demo` y el replay del proyector cierren la visita.
  */
 export function normalizeTimeline(tl: Timeline): Timeline {
-  const maps = new Map<string, Map<number, number>>();
+  // Por número original, no por orden de llegada: un final puede llegar después del primer parcial del siguiente.
+  const seqs = new Map<string, Set<number>>();
+  for (const { message: m } of tl.entries) {
+    if (m.type !== 'caption') continue;
+    const set = seqs.get(m.lang) ?? new Set<number>();
+    seqs.set(m.lang, set.add(m.seq));
+  }
+  const maps = new Map(
+    [...seqs].map(([lang, set]) => [lang, new Map([...set].sort((x, y) => x - y).map((q, i) => [q, i]))]),
+  );
   const entries = tl.entries.map((e) => {
     const m = e.message;
-    if (m.type !== 'caption') return e;
-    const map = maps.get(m.lang) ?? new Map<number, number>();
-    maps.set(m.lang, map);
-    if (!map.has(m.seq)) map.set(m.seq, map.size);
-    return { ...e, message: { ...m, seq: map.get(m.seq) ?? 0 } };
+    return m.type === 'caption' ? { ...e, message: { ...m, seq: maps.get(m.lang)?.get(m.seq) ?? 0 } } : e;
   });
   const last = [...entries].reverse().find((e) => e.message.type === 'status');
   if (last && last.message.type === 'status' && last.message.state !== 'ended') {
