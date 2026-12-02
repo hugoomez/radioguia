@@ -540,3 +540,11 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 - **Dónde está el tiempo:** Soniox entrega la traducción a trozos, uno cada ≈ 1,8 s (mediana), sin texto provisional; el corte queda listo ≈ 1,2 s después del fin del original. Es el suelo con este motor.
 - **Descartado:** otra política de velocidad (simulada: < 1 % de p95) y huecos en la pista de voz.
 - **Ruido:** WER en español con ruido sintético (voces + tráfico): limpio 2,2 %; 10 dB 2,2 %; 5 dB 2,2 %; 0 dB 5,0 %. Con un filtro clásico (Wiener + paso alto): 2,4 / 4,3 / 6,9 %. No se añade supresor en el worker. Una sola voz sintética y una ejecución por condición; no se han probado RNNoise ni DeepFilterNet.
+
+### [2026-12-02] B · Robustez y fin de turno (B24)
+- **Fin de turno de Soniox:** `max_endpoint_delay_ms` 1500, `endpoint_latency_adjustment_level` 2, `endpoint_sensitivity` 0,3 (los recomienda Soniox para menos retraso), ajustables con `STT_ENDPOINT_LATENCY_LEVEL` y `STT_ENDPOINT_SENSITIVITY`. Con 600 ms (B15) oía "más de 8. Metros" por "ochenta metros" en 4 de 4 repeticiones y salían 16 frases de menos de 15 letras en inglés; con 800 ms o más, ninguna. Sustituye a la elección de B15, cuyas mediciones estaban incompletas.
+- **Medido** (Soniox real, LiveKit local, monólogo sintético, 10 oyentes, 2 pases completos por lado; p95 en/fr/de): 600 ms 4,2 / 4,1 / 4,5 s → nuevo 3,7 / 3,4 / 4,1 s. Objetivo < 3 s no cumplido.
+- **Descartado con datos:** niveles 1 y 3, 500 ms, y `finalize` en cada micropausa (adelanta el texto 0,8 s pero el WER pasa de 1,5 a 5 %).
+- **Sala perdida:** el worker no atendía `Disconnected`; quedaba "live" fuera de la sala y `start` (idempotente) no lo recuperaba. Ahora vuelve solo (hasta 6 intentos), conserva la pausa, se aparta si otro worker ha entrado y cierra si la sala ya no existe. El resumen de una sesión recuperada no incluye el coste de antes del corte.
+- **Subtítulos:** la regla de silencio ya no corta a mitad de palabra.
+- **Pendiente:** Soniox admite 10 flujos simultáneos por defecto; una sesión de 3 idiomas usa 4 de STT, más los de voz.

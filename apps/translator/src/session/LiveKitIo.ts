@@ -2,7 +2,7 @@
 // + controlador de retraso y condensación (packages/pipeline, B07) + carril de TTS por idioma (src/audio/tts-lane.ts)
 // + pistas tr-{lang}. El `status` sale por StatusPublisher (1 Hz y al cambiar state/alert).
 
-import type { Room } from '@livekit/rtc-node';
+import { DisconnectReason, type Room, RoomEvent } from '@livekit/rtc-node';
 import {
   type CaptionEvent,
   type Lang,
@@ -122,6 +122,7 @@ export class LiveKitIo implements SessionIo {
   private unregisterRpc: (() => void) | null = null;
   private lazy: LazyTts | null = null;
   private connected = false;
+  private leaving = false;
   private prewarmPending = false;
   private readonly now: () => number;
   private readonly log: Logger;
@@ -142,6 +143,7 @@ export class LiveKitIo implements SessionIo {
     const room = await joinRoom(req.livekit);
     this.room = room;
     this.log.info({ room: room.name }, 'conectado a la sala');
+    room.on(RoomEvent.Disconnected, (reason) => this.onDisconnected(reason));
 
     const firstSeq = seqBase(this.now());
     // Pistas tr-{lang} publicadas al arrancar (silencio hasta que haya voz) para que la suscripción sea inmediata.
@@ -411,7 +413,16 @@ export class LiveKitIo implements SessionIo {
     );
   }
 
+  private onDisconnected(reason: DisconnectReason): void {
+    if (this.leaving) return;
+    const closed = reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.ROOM_CLOSED;
+    const replaced = reason === DisconnectReason.DUPLICATE_IDENTITY;
+    this.log.error({ reason: DisconnectReason[reason] }, 'desconectado de la sala sin pedirlo');
+    this.ctx?.lost(closed ? 'closed' : replaced ? 'replaced' : 'dropped');
+  }
+
   async disconnect(): Promise<void> {
+    this.leaving = true;
     if (this.tickTimer) clearInterval(this.tickTimer);
     this.tickTimer = null;
     this.status?.stop();

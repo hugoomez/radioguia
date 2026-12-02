@@ -65,7 +65,9 @@ describe('API interna del worker (BRIEFING §6.3)', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ ok: true, version: 'test', sessions: 0 });
     expect(res.json().tuning).toEqual({
-      maxEndpointDelayMs: 1000,
+      maxEndpointDelayMs: 1500,
+      endpointLatencyLevel: 2,
+      endpointSensitivity: 0.3,
       segmenter: { clauseMinChars: 40, maxChars: 120, silenceMs: 700 },
     });
   });

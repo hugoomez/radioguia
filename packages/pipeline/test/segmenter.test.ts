@@ -390,3 +390,45 @@ describe('puntos que no terminan frase', () => {
     expect(out).toEqual(['silence']);
   });
 });
+
+describe('regla de silencio a mitad de palabra', () => {
+  const setup = () => {
+    const c = { now: 0 };
+    const out: string[] = [];
+    const seg = createSegmenter({
+      lang: 'es',
+      textFrom: 'original',
+      now: () => c.now,
+      uplinkMs: 0,
+      streamStartWallMs: 0,
+      onSegment: (x) => out.push(x.text),
+    });
+    return { c, out, seg };
+  };
+
+  it('"el primer cam|ino" se corta antes de la palabra y no pierde texto', () => {
+    const { c, out, seg } = setup();
+    seg.push({ original: [src('el primer cam', 0, 800), src('ino', 800, 900, false)], translation: [] });
+    c.now = SEGMENTER.silenceMs;
+    seg.tick();
+    expect(out).toEqual(['el primer']);
+    seg.push({ original: [src('ino de Santiago.', 800, 1500)], translation: [] });
+    expect(out).toEqual(['el primer', 'camino de Santiago.']);
+  });
+
+  it('con una sola palabra a medias, espera', () => {
+    const { c, out, seg } = setup();
+    seg.push({ original: [src('cam', 0, 300), src('ino', 300, 400, false)], translation: [] });
+    c.now = SEGMENTER.silenceMs;
+    seg.tick();
+    expect(out).toEqual([]);
+  });
+
+  it('si lo pendiente es otra palabra, corta donde siempre', () => {
+    const { c, out, seg } = setup();
+    seg.push({ original: [src('el camino', 0, 800), src(' de', 800, 900, false)], translation: [] });
+    c.now = SEGMENTER.silenceMs;
+    seg.tick();
+    expect(out).toEqual(['el camino']);
+  });
+});
