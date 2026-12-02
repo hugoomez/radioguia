@@ -15,6 +15,8 @@ const PROBE_BACKOFF_MS = [1000, 2000, 4000, 8000, 16_000, 32_000, 60_000];
 /** Estimación de duración de lo que aún no se ha sintetizado: ≈ 15 caracteres por segundo (como el MockTts). */
 const EST_CHARS_PER_SEC = 15;
 
+const estimateMs = (s: { text: string; speed: number }): number => (s.text.length / EST_CHARS_PER_SEC / s.speed) * 1000;
+
 /** Donde suena el audio: `LangPublisher` lo cumple. */
 export interface AudioSink {
   enqueue(pcm: Int16Array, sampleRate: number): void;
@@ -106,13 +108,13 @@ export class TtsLane<S extends LaneSegment = LaneSegment> {
     let ms = this.opts.sink.queuedMs();
     const rate = this.opts.tts.sampleRate;
     for (const j of this.queue) {
-      if (j.pushing) continue;
+      if (j.pushing) {
+        // Lo ya empujado está en la pista; falta lo que queda por sintetizar de este segmento.
+        if (!j.done) ms += Math.max(0, estimateMs(j.segment) - (j.samples * 1000) / rate);
+        continue;
+      }
       if (j.done && !j.failed) ms += (j.samples * 1000) / rate;
-      else
-        ms += Math.max(
-          (j.bufferedSamples * 1000) / rate,
-          (j.segment.text.length / EST_CHARS_PER_SEC / j.segment.speed) * 1000,
-        );
+      else ms += Math.max((j.bufferedSamples * 1000) / rate, estimateMs(j.segment));
     }
     return Math.round(ms);
   }

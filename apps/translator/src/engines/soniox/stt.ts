@@ -40,6 +40,7 @@ class SonioxSttStream implements SttTranslateStream {
   private finished = false;
   private lastSentAt: number;
   private firstAudioAt: number | null = null;
+  private sentMs = 0;
   private readonly timer: NodeJS.Timeout;
   private finishedWaiters: (() => void)[] = [];
   private readonly name: string;
@@ -86,7 +87,10 @@ class SonioxSttStream implements SttTranslateStream {
   write(pcm16k: Int16Array): void {
     if (this.paused || this.closing || this.ws.readyState !== WebSocket.OPEN) return;
     const now = (this.opts.now ?? Date.now)();
-    this.firstAudioAt ??= now;
+    // Tras un hueco sin audio (micro silenciado) el origen del reloj del flujo se desplaza con él.
+    if (this.firstAudioAt === null || Math.abs(now - (this.firstAudioAt + this.sentMs)) > 400)
+      this.firstAudioAt = now - this.sentMs;
+    this.sentMs += pcm16k.length / 16;
     this.lastSentAt = now;
     this.ws.send(toPcmS16le(pcm16k), { binary: true });
   }

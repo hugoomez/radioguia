@@ -159,7 +159,7 @@ export class LiveKitIo implements SessionIo {
           ...(this.opts.segmenter ? { thresholds: this.opts.segmenter } : {}),
           now: this.now,
           uplinkMs: this.opts.uplinkMs,
-          streamStartWallMs: () => pipe.streamStartWallMs,
+          streamStartWallMs: (t) => pipe.stt?.startWallAt(t) ?? pipe.streamStartWallMs,
           onPartial: (p) => void this.publishPartial(p),
           onSegment: (s) => {
             this.onTargetSegment(pipe, s);
@@ -194,7 +194,7 @@ export class LiveKitIo implements SessionIo {
       ...(this.opts.segmenter ? { thresholds: this.opts.segmenter } : {}),
       now: this.now,
       uplinkMs: this.opts.uplinkMs,
-      streamStartWallMs: () => this.esStreamStartWallMs,
+      streamStartWallMs: (t) => this.esStt?.startWallAt(t) ?? this.esStreamStartWallMs,
       onPartial: (p) => void this.publishPartial(p),
       onSegment: (s) => {
         void this.publishCaption(this.caption(s, 'final'));
