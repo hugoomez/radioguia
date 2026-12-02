@@ -90,10 +90,15 @@ const ABBREVIATIONS: Partial<Record<Lang, RegExp>> = {
 };
 const INITIAL = /(?:^|[\s(«„"'])\p{Lu}\.$/u;
 const DE_ORDINAL = /(?:^|\s)(?:\d{1,2}|[IVX]{1,5})\.$/u;
+/** Cifra a medias: "1," de "1,100" o "1." de "1.100" (es, de, it y pt separan los miles con punto). */
+const DIGIT_COMMA = /\d[,:]$/u;
+const DIGIT_DOT = /(?:^|\s)\d{1,3}\.$/u;
+const DOT_THOUSANDS: ReadonlySet<Lang> = new Set<Lang>(['es', 'de', 'it', 'pt']);
 
 export function isSentenceEnd(text: string, lang: Lang): boolean {
   if (!SENTENCE_END.test(text)) return false;
   if (ABBREVIATIONS[lang]?.test(text) || INITIAL.test(text)) return false;
+  if (DOT_THOUSANDS.has(lang) && DIGIT_DOT.test(text)) return false;
   return !(lang === 'de' && DE_ORDINAL.test(text));
 }
 
@@ -187,7 +192,7 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
         cut(t, 'sentence');
         return;
       }
-      if (CLAUSE_END.test(t) && t.trim().length >= T.clauseMinChars) {
+      if (CLAUSE_END.test(t) && !DIGIT_COMMA.test(t) && t.trim().length >= T.clauseMinChars) {
         finalText = '';
         cut(t, 'clause');
         return;

@@ -357,6 +357,22 @@ describe('puntos que no terminan frase', () => {
     expect(run(lang, text)).toHaveLength(2);
   });
 
+  it.each([
+    ['en', ['These are unique rural buildings dating to more than 1,', '100 years ago.']],
+    ['de', ['Das sind Kirchen von vor mehr als 1.', '100 Jahren.']],
+  ] as const)('%s: una cifra con separador de miles no se parte', (lang, parts) => {
+    const out: string[] = [];
+    const seg = createSegmenter({
+      lang,
+      now: () => 0,
+      uplinkMs: 0,
+      streamStartWallMs: 0,
+      onSegment: (x) => out.push(x.text),
+    });
+    for (const text of parts) seg.push({ original: [], translation: [{ text, isFinal: true }] });
+    expect(out).toEqual([parts.join('')]);
+  });
+
   it('un ordinal al final de verdad sale por la regla de silencio', () => {
     let now = 0;
     const out: string[] = [];
