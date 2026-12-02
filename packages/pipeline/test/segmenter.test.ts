@@ -322,3 +322,71 @@ describe('segmentador · parciales, ruido y tiempos', () => {
     expect(alnumCount('')).toBe(0);
   });
 });
+
+describe('puntos que no terminan frase', () => {
+  const run = (lang: 'en' | 'fr' | 'de' | 'it' | 'pt' | 'es', text: string) => {
+    const out: string[] = [];
+    const seg = createSegmenter({
+      lang,
+      now: () => 0,
+      uplinkMs: 0,
+      streamStartWallMs: 0,
+      onSegment: (x) => out.push(x.text),
+    });
+    for (const w of text.split(' ')) seg.push({ original: [], translation: [{ text: ` ${w}`, isFinal: true }] });
+    seg.flush();
+    return out;
+  };
+
+  it.each([
+    ['de', 'den König Alfons II. der Keusche im 9. Jahrhundert gegangen ist.'],
+    ['de', 'die Hl. Kammer der St. Salvator Kathedrale.'],
+    ['en', 'the first Way of St. James in the city.'],
+    ['fr', 'la chapelle de St. Jacques est ici.'],
+    ['en', 'the architect J. Smith built it.'],
+  ] as const)('%s: «%s» es una sola frase', (lang, text) => {
+    expect(run(lang, text)).toEqual([text]);
+  });
+
+  it.each([
+    ['en', 'It was built in 1388. The tower is later.'],
+    ['de', 'Er baute sie 1388. Der Turm ist jünger.'],
+    ['en', 'We saw Alfonso II. Then we left.'],
+    ['fr', 'Bonjour. Bienvenue.'],
+  ] as const)('%s: «%s» son dos', (lang, text) => {
+    expect(run(lang, text)).toHaveLength(2);
+  });
+
+  it.each([
+    ['en', ['These are unique rural buildings dating to more than 1,', '100 years ago.']],
+    ['de', ['Das sind Kirchen von vor mehr als 1.', '100 Jahren.']],
+  ] as const)('%s: una cifra con separador de miles no se parte', (lang, parts) => {
+    const out: string[] = [];
+    const seg = createSegmenter({
+      lang,
+      now: () => 0,
+      uplinkMs: 0,
+      streamStartWallMs: 0,
+      onSegment: (x) => out.push(x.text),
+    });
+    for (const text of parts) seg.push({ original: [], translation: [{ text, isFinal: true }] });
+    expect(out).toEqual([parts.join('')]);
+  });
+
+  it('un ordinal al final de verdad sale por la regla de silencio', () => {
+    let now = 0;
+    const out: string[] = [];
+    const seg = createSegmenter({
+      lang: 'de',
+      now: () => now,
+      uplinkMs: 0,
+      streamStartWallMs: 0,
+      onSegment: (x) => out.push(x.flushReason),
+    });
+    seg.push({ original: [], translation: [{ text: 'Das war Alfons II.', isFinal: true }] });
+    expect(out).toEqual([]);
+    now = SEGMENTER.silenceMs;
+    seg.tick();
+    expect(out).toEqual(['silence']);
+  });
+});

@@ -531,6 +531,17 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 - **Elegida para producción:** 600 ms / 25 car. / 500 ms (máx. 120). Más agresivo empeora: frases más cortas dan más segmentos y más arranques de TTS. Entre ejecuciones con la misma configuración hay ±0,5 s de variación: hacen falta repeticiones y el monólogo humano para el veredicto.
 - **Aún no cumple p95 < 3 s** en en/de (≈ 3,2 s). Siguiente paso de §8.5: TTS de respaldo (Cartesia, B17, necesita cuenta) y, para la demo, el guion con frases cortas o con comas (issue #55). Las ejecuciones cortadas a medias (cambios de rama durante la medición) se han descartado.
 
-### [2026-12-01] B · Replay del plan B2 grabado con Soniox real y voz sintética (B13)
-- `fixtures/demo-replay/` estaba vacío: con `R` en el proyector no había nada que reproducir. Grabado con el worker real (Soniox STT + traducción + TTS, voz Bryce, ajuste 600 ms / 25 car. / 500 ms) en LiveKit local: el guía es `fixtures/audio/catedral-es-60s-sintetico.wav` (guion de §10.5 con Soniox TTS, `make:monologue -- --script catedral`), grabado con `demo-replay record`. 55 s, 335 eventos, 50 finales; `fixtures/captions/demo-catedral.json` pasa a `source: "recorded"`.
-- **Provisional**: la voz del guía es sintética. Con `catedral-es-60s.wav` humano se repite con el mismo comando (RUNBOOK-DEMO, "Regrabar el replay") y una persona revisa las traducciones.
+### [2026-12-02] B · Replay del plan B2 (B13)
+- Sustituye a la grabación del 1/12, hecha por error con motores simulados (`dev:start` usa `--engine mock` por defecto).
+- Grabado con `soniox-cascade` (comprobado en el log del worker), voz Bryce, 600 ms / 25 car. / 500 ms y el glosario de `fixtures/glossary/oviedo.json`, en LiveKit local: 60 s, 64 finales. El guía es voz sintética del guion de §10.5.
+- **Provisional:** falta la voz humana y la revisión de traducciones. Conocido: en francés falta "Naranco" y los subtítulos en español cortan alguna palabra ("cam ino").
+
+### [2026-12-02] B · Revisión técnica del retraso y del ruido (B23)
+- **Reloj tras silenciar el micro:** el `end_ms` de Soniox cuenta audio enviado, no tiempo. Tras un silencio de N s todos los segmentos parecían llegar N s tarde: con más de 7 s, N4 (resincronización) en cada segmento. `SttSupervisor` lleva el reloj por tramos (`startWallAt`).
+- **Cortes:** ordinales alemanes ("im 9. | Jahrhundert"), abreviaturas ("St. | James"), iniciales y miles partidos ("1, | 100 years") ya no cortan.
+- **Cola:** se cuenta lo que falta por sintetizar del segmento que suena.
+- **Banco:** nueva columna "desde el INICIO" del segmento. El retraso de §8.5 se mide desde el FIN y no incluye lo que el turista espera mientras el guía dice la frase.
+- **Método:** respuestas reales de Soniox (161 s, voz sintética, es→en/fr/de) grabadas una vez y pasadas por `main` y por este código, con un TTS modelado. En habla continua la mejora es pequeña (p50 −0 a −0,2 s; fr p95 −0,4 s; de 89 → 84 trozos). Los valores absolutos del modelo no son comparables con el banco. Falta medir con LiveKit y voz humana.
+- **Dónde está el tiempo:** Soniox entrega la traducción a trozos, uno cada ≈ 1,8 s (mediana), sin texto provisional; el corte queda listo ≈ 1,2 s después del fin del original. Es el suelo con este motor.
+- **Descartado:** otra política de velocidad (simulada: < 1 % de p95) y huecos en la pista de voz.
+- **Ruido:** WER en español con ruido sintético (voces + tráfico): limpio 2,2 %; 10 dB 2,2 %; 5 dB 2,2 %; 0 dB 5,0 %. Con un filtro clásico (Wiener + paso alto): 2,4 / 4,3 / 6,9 %. No se añade supresor en el worker. Una sola voz sintética y una ejecución por condición; no se han probado RNNoise ni DeepFilterNet.
