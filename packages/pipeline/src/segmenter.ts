@@ -46,8 +46,11 @@ export interface SegmenterOptions<L extends Lang = Lang> {
   lang: L;
   now: () => number;
   uplinkMs: number;
-  /** Hora de pared de la primera muestra enviada al flujo (BRIEFING §8.2); puede no conocerse aún. */
-  streamStartWallMs: number | (() => number | null);
+  /**
+   * Hora de pared de la primera muestra enviada al flujo (BRIEFING §8.2); puede no conocerse aún. Recibe el ms del
+   * flujo: tras un silencio del micro el reloj del flujo no avanza y el origen cambia por tramos.
+   */
+  streamStartWallMs: number | ((streamMs: number) => number | null);
   /**
    * De dónde sale el texto: `translation` en los flujos destino; `original` en el flujo `es`
    * (subtítulos en español, mismas reglas, sin TTS).
@@ -73,6 +76,27 @@ export interface Segmenter {
 const SENTENCE_END = /[.!?…][\s"'»”’)\]]*$/u;
 const CLAUSE_END = /[,;:][\s"'»”’)\]]*$/u;
 
+/**
+ * Puntos que NO terminan frase: ordinales del alemán ("im 9. Jahrhundert", "Alfons II. der Keusche"), iniciales
+ * ("J. Gómez") y abreviaturas ("St. James"). Si de verdad era el final, corta el fin de turno o la regla de silencio.
+ */
+const ABBREVIATIONS: Partial<Record<Lang, RegExp>> = {
+  es: /(?:^|[\s(«"'])(?:sr|sra|dr|dra|d|dña|sto|sta|núm|pág|aprox)\.$/iu,
+  en: /(?:^|[\s("'])(?:st|mr|mrs|ms|dr|prof|no|vs|approx)\.$/iu,
+  fr: /(?:^|[\s(«"'])(?:m|mm|mme|mlle|st|ste|dr|pr|av|env)\.$/iu,
+  de: /(?:^|[\s(„"'])(?:st|hl|hr|fr|dr|prof|nr|ca|bzw|usw|geb|gest|jh|sog|z\.\s?b|d\.\s?h|u\.\s?a)\.$/iu,
+  it: /(?:^|[\s(«"'])(?:s|san|sig|dott|prof|ca|sec)\.$/iu,
+  pt: /(?:^|[\s(«"'])(?:sr|sra|dr|dra|d|sto|sta|séc|aprox)\.$/iu,
+};
+const INITIAL = /(?:^|[\s(«„"'])\p{Lu}\.$/u;
+const DE_ORDINAL = /(?:^|\s)(?:\d{1,2}|[IVX]{1,5})\.$/u;
+
+export function isSentenceEnd(text: string, lang: Lang): boolean {
+  if (!SENTENCE_END.test(text)) return false;
+  if (ABBREVIATIONS[lang]?.test(text) || INITIAL.test(text)) return false;
+  return !(lang === 'de' && DE_ORDINAL.test(text));
+}
+
 export function alnumCount(text: string): number {
   return (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
 }
@@ -96,13 +120,14 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
   let lastPartialText = '';
   let partialPending = false;
 
-  const streamStart = (): number | null =>
-    typeof opts.streamStartWallMs === 'function' ? opts.streamStartWallMs() : opts.streamStartWallMs;
+  const streamStart = (t: number): number | null =>
+    typeof opts.streamStartWallMs === 'function' ? opts.streamStartWallMs(t) : opts.streamStartWallMs;
 
   /** ms del flujo → reloj de pared: se recibió en start + t; el guía lo dijo UPLINK_MS antes. */
   const wall = (t: number | null): number | null => {
-    const s = streamStart();
-    return s === null || t === null ? null : Math.round(s + t - opts.uplinkMs);
+    if (t === null) return null;
+    const s = streamStart(t);
+    return s === null ? null : Math.round(s + t - opts.uplinkMs);
   };
 
   const addSpan = (tok: SourceToken): void => {
@@ -157,7 +182,7 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
     for (;;) {
       const t = finalText.trimEnd();
       if (t.length === 0) return;
-      if (SENTENCE_END.test(t)) {
+      if (isSentenceEnd(t, opts.lang)) {
         finalText = '';
         cut(t, 'sentence');
         return;

@@ -231,3 +231,24 @@ describe('TtsLane', () => {
     expect(results).toHaveLength(2);
   });
 });
+
+describe('cola del segmento que suena', () => {
+  it('cuenta lo que aún falta por sintetizar (antes solo lo ya empujado: se aceleraba tarde)', async () => {
+    const tts: TtsEngine = {
+      name: 'lento',
+      sampleRate: RATE,
+      warm: async () => undefined,
+      async *synthesize() {
+        yield new Int16Array(RATE / 10);
+        await sleep(300);
+        yield new Int16Array(RATE / 10);
+      },
+    };
+    const lane = new TtsLane({ lang: 'en', tts, voice: 'v', sink: new FakeSink(), onResult: () => undefined });
+    lane.push({ seq: 0, text: 'x'.repeat(75), speed: 1 }); // ≈ 5 s de voz
+    await sleep(60);
+    expect(lane.queuedMs()).toBeGreaterThan(4500);
+    expect(lane.queuedMs()).toBeLessThan(5500);
+    lane.close();
+  });
+});

@@ -40,6 +40,9 @@ export interface LangResult {
   skippedPct: number;
   speedAvg: number;
   partialP50: number | null;
+  /** Desde que el guía EMPIEZA a decir el segmento hasta que suena (lo que nota el oyente; *ear-voice span*). */
+  evsP50: number;
+  evsP95: number;
   /** Duración de la voz traducida / duración del original. */
   durationRatio: number | null;
   ttfbP50: number | null;
@@ -87,12 +90,14 @@ export function analyzeLang(c: LangCapture, clockOffsetMs: number): LangResult {
   );
   const bySeq = new Map(matched.map((m) => [m.seq, m]));
   const lags: number[] = [];
+  const evs: number[] = [];
   const methods: Record<OnsetMethod, number> = { onset: 0, contiguous: 0, planned: 0 };
   for (const f of voiced) {
     const m = bySeq.get(f.seq);
     if (!m || f.srcEndMs === undefined) continue;
     methods[m.method] += 1;
     lags.push(m.start - (f.srcEndMs + clockOffsetMs));
+    if (f.srcStartMs !== undefined) evs.push(m.start - (f.srcStartMs + clockOffsetMs));
   }
   // Parciales: primer parcial de cada seq frente al fin del original de ese seq.
   const firstPartial = new Map<number, number>();
@@ -117,6 +122,8 @@ export function analyzeLang(c: LangCapture, clockOffsetMs: number): LangResult {
     skippedPct: finals.length ? Math.round((skipped / finals.length) * 1000) / 10 : 0,
     speedAvg: Math.round(speedAvg * 100) / 100,
     partialP50: partialLags.length ? round(percentile(partialLags, 50)) : null,
+    evsP50: round(percentile(evs, 50)),
+    evsP95: round(percentile(evs, 95)),
     durationRatio: srcMs > 0 ? Math.round((ttsMs / srcMs) * 100) / 100 : null,
     ttfbP50: c.ttfb ? round(c.ttfb.p50) : null,
     ttfbP95: c.ttfb ? round(c.ttfb.p95) : null,
@@ -185,12 +192,12 @@ export function renderMarkdown(r: LatencyReport): string {
     '',
     '### Detalle',
     '',
-    '| lang | medidos | inicio detectado / pegado al anterior / previsto | voz traducida ÷ original | ttfb p50 ms | alertas lag_high |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| lang | medidos | inicio detectado / pegado al anterior / previsto | desde el INICIO p50 / p95 ms | voz traducida ÷ original | ttfb p50 ms | alertas lag_high |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
   );
   for (const l of r.langs) {
     lines.push(
-      `| ${l.lang} | ${l.measured} | ${l.methods.onset} / ${l.methods.contiguous} / ${l.methods.planned} | ${cell(l.durationRatio)} | ${cell(l.ttfbP50)} | ${l.lagHighAlerts} |`,
+      `| ${l.lang} | ${l.measured} | ${l.methods.onset} / ${l.methods.contiguous} / ${l.methods.planned} | ${l.evsP50} / ${l.evsP95} | ${cell(l.durationRatio)} | ${cell(l.ttfbP50)} | ${l.lagHighAlerts} |`,
     );
   }
   lines.push(

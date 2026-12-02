@@ -10,6 +10,9 @@ import type { EngineError, SttTokens, SttTranslateStream } from '../engines/type
 
 /** Soniox corta un flujo a los 300 min (413); se rota antes (§8.7). */
 export const ROTATE_AFTER_MS = 235 * 60_000;
+/** Desfase entre el audio enviado y el reloj de pared a partir del cual empieza otro tramo (micro silenciado, cortes). */
+export const CLOCK_GAP_MS = 400;
+const SAMPLES_PER_MS = 16;
 /** Un flujo reabierto tiene que aguantar esto para que se olviden sus fallos (si no, uno que se cae enseguida
  * reintentaría cada 0,5 s para siempre en vez de pasar a `degraded`). */
 export const HEALTHY_AFTER_MS = 30_000;
@@ -37,9 +40,19 @@ interface Slot {
   stream: SttTranslateStream;
   openedAt: number;
   startWall: number | null;
+  /** Audio enviado (ms del flujo) y, por tramos, a qué hora de pared equivale el ms 0 (ordenado por `fromMs`). */
+  sentMs: number;
+  clock: { fromMs: number; startWall: number }[];
   /** Solo en el flujo nuevo de una rotación: lo que dice antes del cambio. */
   buffer: SttTokens[] | null;
   dead: boolean;
+}
+
+/** Tramo del reloj al que pertenece `streamMs`: el último que empieza antes (un token acaba donde acaba su audio). */
+function slotStart(s: Slot, streamMs: number): number | null {
+  let start = s.startWall;
+  for (const c of s.clock) if (c.fromMs < streamMs || c.fromMs === 0) start = c.startWall;
+  return start;
 }
 
 export class SttSupervisor {
@@ -77,10 +90,24 @@ export class SttSupervisor {
       if (!s || s.dead) continue;
       if (s.startWall === null) {
         s.startWall = wallMs;
+        s.clock = [{ fromMs: 0, startWall: wallMs }];
         if (s === this.active) this.o.onStreamStart(wallMs);
+      }
+      // El reloj de Soniox cuenta audio, no tiempo: si hubo un hueco sin enviar, desde aquí el origen es otro.
+      // En pausa el flujo descarta el audio: no cuenta como enviado.
+      if (!this.paused) {
+        const last = s.clock.at(-1);
+        if (last && Math.abs(wallMs - (last.startWall + s.sentMs)) > CLOCK_GAP_MS)
+          s.clock.push({ fromMs: s.sentMs, startWall: wallMs - s.sentMs });
+        s.sentMs += pcm.length / SAMPLES_PER_MS;
       }
       s.stream.write(pcm);
     }
+  }
+
+  /** Hora de pared del ms 0 del flujo activo para un token del ms `streamMs` (cambia tras cada hueco de audio). */
+  startWallAt(streamMs: number): number | null {
+    return this.active ? slotStart(this.active, streamMs) : null;
   }
 
   pause(): void {
@@ -132,7 +159,15 @@ export class SttSupervisor {
 
   private async openSlot(asPending: boolean): Promise<Slot> {
     const stream = await this.o.open();
-    const slot: Slot = { stream, openedAt: this.now(), startWall: null, buffer: asPending ? [] : null, dead: false };
+    const slot: Slot = {
+      stream,
+      openedAt: this.now(),
+      startWall: null,
+      sentMs: 0,
+      clock: [],
+      buffer: asPending ? [] : null,
+      dead: false,
+    };
     if (this.paused) stream.pause();
     stream.on('tokens', (t) => {
       if (slot.dead) return;
@@ -149,7 +184,7 @@ export class SttSupervisor {
       return;
     }
     const cut = this.dropUntilWall;
-    const wall = (ms: number) => (slot.startWall ?? 0) + ms - this.o.uplinkMs;
+    const wall = (ms: number) => (slotStart(slot, ms) ?? 0) + ms - this.o.uplinkMs;
     const kept = t.original.filter((x) => wall(x.endMs) > cut);
     // Todo lo de esta respuesta ya estaba en el segmento cortado: fuera, también su traducción. (Si la traducción de
     // lo posterior al corte llega sola, sin originales, se pierde: como mucho unas palabras, una vez cada 235 min.)
@@ -215,6 +250,8 @@ export class SttSupervisor {
               stream: { close: async () => undefined } as SttTranslateStream,
               openedAt: 0,
               startWall: null,
+              sentMs: 0,
+              clock: [],
               buffer: null,
               dead: false,
             },
