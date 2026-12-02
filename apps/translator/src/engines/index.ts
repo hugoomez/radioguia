@@ -42,7 +42,13 @@ export function createEngines(
       model: config.soniox.sttModel,
       sessionId: req.sessionId,
       recordDir: config.sonioxRecord ? RECORD_DIR : undefined,
-      ...(config.tuning ? { maxEndpointDelayMs: config.tuning.maxEndpointDelayMs } : {}),
+      ...(config.tuning
+        ? {
+            maxEndpointDelayMs: config.tuning.maxEndpointDelayMs,
+            endpointLatencyLevel: config.tuning.endpointLatencyLevel,
+            endpointSensitivity: config.tuning.endpointSensitivity,
+          }
+        : {}),
       ...(hooks.onSttTokenLatency ? { onTokenLatency: hooks.onSttTokenLatency } : {}),
     });
   } else {

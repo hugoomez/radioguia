@@ -32,16 +32,26 @@ describe('loadConfig', () => {
 describe('ajuste del retraso por entorno (B15)', () => {
   it('sin variables, los valores de §8.4; con ellas, los fijados', () => {
     expect(loadConfig({}).tuning).toEqual({
-      maxEndpointDelayMs: 1000,
+      maxEndpointDelayMs: 1500,
+      endpointLatencyLevel: 2,
+      endpointSensitivity: 0.3,
       segmenter: { clauseMinChars: 40, maxChars: 120, silenceMs: 700 },
     });
     const t = loadConfig({
       STT_MAX_ENDPOINT_DELAY_MS: '800',
+      STT_ENDPOINT_LATENCY_LEVEL: '0',
+      STT_ENDPOINT_SENSITIVITY: '-0.5',
       SEGMENTER_CLAUSE_MIN_CHARS: '30',
       SEGMENTER_MAX_CHARS: '100',
       SEGMENTER_SILENCE_MS: '500',
     }).tuning;
-    expect(t).toEqual({ maxEndpointDelayMs: 800, segmenter: { clauseMinChars: 30, maxChars: 100, silenceMs: 500 } });
+    expect(t).toEqual({
+      maxEndpointDelayMs: 800,
+      endpointLatencyLevel: 0,
+      endpointSensitivity: -0.5,
+      segmenter: { clauseMinChars: 30, maxChars: 100, silenceMs: 500 },
+    });
     expect(() => loadConfig({ STT_MAX_ENDPOINT_DELAY_MS: '100' })).toThrow(ConfigError);
+    expect(() => loadConfig({ STT_ENDPOINT_LATENCY_LEVEL: '4' })).toThrow(ConfigError);
   });
 });

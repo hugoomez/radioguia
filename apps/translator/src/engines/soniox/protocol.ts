@@ -7,8 +7,13 @@ import { buildContext, type SonioxContext } from './context';
 
 export const SONIOX_END_TOKEN = '<end>';
 export const SONIOX_FIN_TOKEN = '<fin>';
-/** BRIEFING §8.3: 1000 ms equilibra cortes y retraso (rango permitido 500–3000). */
-export const MAX_ENDPOINT_DELAY_MS = 1000;
+/**
+ * Fin de turno (docs.soniox.com/stt/rt/endpoint-detection, leído el 2/12/2026): valores que recomienda Soniox para
+ * menos retraso. Con 600 ms y nivel 0 partía frases a mitad ("más de 8. Metros" por "ochenta metros"); ver DECISIONS B24.
+ */
+export const MAX_ENDPOINT_DELAY_MS = 1500;
+export const ENDPOINT_LATENCY_LEVEL = 2;
+export const ENDPOINT_SENSITIVITY = 0.3;
 
 export interface SonioxStartConfig {
   model: string;
@@ -18,6 +23,8 @@ export interface SonioxStartConfig {
   language_hints: ['es'];
   enable_endpoint_detection: true;
   max_endpoint_delay_ms: number;
+  endpoint_latency_adjustment_level: number;
+  endpoint_sensitivity: number;
   client_reference_id: string;
   translation?: { type: 'one_way'; target_language: TargetLang };
   context: SonioxContext;
@@ -30,6 +37,8 @@ export interface StartConfigInput {
   tourContext: StartSessionRequest['tourContext'];
   glossary: readonly Pick<GlossaryTerm, 'term' | 'translations'>[];
   maxEndpointDelayMs?: number;
+  endpointLatencyLevel?: number;
+  endpointSensitivity?: number;
 }
 
 /** Configuración exacta de §8.3. La clave NO va aquí (va en la cabecera Authorization). */
@@ -43,6 +52,8 @@ export function buildStartConfig(i: StartConfigInput): SonioxStartConfig {
     language_hints: ['es'],
     enable_endpoint_detection: true,
     max_endpoint_delay_ms: delay,
+    endpoint_latency_adjustment_level: i.endpointLatencyLevel ?? ENDPOINT_LATENCY_LEVEL,
+    endpoint_sensitivity: i.endpointSensitivity ?? ENDPOINT_SENSITIVITY,
     client_reference_id: `rg_${i.sessionId}_${i.targetLang ?? 'es'}`,
     ...(i.targetLang ? { translation: { type: 'one_way' as const, target_language: i.targetLang } } : {}),
     context: buildContext(i.tourContext, i.glossary, i.targetLang),

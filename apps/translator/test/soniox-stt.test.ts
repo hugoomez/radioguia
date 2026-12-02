@@ -73,7 +73,9 @@ describe('buildStartConfig', () => {
       num_channels: 1,
       language_hints: ['es'],
       enable_endpoint_detection: true,
-      max_endpoint_delay_ms: 1000,
+      max_endpoint_delay_ms: 1500,
+      endpoint_latency_adjustment_level: 2,
+      endpoint_sensitivity: 0.3,
       client_reference_id: 'rg_a1b2c3d4e5f6_en',
       translation: { type: 'one_way', target_language: 'en' },
     });
