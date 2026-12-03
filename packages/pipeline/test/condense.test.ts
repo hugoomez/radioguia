@@ -9,10 +9,10 @@ const GLOSSARY = ['Holy Chamber', 'Santullano', 'Alfonso II the Chaste', 'Also K
 describe('condense (BRIEFING §8.5, condensación ligera)', () => {
   it.each<[TargetLang, string, string]>([
     ['en', 'Well, the cathedral is very old.', 'The cathedral is very old.'],
-    ['en', 'So the cathedral is very old.', 'The cathedral is very old.'],
+    ['en', 'So, the cathedral is very old.', 'The cathedral is very old.'],
     ['en', 'Okay so, you know, the cathedral is old.', 'The cathedral is old.'],
     ['fr', 'Alors, la cathédrale est très ancienne.', 'La cathédrale est très ancienne.'],
-    ['fr', 'Euh donc la cathédrale.', 'La cathédrale.'],
+    ['fr', 'Euh donc, la cathédrale.', 'La cathédrale.'],
     ['de', 'Also, die Kathedrale ist sehr alt.', 'Die Kathedrale ist sehr alt.'],
     ['de', 'Na ja, die Kathedrale.', 'Die Kathedrale.'],
     ['it', 'Allora, la cattedrale è antica.', 'La cattedrale è antica.'],
@@ -23,8 +23,9 @@ describe('condense (BRIEFING §8.5, condensación ligera)', () => {
 
   it('repeticiones inmediatas, también con acentos y sin distinguir mayúsculas', () => {
     expect(condense('This is the the oldest church.', 'en').text).toBe('This is the oldest church.');
-    expect(condense("C'est un un été été chaud.", 'fr').text).toBe("C'est un été chaud.");
-    expect(condense('Die die Kirche.', 'de').text).toBe('Die Kirche.');
+    expect(condense('È una una città città antica.', 'it').text).toBe('È una città antica.');
+    // En fr y de no: "vous vous", "die die" pueden ser gramaticales (B26).
+    expect(condense('Die die Kirche.', 'de').text).toBe('Die die Kirche.');
   });
 
   it('frases de relleno entre comas o al final', () => {
@@ -124,5 +125,24 @@ describe('RollingWindow', () => {
     expect(percentile([5], 50)).toBe(5);
     expect(percentile([1, 2, 3, 4], 50)).toBe(2);
     expect(percentile([1, 2, 3, 4], 100)).toBe(4);
+  });
+});
+
+describe('condensación sin cambiar el sentido (B26)', () => {
+  it.each([
+    ['en', 'So far we have seen the church.'],
+    ['en', 'Well into the 12th century it was rebuilt.'],
+    ['en', 'You know the Camino starts here.'],
+    ['pt', 'Bem perto fica a catedral.'],
+    ['fr', 'Vous vous trouvez devant la cathédrale.'],
+    ['de', 'Die Frau, die die Kirche baute.'],
+    ['de', 'Das Haus, das das Museum beherbergt.'],
+  ] as const)('%s: «%s» no se toca', (lang, text) => {
+    expect(condense(text, lang).text).toBe(text);
+  });
+
+  it('las muletillas con coma y las repeticiones en inglés siguen fuera', () => {
+    expect(condense('So, the the cathedral is old.', 'en').text).toBe('The cathedral is old.');
+    expect(condense('Bon, la cathédrale est ici.', 'fr').text).toBe('La cathédrale est ici.');
   });
 });

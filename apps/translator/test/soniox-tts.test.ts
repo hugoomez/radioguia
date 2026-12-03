@@ -293,3 +293,34 @@ describe.skipIf(!process.env.SONIOX_LIVE_TEST || !process.env.SONIOX_API_KEY)('S
     expect(samples / SONIOX_TTS_SAMPLE_RATE).toBeGreaterThan(1.5);
   });
 });
+
+describe('tope de síntesis simultáneas (B26)', () => {
+  it('nunca hay más en vuelo que el tope, y las que esperan acaban sonando', async () => {
+    const { ttsSlots } = await import('../src/engines/soniox/tts');
+    ttsSlots.setMax(2);
+    let peak = 0;
+    const job = async () => {
+      const release = await ttsSlots.acquire();
+      peak = Math.max(peak, ttsSlots.inUse);
+      await new Promise((r) => setTimeout(r, 20));
+      release?.();
+    };
+    await Promise.all(Array.from({ length: 7 }, job));
+    expect(peak).toBe(2);
+    expect(ttsSlots.inUse).toBe(0);
+    ttsSlots.setMax(4);
+  });
+
+  it('una síntesis cancelada mientras espera turno no se queda con la plaza', async () => {
+    const { ttsSlots } = await import('../src/engines/soniox/tts');
+    ttsSlots.setMax(1);
+    const first = await ttsSlots.acquire();
+    const ctrl = new AbortController();
+    const waiting = ttsSlots.acquire(ctrl.signal);
+    ctrl.abort();
+    expect(await waiting).toBeNull();
+    first?.();
+    expect(ttsSlots.inUse).toBe(0);
+    ttsSlots.setMax(4);
+  });
+});

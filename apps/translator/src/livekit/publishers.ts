@@ -54,6 +54,11 @@ export class FrameQueue {
     return this.frames.shift();
   }
 
+  /** Tramas completas listas para enviar (el resto de < 10 ms espera a más audio o al fin del segmento). */
+  get frameCount(): number {
+    return this.frames.length;
+  }
+
   get queuedMs(): number {
     return this.frames.length * OUT_FRAME_MS + (this.rest.length * 1000) / OUT_SAMPLE_RATE;
   }
@@ -157,7 +162,9 @@ export class LangPublisher {
     } finally {
       this.pumping = false;
     }
-    if (this.queue.queuedMs > 0 && !this.closed) {
+    // Solo si hay tramas completas: con un resto de < 10 ms esto era un bucle de microtareas que congelaba el worker
+    // entero (waitForPlayout vuelve al instante con la fuente vacía). El resto sale con el siguiente enqueue/endSegment.
+    if (this.queue.frameCount > 0 && !this.closed) {
       void this.pump();
       return;
     }

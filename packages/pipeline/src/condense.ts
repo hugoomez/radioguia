@@ -1,5 +1,5 @@
 // Condensación ligera por reglas (BRIEFING §8.5), solo en N2/N3:
-//  1. muletillas al inicio del segmento, por idioma;
+//  1. muletillas al inicio del segmento, por idioma, solo si van seguidas de coma;
 //  2. repeticiones inmediatas de palabras ("the the");
 //  3. frases de relleno entre comas (traducción de "como os decía").
 // Nunca toca cifras, fechas ni términos del glosario: lo que contenga un dígito o se solape con un término se deja.
@@ -12,6 +12,8 @@ const LEADING_FILLERS: Record<TargetLang, string[]> = {
   it: ['allora', 'dunque', 'ehm'],
   pt: ['então', 'pois', 'bem'],
 };
+
+const HESITATIONS = new Set(['euh', 'äh', 'ehm']);
 
 const FILLER_PHRASES: Record<TargetLang, string[]> = {
   en: ['as I was saying', 'as I said', 'as I told you'],
@@ -63,7 +65,10 @@ export function condense(text: string, lang: TargetLang, protectedTerms: readonl
     const prot = protectedRanges(out, protectedTerms);
     let changed = false;
     for (const f of LEADING_FILLERS[lang]) {
-      const re = new RegExp(`^(\\s*)${escapeRe(f)}(?=[\\s,;:.!?…]|$)[\\s,;:]*`, 'iu');
+      // Solo con coma detrás: "So far…", "Well into…" o "Bem perto…" son palabras normales (B26). Las vacilaciones
+      // ("euh", "äh", "ehm") nunca lo son y se quitan también sin coma.
+      const sep = HESITATIONS.has(f) ? '(?=[\\s,;:.!?…]|$)[\\s,;:]*' : '\\s*,[\\s,;:]*';
+      const re = new RegExp(`^(\\s*)${escapeRe(f)}${sep}`, 'iu');
       const m = out.match(re);
       if (!m || overlaps(prot, 0, m[0].length)) continue;
       const rest = out.slice(m[0].length);
@@ -75,8 +80,9 @@ export function condense(text: string, lang: TargetLang, protectedTerms: readonl
     if (!changed) break;
   }
 
-  // 2. Repeticiones inmediatas de una palabra ("the the", "die die"); nunca si lleva cifras o es de un término.
-  {
+  // 2. Repeticiones inmediatas de una palabra ("the the"); nunca si lleva cifras o es de un término. No en fr/de, donde
+  //    pueden ser gramaticales ("vous vous trouvez", "die die Kirche baute") — B26.
+  if (lang !== 'fr' && lang !== 'de') {
     const prot = protectedRanges(out, protectedTerms);
     // Límites Unicode a mano: `\b` de JS solo entiende letras ASCII ("été été" no casaría).
     const re = /(?<![\p{L}\p{N}])(\p{L}+)(\s+)\1(?![\p{L}\p{N}])/giu;
