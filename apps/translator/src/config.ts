@@ -27,6 +27,7 @@ const EnvSchema = z.object({
   SONIOX_TTS_WS_URL: opt(z.url()),
   SONIOX_STT_MODEL: opt(z.string()),
   SONIOX_TTS_MODEL: opt(z.string()),
+  SONIOX_TTS_MAX_CONCURRENT: opt(z.coerce.number().int().min(1).max(50)),
   DEFAULT_TTS_VOICE: opt(z.string()),
   STT_ENGINE: opt(EngineSchema),
   TTS_PROVIDER: opt(TtsProviderSchema),
@@ -69,6 +70,8 @@ export interface Config {
     ttsWsUrl: string;
     sttModel: string;
     ttsModel: string;
+    /** Síntesis TTS simultáneas del proceso (límite de Soniox por organización). */
+    ttsMaxConcurrent?: number;
   };
   defaultTtsVoice: string | undefined;
   sttEngine: z.infer<typeof EngineSchema>;
@@ -139,6 +142,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       ttsWsUrl: e.SONIOX_TTS_WS_URL ?? 'wss://tts-rt.soniox.com/tts-websocket',
       sttModel: e.SONIOX_STT_MODEL ?? 'stt-rt-v6',
       ttsModel: e.SONIOX_TTS_MODEL ?? 'tts-rt-v2',
+      ttsMaxConcurrent: e.SONIOX_TTS_MAX_CONCURRENT ?? 4,
     },
     defaultTtsVoice: e.DEFAULT_TTS_VOICE,
     sttEngine,

@@ -133,6 +133,60 @@ class TtsConnection {
   }
 }
 
+/**
+ * Síntesis simultáneas de TODO el proceso (todas las sesiones e idiomas). Soniox limita las de la organización y por
+ * encima responde `limit_exceeded`: el idioma se quedaba sin voz (3/12, francés con 4 idiomas y 2 en vuelo cada uno).
+ * Con el tope, la siguiente espera su turno en vez de fallar. Ajustable con `SONIOX_TTS_MAX_CONCURRENT`.
+ */
+export const DEFAULT_TTS_MAX_CONCURRENT = 4;
+class Slots {
+  private free: number;
+  private readonly waiting: (() => void)[] = [];
+  constructor(private max: number) {
+    this.free = max;
+  }
+  setMax(n: number): void {
+    this.free += n - this.max;
+    this.max = n;
+    this.wakeNext();
+  }
+  get inUse(): number {
+    return this.max - this.free;
+  }
+  async acquire(signal?: AbortSignal): Promise<(() => void) | null> {
+    if (this.free <= 0) {
+      const got = await new Promise<boolean>((resolve) => {
+        const go = () => {
+          signal?.removeEventListener('abort', stop);
+          resolve(true);
+        };
+        const stop = () => {
+          const i = this.waiting.indexOf(go);
+          if (i >= 0) this.waiting.splice(i, 1);
+          resolve(false);
+        };
+        this.waiting.push(go);
+        signal?.addEventListener('abort', stop, { once: true });
+      });
+      if (!got) return null;
+    } else this.free -= 1;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.free += 1;
+      this.wakeNext();
+    };
+  }
+  private wakeNext(): void {
+    while (this.free > 0 && this.waiting.length > 0) {
+      this.free -= 1;
+      this.waiting.shift()?.();
+    }
+  }
+}
+export const ttsSlots = new Slots(DEFAULT_TTS_MAX_CONCURRENT);
+
 export function clampSpeed(speed: number): number {
   return Math.min(SONIOX_TTS_SPEED.max, Math.max(SONIOX_TTS_SPEED.min, speed));
 }
@@ -189,6 +243,16 @@ export class SonioxTtsEngine implements TtsEngine {
 
   async *synthesize(text: string, opts: TtsOptions): AsyncIterable<Int16Array> {
     if (!text.trim() || opts.signal?.aborted) return;
+    const release = await ttsSlots.acquire(opts.signal);
+    if (!release) return;
+    try {
+      yield* this.run(text, opts);
+    } finally {
+      release();
+    }
+  }
+
+  private async *run(text: string, opts: TtsOptions): AsyncIterable<Int16Array> {
     const conn = await this.connection(opts.lang);
     // Si se abortó mientras se abría la conexión, el evento `abort` ya pasó y no llegaría nunca: no se abre stream.
     if (opts.signal?.aborted) return;

@@ -40,7 +40,7 @@ describe('EnergyVad', () => {
 describe('countListeners', () => {
   const p = (identity: string, attributes: Record<string, string>) =>
     ({ identity, attributes }) as unknown as Participant;
-  it('cuenta por atributo lang solo a los oyentes', () => {
+  it('cuenta por atributo lang solo a los oyentes (por identidad: los atributos los puede cambiar cualquiera)', () => {
     const counts = countListeners([
       p('listener_a', { role: 'listener', lang: 'fr' }),
       p('listener_b', { role: 'listener', lang: 'fr' }),
@@ -50,6 +50,32 @@ describe('countListeners', () => {
       p('projector_1', { role: 'projector' }),
       p('listener_d', { lang: 'zz' }),
     ]);
-    expect(counts).toEqual({ fr: 2, es: 2, en: 1 });
+    expect(counts).toEqual({ fr: 2, es: 2 });
+  });
+});
+
+describe('pista de voz con restos de menos de 10 ms (B26)', () => {
+  it('no congela el bucle de eventos', async () => {
+    const { LangPublisher } = await import('../src/livekit/publishers');
+    const pub = new LangPublisher('en');
+    pub.enqueue(new Int16Array(4800).fill(500));
+    pub.enqueue(new Int16Array(100).fill(500));
+    const t0 = Date.now();
+    const fired = await new Promise<number>((r) => setTimeout(() => r(Date.now() - t0), 300));
+    expect(fired).toBeLessThan(1000);
+    pub.endSegment();
+    await pub.drained();
+    await pub.close(null);
+  });
+});
+
+describe('quién es el guía (B26)', () => {
+  it('por la identidad firmada, no por atributos que un oyente puede cambiarse', async () => {
+    const { isGuide, isListener } = await import('../src/livekit/room');
+    const p = (identity: string, role?: string) => ({ identity, attributes: role ? { role } : {} }) as never;
+    expect(isGuide(p('guide_u1demo000000'))).toBe(true);
+    expect(isGuide(p('listener_abc', 'guide'))).toBe(false);
+    expect(isListener(p('listener_abc'))).toBe(true);
+    expect(isListener(p('guide_x', 'listener'))).toBe(false);
   });
 });

@@ -17,10 +17,14 @@ export async function leaveRoom(room: Room): Promise<void> {
   await room.disconnect().catch(() => undefined);
 }
 
+/**
+ * Solo por la identidad, que firma la web en el token. Los atributos no: un oyente puede cambiarse los suyos
+ * (`canUpdateOwnMetadata`) y hacerse pasar por guía para pausar la traducción de todos.
+ */
 export function isGuide(p: Participant): boolean {
-  return p.identity.startsWith('guide_') || p.attributes[PARTICIPANT_ATTR.role] === 'guide';
+  return p.identity.startsWith('guide_');
 }
 
 export function isListener(p: Participant): boolean {
-  return p.identity.startsWith('listener_') || p.attributes[PARTICIPANT_ATTR.role] === 'listener';
+  return p.identity.startsWith('listener_');
 }

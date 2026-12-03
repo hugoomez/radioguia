@@ -5,7 +5,7 @@ import type { Config } from '../config';
 import { MockSttEngine } from './mock/stt';
 import { MockTtsEngine } from './mock/tts';
 import { SonioxSttEngine } from './soniox/stt';
-import { SonioxTtsEngine } from './soniox/tts';
+import { DEFAULT_TTS_MAX_CONCURRENT, SonioxTtsEngine, ttsSlots } from './soniox/tts';
 import type { SttTranslateEngine, TtsEngine } from './types';
 
 export interface Engines {
@@ -60,6 +60,7 @@ export function createEngines(
     tts = new MockTtsEngine();
   } else if (ttsName === 'soniox') {
     if (!config.soniox.apiKey) throw new Error('TTS soniox sin SONIOX_API_KEY; usa TTS_PROVIDER=mock');
+    ttsSlots.setMax(config.soniox.ttsMaxConcurrent ?? DEFAULT_TTS_MAX_CONCURRENT);
     tts = new SonioxTtsEngine({
       apiKey: config.soniox.apiKey,
       wsUrl: config.soniox.ttsWsUrl,
