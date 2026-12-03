@@ -533,8 +533,8 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 
 ### [2026-12-02] B · Replay del plan B2 (B13)
 - Sustituye a la grabación del 1/12, hecha por error con motores simulados (`dev:start` usa `--engine mock` por defecto).
-- Grabado con `soniox-cascade` (comprobado en el log del worker), voz Bryce, 600 ms / 25 car. / 500 ms y el glosario de `fixtures/glossary/oviedo.json`, en LiveKit local: 60 s, 64 finales. El guía es voz sintética del guion de §10.5.
-- **Provisional:** falta la voz humana y la revisión de traducciones. Conocido: en francés falta "Naranco" y los subtítulos en español cortan alguna palabra ("cam ino").
+- Grabado con `soniox-cascade` (comprobado en el log del worker), voz Bryce, fin de turno de B24 (1500 ms, nivel 2, sensibilidad 0,3) y 25 car. / 500 ms y el glosario de `fixtures/glossary/oviedo.json`, en LiveKit local: 60 s, 64 finales. El guía es voz sintética del guion de §10.5.
+- **Provisional:** falta la voz humana y la revisión de traducciones. Conocido: en inglés dice "pre-Romanesque painting" y "the first road in Santiago".
 
 ### [2026-12-02] B · Revisión técnica del retraso y del ruido (B23)
 - **Reloj tras silenciar el micro:** el `end_ms` de Soniox cuenta audio enviado, no tiempo. Tras un silencio de N s todos los segmentos parecían llegar N s tarde: con más de 7 s, N4 (resincronización) en cada segmento. `SttSupervisor` lleva el reloj por tramos (`startWallAt`).

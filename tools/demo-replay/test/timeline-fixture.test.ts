@@ -13,13 +13,14 @@ describe('fixtures/captions/demo-catedral.json', () => {
   });
 
   // Grabada de una sesión real (B13): el número de frases depende de cómo corte el segmentador cada idioma.
-  it('cada idioma tiene 5–20 finales con seq creciente desde 0 y cada final de destino lleva audio', () => {
+  // Como mucho un final cada 2 s: más significaría frases rotas en trozos.
+  it('cada idioma tiene ≥ 5 finales (≤ 1 cada 2 s) con seq creciente desde 0 y cada final de destino lleva audio', () => {
     for (const lang of timeline.langs) {
       const finals = timeline.entries
         .map((e) => e.message)
         .filter((m) => m.type === 'caption' && m.lang === lang && m.kind === 'final');
       expect(finals.length).toBeGreaterThanOrEqual(5);
-      expect(finals.length).toBeLessThanOrEqual(20);
+      expect(finals.length).toBeLessThanOrEqual(Math.floor(timeline.durationMs / 2000));
       finals.forEach((m, i) => {
         if (m.type !== 'caption') throw new Error('tipo');
         expect(m.seq).toBe(i);
