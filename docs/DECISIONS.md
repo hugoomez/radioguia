@@ -548,3 +548,9 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 - **Sala perdida:** el worker no atendía `Disconnected`; quedaba "live" fuera de la sala y `start` (idempotente) no lo recuperaba. Ahora vuelve solo (hasta 6 intentos), conserva la pausa, se aparta si otro worker ha entrado y cierra si la sala ya no existe. El resumen de una sesión recuperada no incluye el coste de antes del corte.
 - **Subtítulos:** la regla de silencio ya no corta a mitad de palabra.
 - **Pendiente:** Soniox admite 10 flujos simultáneos por defecto; una sesión de 3 idiomas usa 4 de STT, más los de voz.
+
+### [2026-12-03] B · Voz traducida sin cortes (B25)
+- **Síntoma:** en la primera prueba con móviles (3/12) la voz se oía entrecortada. En Fly, el bucle de eventos del worker llegó a pararse 1,2 s (p99 80 ms) y la pista solo guardaba 100 ms de audio por delante: cada parada más larga la dejaba en silencio.
+- **Arreglo:** `SOURCE_QUEUE_MS` de 100 a 1000 ms (solo se adelanta audio ya sintetizado: no añade retraso, y `clear()` lo vacía igual) y RED en las pistas `tr-{lang}`, como ya lleva `guide-mic`.
+- **Prueba:** `test/integration/stall.test.ts` (las de integración corren ya en serie: este test para la CPU y falseaba las demás) para el worker 400 ms ocho veces mientras suena y mide los huecos con un oyente en otro proceso. Con 100 ms: cinco huecos de ~300 ms; 300 ms: uno; 500 y 1000 ms: ninguno. La pausa del guía calla la voz en 64–76 ms con 500–1000 ms (305 ms con 100).
+- **Pendiente:** saber por qué se para el bucle de eventos en Fly. Descartado: la síntesis de Soniox, que genera unas 1,3 veces el tiempo real sin huecos, también con cinco idiomas a la vez.

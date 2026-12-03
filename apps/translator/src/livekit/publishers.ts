@@ -15,8 +15,12 @@ import { createResampler, type Resampler } from '../audio/resample';
 export const OUT_SAMPLE_RATE = 48000;
 export const OUT_FRAME_MS = 10;
 export const OUT_FRAME_SAMPLES = (OUT_SAMPLE_RATE * OUT_FRAME_MS) / 1000;
-/** Búfer nativo pequeño para que `clear()` corte enseguida. */
-const SOURCE_QUEUE_MS = 100;
+/**
+ * Audio ya listo que la pista guarda por delante. Con 100 ms, cualquier parada del bucle de eventos más larga (en Fly
+ * llegaron a 1,2 s) vaciaba la pista y la voz se oía entrecortada. No añade retraso: solo se adelanta lo que ya está
+ * sintetizado, y `clear()` lo vacía igual de rápido (DECISIONS B25).
+ */
+export const SOURCE_QUEUE_MS = 1000;
 
 /** Trocea PCM a 48 kHz en tramas de 10 ms, guardando el resto entre llamadas. */
 export class FrameQueue {
@@ -78,7 +82,8 @@ export class LangPublisher {
     this.publication =
       (await room.localParticipant?.publishTrack(
         this.track,
-        new TrackPublishOptions({ source: TrackSource.SOURCE_MICROPHONE }),
+        // RED: cada paquete lleva también el anterior; en datos móviles una pérdida suelta no se oye.
+        new TrackPublishOptions({ source: TrackSource.SOURCE_MICROPHONE, red: true, dtx: false }),
       )) ?? null;
   }
 

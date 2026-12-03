@@ -13,7 +13,7 @@
     "test": "vitest run",
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
-    "test:integration": "LIVEKIT_IT=1 vitest run test/integration",
+    "test:integration": "LIVEKIT_IT=1 vitest run test/integration --no-file-parallelism",
     "dev:start": "tsx scripts/dev-start.ts",
     "docker:build": "docker build -f Dockerfile -t radioguia-translator:local ../..",
     "voice-samples": "tsx scripts/voice-samples.ts"
