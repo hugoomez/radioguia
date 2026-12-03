@@ -531,6 +531,11 @@ el arranque. Las conexiones a Soniox se siguen abriendo antes de que el guía ha
 - **Elegida para producción:** 600 ms / 25 car. / 500 ms (máx. 120). Más agresivo empeora: frases más cortas dan más segmentos y más arranques de TTS. Entre ejecuciones con la misma configuración hay ±0,5 s de variación: hacen falta repeticiones y el monólogo humano para el veredicto.
 - **Aún no cumple p95 < 3 s** en en/de (≈ 3,2 s). Siguiente paso de §8.5: TTS de respaldo (Cartesia, B17, necesita cuenta) y, para la demo, el guion con frases cortas o con comas (issue #55). Las ejecuciones cortadas a medias (cambios de rama durante la medición) se han descartado.
 
+### [2026-12-02] B · Replay del plan B2 (B13)
+- Sustituye a la grabación del 1/12, hecha por error con motores simulados (`dev:start` usa `--engine mock` por defecto).
+- Grabado con `soniox-cascade` (comprobado en el log del worker), voz Bryce, fin de turno de B24 (1500 ms, nivel 2, sensibilidad 0,3) y 25 car. / 500 ms y el glosario de `fixtures/glossary/oviedo.json`, en LiveKit local: 60 s, 64 finales. El guía es voz sintética del guion de §10.5.
+- **Provisional:** falta la voz humana y la revisión de traducciones. Conocido: en inglés dice "pre-Romanesque painting" y "the first road in Santiago".
+
 ### [2026-12-02] B · Revisión técnica del retraso y del ruido (B23)
 - **Reloj tras silenciar el micro:** el `end_ms` de Soniox cuenta audio enviado, no tiempo. Tras un silencio de N s todos los segmentos parecían llegar N s tarde: con más de 7 s, N4 (resincronización) en cada segmento. `SttSupervisor` lleva el reloj por tramos (`startWallAt`).
 - **Cortes:** ordinales alemanes ("im 9. | Jahrhundert"), abreviaturas ("St. | James"), iniciales y miles partidos ("1, | 100 years") ya no cortan.

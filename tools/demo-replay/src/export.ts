@@ -63,6 +63,33 @@ export function relativize(m: RealtimeMessage, t0: number): RealtimeMessage {
   return m;
 }
 
+/**
+ * Deja una grabación con las mismas garantías que la línea de tiempo escrita a mano: `seq` de cada idioma desde 0 (el
+ * worker los saca del reloj, `seqBase`) y un `status` final `ended` al terminar, que es lo que hace que el *mock*
+ * `demo` y el replay del proyector cierren la visita.
+ */
+export function normalizeTimeline(tl: Timeline): Timeline {
+  // Por número original, no por orden de llegada: un final puede llegar después del primer parcial del siguiente.
+  const seqs = new Map<string, Set<number>>();
+  for (const { message: m } of tl.entries) {
+    if (m.type !== 'caption') continue;
+    const set = seqs.get(m.lang) ?? new Set<number>();
+    seqs.set(m.lang, set.add(m.seq));
+  }
+  const maps = new Map(
+    [...seqs].map(([lang, set]) => [lang, new Map([...set].sort((x, y) => x - y).map((q, i) => [q, i]))]),
+  );
+  const entries = tl.entries.map((e) => {
+    const m = e.message;
+    return m.type === 'caption' ? { ...e, message: { ...m, seq: maps.get(m.lang)?.get(m.seq) ?? 0 } } : e;
+  });
+  const last = [...entries].reverse().find((e) => e.message.type === 'status');
+  if (last && last.message.type === 'status' && last.message.state !== 'ended') {
+    entries.push({ atMs: tl.durationMs, message: { ...last.message, state: 'ended', atMs: tl.durationMs } });
+  }
+  return TimelineSchema.parse({ ...tl, entries });
+}
+
 export function buildTimeline(rec: Recording, name = 'demo-catedral'): Timeline {
   const t0 = rec.startedAt;
   const entries = rec.messages
@@ -71,7 +98,7 @@ export function buildTimeline(rec: Recording, name = 'demo-catedral'): Timeline 
     .sort((a, b) => a.atMs - b.atMs);
   const audio: Partial<Record<Lang, string>> = {};
   for (const lang of rec.langs) if (rec.audio[lang]?.length) audio[lang] = `${lang}.wav`;
-  return TimelineSchema.parse({
+  return normalizeTimeline({
     v: 1,
     name,
     durationMs: Math.max(1, Math.round(rec.endedAt - t0)),

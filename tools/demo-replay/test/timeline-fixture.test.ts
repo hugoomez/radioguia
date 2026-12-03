@@ -12,13 +12,15 @@ describe('fixtures/captions/demo-catedral.json', () => {
     expect(timeline.entries.at(-1)?.message).toMatchObject({ type: 'status', state: 'ended' });
   });
 
-  it('cada idioma tiene 9–11 finales con seq creciente y cada final de destino lleva audio', () => {
+  // Grabada de una sesión real (B13): el número de frases depende de cómo corte el segmentador cada idioma.
+  // Como mucho un final cada 2 s: más significaría frases rotas en trozos.
+  it('cada idioma tiene ≥ 5 finales (≤ 1 cada 2 s) con seq creciente desde 0 y cada final de destino lleva audio', () => {
     for (const lang of timeline.langs) {
       const finals = timeline.entries
         .map((e) => e.message)
         .filter((m) => m.type === 'caption' && m.lang === lang && m.kind === 'final');
-      expect(finals.length).toBeGreaterThanOrEqual(9);
-      expect(finals.length).toBeLessThanOrEqual(11);
+      expect(finals.length).toBeGreaterThanOrEqual(5);
+      expect(finals.length).toBeLessThanOrEqual(Math.floor(timeline.durationMs / 2000));
       finals.forEach((m, i) => {
         if (m.type !== 'caption') throw new Error('tipo');
         expect(m.seq).toBe(i);
@@ -27,10 +29,12 @@ describe('fixtures/captions/demo-catedral.json', () => {
     }
   });
 
-  it('las entradas están ordenadas y el estado se emite cada segundo', () => {
+  it('las entradas están ordenadas y el estado se emite más o menos cada segundo', () => {
     const times = timeline.entries.map((e) => e.atMs);
     expect(times).toEqual([...times].sort((a, b) => a - b));
     const status = timeline.entries.filter((e) => e.message.type === 'status');
-    expect(status.length).toBe(timeline.durationMs / 1000 + 1);
+    const expected = timeline.durationMs / 1000;
+    expect(status.length).toBeGreaterThanOrEqual(Math.floor(expected * 0.9));
+    expect(status.length).toBeLessThanOrEqual(Math.ceil(expected * 1.1) + 1);
   });
 });

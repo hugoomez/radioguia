@@ -2,6 +2,8 @@
 // Soniox TTS (`tts-rt-v2`, voz `--voice`) → 24 kHz → 16 kHz mono → fixtures/audio/monologo-es-3min-sintetico.wav.
 // El informe lo marca como **sintético** (más limpio que una voz real: resultado optimista).
 // Uso: SONIOX_API_KEY=… pnpm --filter @radioguia/latency make:monologue [-- --voice Adrian --out <ruta>]
+// Con `--script catedral`: el guion de la demo (BRIEFING §10.5, ≈ 45 s) → fixtures/audio/catedral-es-60s-sintetico.wav,
+// para grabar el replay del plan B2 (B13) mientras no haya grabación humana.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -11,6 +13,15 @@ import { ROOT } from '../src/run';
 import { concatPcm, encodeWav } from '../src/wav';
 
 /** ~2 600 caracteres (≈ 3 min a 14 car/s): frases de longitud variada, con nombres del glosario, sin pausas largas. */
+/** Guion de la demo (BRIEFING §10.5), en frases. */
+export const CATEDRAL = [
+  'Bienvenidos a la Catedral de San Salvador de Oviedo.',
+  'Estamos en el corazón del casco antiguo, al final del Camino Primitivo, el primer Camino de Santiago, el que recorrió el rey Alfonso II el Casto en el siglo IX.',
+  'Dentro de la catedral se guarda la Cámara Santa, Patrimonio de la Humanidad, con la Cruz de los Ángeles y la Cruz de la Victoria, el símbolo de Asturias.',
+  'Y si os gusta el arte, a pocos minutos de aquí tenéis el prerrománico asturiano: Santa María del Naranco, San Miguel de Lillo y Santullano.',
+  'Son iglesias de hace más de mil cien años, un conjunto único en Europa.',
+];
+
 export const MONOLOGUE = [
   'Bienvenidos a la Catedral de San Salvador de Oviedo, el corazón del casco antiguo y el final del Camino Primitivo, el primer Camino de Santiago, el que recorrió el rey Alfonso II el Casto en el siglo IX.',
   'Dentro de la catedral se guarda la Cámara Santa, declarada Patrimonio de la Humanidad, con la Cruz de los Ángeles y la Cruz de la Victoria, que hoy es el símbolo de Asturias, y también el Arca Santa y el Santo Sudario.',
@@ -32,7 +43,8 @@ const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
   options: {
     voice: { type: 'string', default: process.env.DEFAULT_TTS_VOICE || 'Adrian' },
-    out: { type: 'string', default: 'fixtures/audio/monologo-es-3min-sintetico.wav' },
+    script: { type: 'string', default: 'monologo' },
+    out: { type: 'string' },
     speed: { type: 'string', default: '1' },
   },
 });
@@ -49,18 +61,25 @@ async function main(): Promise<void> {
   const rs = new AudioResampler(SONIOX_TTS_SAMPLE_RATE, 16000, 1, AudioResamplerQuality.HIGH);
   const parts: Int16Array[] = [];
   const gap = new Int16Array(16000 * 0.25); // 250 ms entre frases (ninguna pausa > 1 s)
-  for (const [i, text] of MONOLOGUE.entries()) {
+  const lines = values.script === 'catedral' ? CATEDRAL : MONOLOGUE;
+  for (const [i, text] of lines.entries()) {
     for await (const chunk of tts.synthesize(text, { lang: 'es', voice: values.voice, speed: Number(values.speed) })) {
       for (const f of rs.push(new AudioFrame(chunk, SONIOX_TTS_SAMPLE_RATE, 1, chunk.length))) parts.push(f.data);
     }
     for (const f of rs.flush()) parts.push(f.data);
     parts.push(gap);
-    console.log(`[monólogo] ${i + 1}/${MONOLOGUE.length}`);
+    console.log(`[monólogo] ${i + 1}/${lines.length}`);
   }
   tts.close();
   rs.close();
   const pcm = concatPcm(parts);
-  const out = resolve(ROOT, values.out);
+  const out = resolve(
+    ROOT,
+    values.out ??
+      (values.script === 'catedral'
+        ? 'fixtures/audio/catedral-es-60s-sintetico.wav'
+        : 'fixtures/audio/monologo-es-3min-sintetico.wav'),
+  );
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, encodeWav(pcm, 16000));
   console.log(`[monólogo] ${out}: ${(pcm.length / 16000).toFixed(1)} s, voz ${values.voice} (SINTÉTICO)`);
