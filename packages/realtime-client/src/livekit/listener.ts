@@ -102,6 +102,8 @@ export class LiveKitListenerSession {
   private fallbackTimer: ReturnType<typeof setInterval> | null = null;
   private silentWhileSpeakingMs = 0;
   private translatedOkMs = 0;
+  /** Último subtítulo recibido en el idioma del oyente (reloj de `deps.now`). */
+  private lastOwnCaptionAt = Number.NEGATIVE_INFINITY;
   private lastFlagAt = Number.NEGATIVE_INFINITY;
   /** El oyente quiere estar conectado (start sin leave): base para reconectar y para `backgrounded`. */
   protected wantConnected = false;
@@ -339,6 +341,7 @@ export class LiveKitListenerSession {
     if (this.joinInfo && !this.joinInfo.langs.includes(lang)) return;
     if (lang === this.state.lang) return;
     this.silentWhileSpeakingMs = 0;
+    this.lastOwnCaptionAt = Number.NEGATIVE_INFINITY;
     this.translatedOkMs = 0;
     this.store.set({ lang, audio: { ...this.state.audio, usingOriginal: false } });
     this.refreshCaptions();
@@ -519,6 +522,7 @@ export class LiveKitListenerSession {
   // ---------------------------------------------------------------- mensajes
   protected onMessage(msg: RealtimeMessage): void {
     if (msg.type === 'caption') {
+      if (msg.lang === this.state.lang) this.lastOwnCaptionAt = this.deps.now();
       if (this.captions.apply(msg) && msg.lang === this.state.lang) this.refreshCaptions();
       return;
     }
@@ -599,7 +603,10 @@ export class LiveKitListenerSession {
     if (!this.room || this.state.lang === SOURCE_LANG) return;
     const a = this.state.audio;
     const degraded = this.state.langStatus?.mode === 'degraded';
-    const energy = await this.deps.audio.hasEnergy('main');
+    // Si llegan subtítulos de su idioma, la traducción está viva aunque no se pueda medir el sonido: en Android
+    // (Chrome) `totalAudioEnergy` puede no llegar y el oyente pasaba al español a los pocos segundos (prueba 3/12).
+    const captionsAlive = this.deps.now() - this.lastOwnCaptionAt < FALLBACK_AFTER_MS;
+    const energy = captionsAlive || (await this.deps.audio.hasEnergy('main'));
     if (energy) {
       this.translatedOkMs += dtMs;
       this.silentWhileSpeakingMs = 0;
