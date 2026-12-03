@@ -53,6 +53,8 @@ async function healthy(url: string): Promise<boolean> {
 
 interface WorkerTuning {
   maxEndpointDelayMs: number;
+  endpointLatencyLevel?: number;
+  endpointSensitivity?: number;
   segmenter: { clauseMinChars: number; maxChars: number; silenceMs: number };
 }
 
@@ -227,6 +229,7 @@ export async function runBench(o: RunOptions): Promise<{ report: LatencyReport; 
       clock,
       config: {
         max_endpoint_delay_ms: tuning?.maxEndpointDelayMs ?? '¿? (el worker no lo publica)',
+        'fin de turno (nivel / sensibilidad)': `${tuning?.endpointLatencyLevel ?? '¿?'} / ${tuning?.endpointSensitivity ?? '¿?'}`,
         'segmentador (cláusula / máx. / silencio)': tuning
           ? `${tuning.segmenter.clauseMinChars} car. / ${tuning.segmenter.maxChars} car. / ${tuning.segmenter.silenceMs} ms`
           : `¿? (el worker no lo publica; por defecto ${SEGMENTER.clauseMinChars} / ${SEGMENTER.maxChars} / ${SEGMENTER.silenceMs})`,

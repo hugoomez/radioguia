@@ -18,6 +18,8 @@ export interface SonioxSttOptions {
   model: string;
   sessionId: string;
   maxEndpointDelayMs?: number;
+  endpointLatencyLevel?: number;
+  endpointSensitivity?: number;
   /** Cada cuánto, sin audio enviado, se manda `{"type":"keepalive"}` (idle timeout de Soniox: 20 s). */
   keepaliveMs?: number;
   /** Directorio donde grabar las respuestas en .jsonl (`SONIOX_RECORD=1`); nunca audio. */
@@ -217,6 +219,8 @@ export class SonioxSttEngine implements SttTranslateEngine {
       tourContext: cfg.context,
       glossary: cfg.glossary,
       maxEndpointDelayMs: this.opts.maxEndpointDelayMs ?? MAX_ENDPOINT_DELAY_MS,
+      ...(this.opts.endpointLatencyLevel === undefined ? {} : { endpointLatencyLevel: this.opts.endpointLatencyLevel }),
+      ...(this.opts.endpointSensitivity === undefined ? {} : { endpointSensitivity: this.opts.endpointSensitivity }),
     });
   }
 

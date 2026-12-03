@@ -248,8 +248,16 @@ export function createSegmenter<L extends Lang>(opts: SegmenterOptions<L>): Segm
 
   const tick = (): void => {
     if (finalText.trim().length > 0 && lastFinalAt !== null && opts.now() - lastFinalAt >= T.silenceMs) {
-      const t = finalText;
-      finalText = '';
+      // Los tokens son trozos de palabra: si lo pendiente sigue la última ("cam" + "ino"), se corta en el espacio
+      // anterior y el resto espera; sin espacio, se espera a que termine la palabra.
+      const midWord = /^[\p{L}\p{N}]/u.test(partialText) && /[\p{L}\p{N}]$/u.test(finalText);
+      const at = midWord ? finalText.lastIndexOf(' ') : finalText.length;
+      if (finalText.slice(0, Math.max(0, at)).trim().length === 0) {
+        if (partialPending) emitPartial();
+        return;
+      }
+      const t = finalText.slice(0, at);
+      finalText = finalText.slice(at);
       cut(t, 'silence');
       emitPartial(true);
       return;

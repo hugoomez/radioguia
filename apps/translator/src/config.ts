@@ -4,7 +4,7 @@
 import { EngineSchema, TtsProviderSchema } from '@radioguia/contracts';
 import { SEGMENTER } from '@radioguia/pipeline';
 import { z } from 'zod';
-import { MAX_ENDPOINT_DELAY_MS } from './engines/soniox/protocol';
+import { ENDPOINT_LATENCY_LEVEL, ENDPOINT_SENSITIVITY, MAX_ENDPOINT_DELAY_MS } from './engines/soniox/protocol';
 
 /** Secreto de desarrollo, igual que el del mock-translator. Prohibido en producción. */
 export const DEV_WORKER_SECRET = 'dev-worker-secret-not-real';
@@ -39,6 +39,8 @@ const EnvSchema = z.object({
   SONIOX_RECORD: opt(z.enum(['0', '1'])),
   // Ajuste del retraso (B15, BRIEFING §8.5): sin ellas, los valores de §8.4.
   STT_MAX_ENDPOINT_DELAY_MS: opt(z.coerce.number().int().min(500).max(3000)),
+  STT_ENDPOINT_LATENCY_LEVEL: opt(z.coerce.number().int().min(0).max(3)),
+  STT_ENDPOINT_SENSITIVITY: opt(z.coerce.number().min(-1).max(1)),
   SEGMENTER_CLAUSE_MIN_CHARS: opt(z.coerce.number().int().min(10).max(120)),
   SEGMENTER_MAX_CHARS: opt(z.coerce.number().int().min(40).max(300)),
   SEGMENTER_SILENCE_MS: opt(z.coerce.number().int().min(200).max(3000)),
@@ -46,6 +48,8 @@ const EnvSchema = z.object({
 
 export interface Tuning {
   maxEndpointDelayMs: number;
+  endpointLatencyLevel: number;
+  endpointSensitivity: number;
   segmenter: { clauseMinChars: number; maxChars: number; silenceMs: number };
 }
 
@@ -148,6 +152,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     sonioxRecord: e.SONIOX_RECORD === '1',
     tuning: {
       maxEndpointDelayMs: e.STT_MAX_ENDPOINT_DELAY_MS ?? MAX_ENDPOINT_DELAY_MS,
+      endpointLatencyLevel: e.STT_ENDPOINT_LATENCY_LEVEL ?? ENDPOINT_LATENCY_LEVEL,
+      endpointSensitivity: e.STT_ENDPOINT_SENSITIVITY ?? ENDPOINT_SENSITIVITY,
       segmenter: {
         clauseMinChars: e.SEGMENTER_CLAUSE_MIN_CHARS ?? SEGMENTER.clauseMinChars,
         maxChars: e.SEGMENTER_MAX_CHARS ?? SEGMENTER.maxChars,
