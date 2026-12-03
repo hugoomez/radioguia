@@ -54,10 +54,14 @@ export const INITIAL_LIVEKIT_LISTENER_STATE: ListenerState = {
 
 /** Intervalo de consulta mientras la visita está programada. */
 export const SCHEDULED_POLL_MS = 5000;
-/** Voz original si el guía habla y la traducción no suena durante este tiempo. */
-export const FALLBACK_AFTER_MS = 5000;
-/** Vuelta a la traducción tras este tiempo seguido de audio traducido. */
-export const RECOVER_AFTER_MS = 2000;
+/**
+ * Voz original si el guía habla y la traducción no suena durante este tiempo. Con 5 s saltaba en cualquier frase
+ * larga (la traducción va 2–4 s por detrás) y el oyente se quedaba con el español (prueba del 3/12, Android). Si el
+ * worker cae de verdad, el servidor lo avisa con `mode: 'degraded'` y el cambio es inmediato.
+ */
+export const FALLBACK_AFTER_MS = 15_000;
+/** Vuelta a la traducción en cuanto vuelve a sonar (la traducción llega en frases con pausas: 2 s seguidos no llegaban). */
+export const RECOVER_AFTER_MS = 500;
 export const FALLBACK_TICK_MS = 500;
 export const FLAG_MIN_INTERVAL_MS = 5000;
 /** Volumen relativo de la voz original de fondo. */
