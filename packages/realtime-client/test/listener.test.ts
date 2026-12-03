@@ -212,6 +212,17 @@ describe('LiveKitListenerSession: voz original', () => {
     expect(room.pub('guide_u1', 'guide-mic')?.isSubscribed).toBe(false);
   });
 
+  it('si llegan subtítulos de su idioma no pasa al original aunque no se mida el sonido (Android)', async () => {
+    const s = await started('en');
+    room.sendData(status({ guide: { connected: true, micPublished: true, speaking: true } }));
+    audio.energy.main = false;
+    for (let t = 0; t < FALLBACK_AFTER_MS * 3; t += 500) {
+      if (t % 2000 === 0) room.sendData(caption('en', t, 'partial', 'The cathedral'));
+      await s.fallbackTick(500);
+    }
+    expect(s.store.get().audio.usingOriginal).toBe(false);
+  });
+
   it('setOriginalBackground suscribe guide-mic al 15 %', async () => {
     const s = await started('en');
     s.actions.setVolume(1);
